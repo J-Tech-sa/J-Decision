@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import { afterEach, describe, it } from 'node:test';
 import {
@@ -16,8 +17,13 @@ import {
   createSystemOneServer,
   createVllmBackend,
   discoverEmbedderModelId,
+  LlamaUdsHttpClient,
   MIN_SYSTEMONE_API_KEY_LENGTH,
+  selectPreferredLlamaDevice,
 } from '../src/index.ts';
+import { extractInboundApiKey } from '../src/systemone-server.ts';
+import { stripEndpointFromBaseUrl } from '../src/embedder-client.ts';
+import { clampRetryWaitMs, MAX_RETRY_WAIT_MS } from '../src/uds-http-client.ts';
 
 const closers: Array<() => Promise<void>> = [];
 
@@ -333,5 +339,327 @@ describe('Wave 7 Llama-CPP Server, Drain, Embedder Discovery & vLLM Logprobs (7B
       questionId: 'q_verified',
     });
     assert.equal(seenLogprobs.at(-1), 5);
+  });
+
+  it('linear-time parser regressions: extractInboundApiKey, stripEndpointFromBaseUrl, and selectPreferredLlamaDevice resist ReDoS payloads', () => {
+    const fakeReq = (headers: http.IncomingHttpHeaders): http.IncomingMessage =>
+      ({ headers }) as unknown as http.IncomingMessage;
+
+    // 1. extractInboundApiKey correctness & O(n) behavior
+    assert.equal(extractInboundApiKey(fakeReq({ authorization: 'Bearer my-token-123' })), 'my-token-123');
+    assert.equal(extractInboundApiKey(fakeReq({ authorization: 'bEaReR \t  spaced-token  \t ' })), 'spaced-token');
+    assert.equal(extractInboundApiKey(fakeReq({ authorization: 'Bearerno-space' })), undefined);
+    assert.equal(extractInboundApiKey(fakeReq({ authorization: 'Bearer    \t  ' })), undefined);
+    assert.equal(extractInboundApiKey(fakeReq({ authorization: 'Basic abc123', 'x-api-key': 'ignored-when-auth-set' })), undefined);
+    assert.equal(extractInboundApiKey(fakeReq({ authorization: 'Bearer line1\nline2' })), undefined);
+    assert.equal(extractInboundApiKey(fakeReq({ 'x-api-key': '  alt-header-key  ' })), 'alt-header-key');
+    assert.equal(extractInboundApiKey(fakeReq({ 'x-api-key': '   ' })), undefined);
+    assert.equal(extractInboundApiKey(fakeReq({})), undefined);
+
+    const tBearer = performance.now();
+    assert.equal(
+      extractInboundApiKey(fakeReq({ authorization: `Bearer ${' '.repeat(100_000)}\n` })),
+      undefined,
+    );
+    assert.ok(performance.now() - tBearer < 500, 'extractInboundApiKey must finish linearly');
+
+    // 2. stripEndpointFromBaseUrl correctness & O(n) behavior
+    assert.deepEqual(stripEndpointFromBaseUrl(undefined), {});
+    assert.deepEqual(stripEndpointFromBaseUrl('   '), { sanitizedBaseUrl: '' });
+    assert.deepEqual(stripEndpointFromBaseUrl('http://127.0.0.1:8080/v1/embeddings///'), {
+      sanitizedBaseUrl: 'http://127.0.0.1:8080',
+      inferredEndpoint: '/v1/embeddings',
+    });
+    assert.deepEqual(stripEndpointFromBaseUrl('http://127.0.0.1:8080/embedding/'), {
+      sanitizedBaseUrl: 'http://127.0.0.1:8080',
+      inferredEndpoint: '/embedding',
+    });
+    assert.deepEqual(stripEndpointFromBaseUrl('http://127.0.0.1:8080/custom///'), {
+      sanitizedBaseUrl: 'http://127.0.0.1:8080/custom///',
+    });
+
+    const tSlash = performance.now();
+    const slashRes = stripEndpointFromBaseUrl(`http://127.0.0.1:8080/v1/embeddings${'/'.repeat(100_000)}`);
+    assert.equal(slashRes.sanitizedBaseUrl, 'http://127.0.0.1:8080');
+    assert.equal(slashRes.inferredEndpoint, '/v1/embeddings');
+    assert.ok(performance.now() - tSlash < 500, 'stripEndpointFromBaseUrl must finish linearly');
+
+    // 3. selectPreferredLlamaDevice correctness & O(n) behavior with \u2028/\u2029
+    const normalDevices = [
+      'Available devices:',
+      '  Vulkan0: Intel(R) Graphics (ARL) (96000 MiB)',
+      '  Vulkan1: NVIDIA RTX PRO 5000 Blackwell (24463 MiB)',
+    ].join('\n');
+    assert.equal(selectPreferredLlamaDevice(normalDevices), 'Vulkan1');
+    assert.equal(selectPreferredLlamaDevice('  CUDA0 :   \n'), undefined);
+
+    const tDev = performance.now();
+    const adversarialDevices = [
+      `  Vulkan0 : ${' '.repeat(100_000)}\u2028Intel(R) Graphics`,
+      `  CUDA0 : ${' '.repeat(100_000)}\u2029NVIDIA RTX PRO 5000`,
+    ].join('\n');
+    assert.equal(selectPreferredLlamaDevice(adversarialDevices), 'CUDA0');
+    assert.ok(performance.now() - tDev < 500, 'selectPreferredLlamaDevice must finish linearly on \\u2028/\\u2029');
+
+    // Also verify Intel integrated/discrete classification & linear time on repeated "Intel " strings
+    assert.equal(
+      selectPreferredLlamaDevice(
+        '  Vulkan0: Intel(R) UHD Graphics 770 (4096 MiB)\n  Vulkan1: NVIDIA RTX 4090 (24576 MiB)\n',
+      ),
+      'Vulkan1',
+    );
+    assert.equal(
+      selectPreferredLlamaDevice(
+        '  Vulkan0: Intel(R) Arc(TM) A770 Graphics (16384 MiB)\n  Vulkan1: NVIDIA RTX 4090 (24576 MiB)\n',
+      ),
+      undefined,
+    );
+    const tIntel = performance.now();
+    const intelQuadraticPayload = [
+      `  Vulkan0: ${'Intel '.repeat(25_000)}Discrete`,
+      '  Vulkan1: NVIDIA RTX PRO 5000 (24463 MiB)',
+    ].join('\n');
+    assert.equal(selectPreferredLlamaDevice(intelQuadraticPayload), undefined);
+    assert.ok(performance.now() - tIntel < 250, 'isIntegratedOrSoftwareDevice must stay linear on repeated Intel tokens');
+  });
+
+  it('clampRetryWaitMs and LlamaUdsHttpClient.waitWithCloseAbort enforce MAX_RETRY_WAIT_MS upper ceiling', async () => {
+    assert.equal(clampRetryWaitMs(-100), 0);
+    assert.equal(clampRetryWaitMs(0), 0);
+    assert.equal(clampRetryWaitMs(Number.NaN), 0);
+    assert.equal(clampRetryWaitMs(Number.POSITIVE_INFINITY), 0);
+    assert.equal(clampRetryWaitMs(Number.NEGATIVE_INFINITY), 0);
+    assert.equal(clampRetryWaitMs(250), 250);
+    assert.equal(clampRetryWaitMs(MAX_RETRY_WAIT_MS), MAX_RETRY_WAIT_MS);
+    assert.equal(clampRetryWaitMs(999_999), MAX_RETRY_WAIT_MS);
+
+    const client = new LlamaUdsHttpClient({ baseUrl: 'http://127.0.0.1:18080' });
+    const origSetTimeout = globalThis.setTimeout;
+    const origClearTimeout = globalThis.clearTimeout;
+    const scheduled: Array<{
+      readonly handle: ReturnType<typeof setTimeout>;
+      readonly delay: number | undefined;
+      readonly callback: () => void;
+    }> = [];
+    const fakeHandles = new Set<unknown>();
+    const cleared: Array<unknown> = [];
+    let nextTimerId = 1;
+
+    try {
+      globalThis.setTimeout = ((
+        fn: (...args: unknown[]) => void,
+        delay?: number,
+        ...args: unknown[]
+      ) => {
+        const handle = { fakeTimerId: nextTimerId++ } as unknown as ReturnType<typeof setTimeout>;
+        fakeHandles.add(handle);
+        scheduled.push({
+          handle,
+          delay,
+          callback: () => fn(...args),
+        });
+        return handle;
+      }) as unknown as typeof globalThis.setTimeout;
+
+      globalThis.clearTimeout = ((handle: unknown) => {
+        if (fakeHandles.has(handle)) {
+          cleared.push(handle);
+          return;
+        }
+        origClearTimeout(handle as ReturnType<typeof setTimeout>);
+      }) as typeof globalThis.clearTimeout;
+
+      const waitInternal = (
+        client as unknown as { waitWithCloseAbort(ms: number, signal?: AbortSignal): Promise<void> }
+      ).waitWithCloseAbort.bind(client);
+
+      let resolved = false;
+      const waitPromise = waitInternal(999_999).then(() => {
+        resolved = true;
+      });
+      assert.equal(scheduled.length, 1, 'Expected exactly one setTimeout call');
+      assert.equal(
+        scheduled[0]!.delay,
+        MAX_RETRY_WAIT_MS,
+        'Timer delay must be clamped to MAX_RETRY_WAIT_MS rather than 999_999ms',
+      );
+      assert.equal(resolved, false, 'Promise must not resolve before scheduled timer fires');
+
+      scheduled[0]!.callback();
+      await waitPromise;
+      assert.equal(resolved, true, 'Promise must resolve cleanly when clamped timer callback fires');
+      assert.equal(cleared.length, 1, 'cleanup() must clear the scheduled timer handle');
+      assert.equal(cleared[0], scheduled[0]!.handle);
+    } finally {
+      try {
+        client.close();
+      } finally {
+        globalThis.setTimeout = origSetTimeout;
+        globalThis.clearTimeout = origClearTimeout;
+      }
+    }
+  });
+
+  it('HKDF-SHA256 API key ring verifies multi-key Bearer/X-API-Key auth, distinct 64/65-byte keys, and deterministic actorId fingerprints across server instances and setApiKeys hot-reload', async () => {
+    const key64 = 'k'.repeat(64);
+    const key65 = `${'k'.repeat(64)}z`;
+    const wrongKey64 = `${'k'.repeat(63)}x`;
+    const expectedKey64Fingerprint = Buffer.from(
+      crypto.hkdfSync(
+        'sha256',
+        Buffer.from(key64, 'utf8'),
+        Buffer.from('j-decision-api-key-actor-fingerprint-salt-v1', 'utf8'),
+        'j-decision-api-key-actor-fingerprint-v1',
+        4,
+      ),
+    ).toString('hex');
+    const expectedKey65Fingerprint = Buffer.from(
+      crypto.hkdfSync(
+        'sha256',
+        Buffer.from(key65, 'utf8'),
+        Buffer.from('j-decision-api-key-actor-fingerprint-salt-v1', 'utf8'),
+        'j-decision-api-key-actor-fingerprint-v1',
+        4,
+      ),
+    ).toString('hex');
+    assert.equal(expectedKey64Fingerprint, '2c1d51de');
+    assert.equal(expectedKey65Fingerprint, 'b62a57d0');
+    const backend: DecisionBackend = {
+      modelId: 'google/gemma-4-12b-it',
+      async scorePass(req: BackendScoreRequest): Promise<BackendScoreResult> {
+        const tokenLogits: Record<string, number> = {};
+        req.candidateTokens.forEach((tok, i) => {
+          tokenLogits[tok] = i === 0 ? 4.0 : -4.0;
+        });
+        return {
+          tokenLogits,
+          modelId: 'google/gemma-4-12b-it',
+          promptTokens: 12,
+          latencyMs: 0.5,
+        };
+      },
+    };
+    const engine = createDecisionEngine({ backend, modelId: 'google/gemma-4-12b-it' });
+    await engine.init();
+    const server = createSystemOneServer({
+      engine,
+      host: '127.0.0.1',
+      port: 0,
+      apiKeys: [
+        { keyId: 'primary', secret: key64 },
+        { keyId: 'secondary', secret: key65 },
+      ],
+    });
+    const addr = await server.start();
+    closers.push(() => server.close());
+
+    const serverReplica = createSystemOneServer({
+      engine,
+      host: '127.0.0.1',
+      port: 0,
+      apiKeys: [
+        { keyId: 'primary', secret: key64 },
+        { secret: key65 },
+      ],
+    });
+    const replicaAddr = await serverReplica.start();
+    closers.push(() => serverReplica.close());
+
+    const serverSingle = createSystemOneServer({
+      engine,
+      host: '127.0.0.1',
+      port: 0,
+      apiKey: key64,
+    });
+    const singleAddr = await serverSingle.start();
+    closers.push(() => serverSingle.close());
+
+    const body = JSON.stringify({
+      input: 'HKDF ring check',
+      questions: { q: { type: 'boolean', instructions: 'Ok?' } },
+    });
+
+    const resPrimary = await fetch(`${addr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key64}` },
+      body,
+    });
+    assert.equal(resPrimary.status, 200);
+    const jsonPrimary = (await resPrimary.json()) as { verdict: { receipt: { actorId?: string } } };
+    assert.equal(jsonPrimary.verdict.receipt.actorId, `key:primary:${expectedKey64Fingerprint}`);
+
+    const resSecondary = await fetch(`${addr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': key65 },
+      body,
+    });
+    assert.equal(resSecondary.status, 200);
+    const jsonSecondary = (await resSecondary.json()) as { verdict: { receipt: { actorId?: string } } };
+    assert.equal(jsonSecondary.verdict.receipt.actorId, `key:secondary:${expectedKey65Fingerprint}`);
+
+    const resReplicaPrimary = await fetch(`${replicaAddr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key64}` },
+      body,
+    });
+    assert.equal(resReplicaPrimary.status, 200);
+    const jsonReplicaPrimary = (await resReplicaPrimary.json()) as {
+      verdict: { receipt: { actorId?: string } };
+    };
+    assert.equal(
+      jsonReplicaPrimary.verdict.receipt.actorId,
+      jsonPrimary.verdict.receipt.actorId,
+      'Same API key + keyId must yield identical deterministic actorId across separate server instances',
+    );
+
+    const resReplicaBare = await fetch(`${replicaAddr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': key65 },
+      body,
+    });
+    assert.equal(resReplicaBare.status, 200);
+    const jsonReplicaBare = (await resReplicaBare.json()) as {
+      verdict: { receipt: { actorId?: string } };
+    };
+    assert.equal(
+      jsonReplicaBare.verdict.receipt.actorId,
+      `key:${expectedKey65Fingerprint}`,
+      'Bare API key without keyId must preserve the same deterministic 8-hex fingerprint across instances',
+    );
+
+    const resSingle = await fetch(`${singleAddr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key64}` },
+      body,
+    });
+    assert.equal(resSingle.status, 200);
+    const jsonSingle = (await resSingle.json()) as { verdict: { receipt: { actorId?: string } } };
+    assert.equal(
+      jsonSingle.verdict.receipt.actorId,
+      `key:${expectedKey64Fingerprint}`,
+      'Single-key apiKey option must derive the same deterministic 8-hex fingerprint',
+    );
+
+    // Hot-reload via setApiKeys() with whitespace-padded secret & rotated keyId preserves deterministic 8-hex fingerprint
+    server.setApiKeys([{ keyId: 'rotated', secret: `  ${key64}  ` }, { secret: key65 }]);
+    const resRotated = await fetch(`${addr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key64}` },
+      body,
+    });
+    assert.equal(resRotated.status, 200);
+    const jsonRotated = (await resRotated.json()) as { verdict: { receipt: { actorId?: string } } };
+    assert.equal(
+      jsonRotated.verdict.receipt.actorId,
+      `key:rotated:${expectedKey64Fingerprint}`,
+      'setApiKeys() hot-reload must preserve the deterministic 8-hex fingerprint for the same key',
+    );
+
+    const resWrong = await fetch(`${addr.url}/v1/systemone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${wrongKey64}` },
+      body,
+    });
+    assert.equal(resWrong.status, 401);
   });
 });

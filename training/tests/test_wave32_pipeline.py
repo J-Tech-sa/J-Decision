@@ -102,16 +102,16 @@ class TestWave32Firewall(unittest.TestCase):
         self.assertEqual(fw.check_source_family_disjointness({"source_family": "oss_rfc_architecture"}), [])
 
     def test_layer3_dedup_firewall_catches_all_tiers_and_logs_zero_eval_text(self) -> None:
-        eval_secret = "SECRET_EVAL_TOKEN_XYZ sovereign audit ledger verification window across Riyadh clusters."
+        eval_canary_text = "CANARY_EVAL_MARKER_XYZ sovereign audit ledger verification window across Riyadh clusters."
         eval_ar = "مراجعة امتثال الفاتورة الإلكترونية المرحلة الثانية للمنشأة السيادية بالرياض"
 
         idx = fw.BlindContaminationIndex(cosine_threshold=0.85, char_threshold=0.65)
-        idx.add_text(eval_secret, suite_label="sealed")
+        idx.add_text(eval_canary_text, suite_label="sealed")
         idx.add_text(eval_ar, suite_label="sealed")
         idx.finalize()
 
         # 1. Exact raw match
-        hit_raw = idx.check_text(eval_secret)
+        hit_raw = idx.check_text(eval_canary_text)
         self.assertIsNotNone(hit_raw)
         self.assertEqual(hit_raw[0], "exact_raw_sha256")
 
@@ -138,9 +138,9 @@ class TestWave32Firewall(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             eval_file = Path(tmp) / "eval.jsonl"
             eval_file.write_text(json.dumps({"state": base_doc}) + "\n", encoding="utf-8")
-            # Also include raw eval_secret to confirm report never leaks eval text
+            # Also include raw eval_canary_text to confirm report never leaks eval text
             eval_file.write_text(
-                json.dumps({"state": base_doc}) + "\n" + json.dumps({"state": eval_secret}) + "\n",
+                json.dumps({"state": base_doc}) + "\n" + json.dumps({"state": eval_canary_text}) + "\n",
                 encoding="utf-8",
             )
             candidates = [
@@ -171,7 +171,7 @@ class TestWave32Firewall(unittest.TestCase):
             self.assertEqual([r["id"] for r in kept], ["cand-clean"])
             self.assertFalse(report["sealedTextLogged"])
             report_json = json.dumps(report)
-            self.assertNotIn("SECRET_EVAL_TOKEN_XYZ", report_json)
+            self.assertNotIn("CANARY_EVAL_MARKER_XYZ", report_json)
             self.assertGreaterEqual(
                 report["dropCounts"]["eval_word_5gram"] + report["dropCounts"]["eval_embedding_cosine"],
                 1,

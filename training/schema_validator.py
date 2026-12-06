@@ -37,7 +37,7 @@ TRUSTED_SOURCE_LICENSES = {
     "CC-BY-4.0",
     "Unlicense",
 }
-TRUSTED_OFFLINE_TEACHERS = {"google/gemma-4-31B-it", "IFM/Jais-3-32B"}
+ALLOWED_LOCAL_TEACHER_MODELS = {"google/gemma-4-31B-it", "IFM/Jais-3-32B"}
 TRUSTED_NON_PRC_FAMILY_PATTERNS = (
     re.compile(r"^ifm/jais-3", re.IGNORECASE),
     re.compile(r"^jais-?3", re.IGNORECASE),
@@ -226,9 +226,9 @@ def validate_training_record(
         errors.append(f"{rec_id_label}: optional 'source_license' '{source_license}' is not permissive")
 
     teacher_id = record.get("teacher_id")
-    if teacher_id is not None and (not isinstance(teacher_id, str) or teacher_id not in TRUSTED_OFFLINE_TEACHERS):
+    if teacher_id is not None and (not isinstance(teacher_id, str) or teacher_id not in ALLOWED_LOCAL_TEACHER_MODELS):
         errors.append(
-            f"{rec_id_label}: optional 'teacher_id' '{teacher_id}' must be in {sorted(TRUSTED_OFFLINE_TEACHERS)}"
+            f"{rec_id_label}: optional 'teacher_id' '{teacher_id}' must be in {sorted(ALLOWED_LOCAL_TEACHER_MODELS)}"
         )
 
     teacher_license = record.get("teacher_license")
@@ -285,10 +285,10 @@ def validate_training_record(
 
     cot_teacher_id = record.get("cot_teacher_id")
     if cot_teacher_id is not None and (
-        not isinstance(cot_teacher_id, str) or cot_teacher_id not in TRUSTED_OFFLINE_TEACHERS
+        not isinstance(cot_teacher_id, str) or cot_teacher_id not in ALLOWED_LOCAL_TEACHER_MODELS
     ):
         errors.append(
-            f"{rec_id_label}: optional 'cot_teacher_id' '{cot_teacher_id}' must be in {sorted(TRUSTED_OFFLINE_TEACHERS)}"
+            f"{rec_id_label}: optional 'cot_teacher_id' '{cot_teacher_id}' must be in {sorted(ALLOWED_LOCAL_TEACHER_MODELS)}"
         )
 
     cot_teacher_license = record.get("cot_teacher_license")

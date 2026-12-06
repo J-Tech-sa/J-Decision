@@ -2257,10 +2257,30 @@ function auditCliFlagsAndCompose(rootDir) {
   return { ok: violations.length === 0, violations };
 }
 
+function stripAngleBracketSpans(text) {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf('<', i);
+    if (lt === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, lt);
+    const gt = text.indexOf('>', lt + 1);
+    if (gt === -1) {
+      out += text.slice(lt);
+      break;
+    }
+    i = gt + 1;
+  }
+  return out;
+}
+
 function githubHeadingSlug(rawHeading) {
   let t = rawHeading.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
   t = t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
-  t = t.replace(/`/g, '').replace(/<[^>]+>/g, '').trim().toLowerCase();
+  t = stripAngleBracketSpans(t.replace(/`/g, '')).trim().toLowerCase();
   let out = '';
   for (const ch of t) {
     if (/[\p{L}\p{N}_-]/u.test(ch)) {
@@ -3639,6 +3659,7 @@ export {
   MAX_BRAND_PNG_BYTES,
   auditBrandPngAsset,
   auditCliFlagsAndCompose,
+  githubHeadingSlug,
   auditMarkdownLinksAndAssets,
   auditJsonCodeFences,
   auditHfReleaseManifest,

@@ -106,7 +106,7 @@ function extractEmbeddingArray(resp: unknown): readonly number[] {
   throw new Error('Local embedding sidecar returned unexpected embedding response format.');
 }
 
-function stripEndpointFromBaseUrl(baseUrl: string | undefined): {
+export function stripEndpointFromBaseUrl(baseUrl: string | undefined): {
   readonly sanitizedBaseUrl?: string;
   readonly inferredEndpoint?: '/embedding' | '/v1/embeddings';
 } {
@@ -117,7 +117,11 @@ function stripEndpointFromBaseUrl(baseUrl: string | undefined): {
   if (trimmed.length === 0) {
     return { sanitizedBaseUrl: trimmed };
   }
-  const withoutTrailingSlash = trimmed.replace(/\/+$/, '');
+  let end = trimmed.length;
+  while (end > 0 && trimmed.charCodeAt(end - 1) === 0x2f /* '/' */) {
+    end -= 1;
+  }
+  const withoutTrailingSlash = end === trimmed.length ? trimmed : trimmed.slice(0, end);
   if (withoutTrailingSlash.endsWith('/v1/embeddings')) {
     return {
       sanitizedBaseUrl: withoutTrailingSlash.slice(0, -'/v1/embeddings'.length),
