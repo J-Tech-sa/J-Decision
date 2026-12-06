@@ -133,10 +133,10 @@ jobs:
           pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"
           (cd "$TMP_DIR" && node --input-type=module -e '
             import assert from "node:assert/strict";
-            const core = await import("@j-tech/decision");
-            const llama = await import("@j-tech/decision-llama");
-            const taac = await import("@j-tech/decision-taac");
-            const cli = await import("@j-tech/decision-cli");
+            const core = await import("@j-tech-sa/decision");
+            const llama = await import("@j-tech-sa/decision-llama");
+            const taac = await import("@j-tech-sa/decision-taac");
+            const cli = await import("@j-tech-sa/decision-cli");
             assert.equal(typeof core.createDecisionEngine, "function");
             assert.equal(typeof llama.createLlamaServerBackend, "function");
             assert.equal(typeof llama.createSystemOneClient, "function");
@@ -149,9 +149,9 @@ jobs:
             fitSplitConformalQuantiles,
             validateCotPolicy,
             type DecisionBackend,
-          } from "@j-tech/decision";
-          import { createSystemOneClient, createSystemOneServer, createVllmBackend } from "@j-tech/decision-llama";
-          import { createDecisionRiskGate, ShadowOverrideLogger } from "@j-tech/decision-taac";
+          } from "@j-tech-sa/decision";
+          import { createSystemOneClient, createSystemOneServer, createVllmBackend } from "@j-tech-sa/decision-llama";
+          import { createDecisionRiskGate, ShadowOverrideLogger } from "@j-tech-sa/decision-taac";
 
           const policy = validateCotPolicy({ mode: "selective", maxThoughtTokens: 128 });
           const conf = fitSplitConformalQuantiles(
@@ -210,7 +210,7 @@ jobs:
               const outName = `snippet-${rel.replace(/[^a-z0-9]/gi, '_')}-${idx}.ts`;
               const preamble =
                 rel === 'packages/core/README.md'
-                  ? 'import type { DecisionBackend } from "@j-tech/decision";\ndeclare const yourDecisionBackend: DecisionBackend;\n'
+                  ? 'import type { DecisionBackend } from "@j-tech-sa/decision";\ndeclare const yourDecisionBackend: DecisionBackend;\n'
                   : '';
               fs.writeFileSync(path.join(tmpDir, outName), `${preamble}${m[1]}\n`, 'utf8');
               tsFiles.push(outName);

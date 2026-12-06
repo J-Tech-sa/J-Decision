@@ -48,9 +48,9 @@ ENV NODE_ENV=production NO_PROXY=* no_proxy=*
 # Strip unused npm, corepack, and yarn packages so runtime carries strictly the Node.js binary + zero-dep dist.
 RUN addgroup -S -g 10001 jdecision \
  && adduser -S -u 10001 -G jdecision -h /app -s /sbin/nologin jdecision \
- && mkdir -p /var/lib/j-decision/artifacts /var/lib/j-decision/shadow /run/j-decision /app/node_modules/@j-tech \
+ && mkdir -p /var/lib/j-decision/artifacts /var/lib/j-decision/shadow /run/j-decision /app/node_modules/@j-tech-sa \
  && chown -R root:root /app \
- && chmod 0755 /app /app/node_modules /app/node_modules/@j-tech \
+ && chmod 0755 /app /app/node_modules /app/node_modules/@j-tech-sa \
  && chown -R jdecision:jdecision /var/lib/j-decision /run/j-decision \
  && chmod 0750 /var/lib/j-decision /var/lib/j-decision/artifacts /var/lib/j-decision/shadow /run/j-decision \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
@@ -65,10 +65,10 @@ COPY --chown=root:root --from=builder /app/packages/taac/dist /app/packages/taac
 COPY --chown=root:root --from=builder /app/packages/cli/package.json /app/packages/cli/LICENSE /app/packages/cli/NOTICE /app/packages/cli/README.md /app/packages/cli/
 COPY --chown=root:root --from=builder /app/packages/cli/dist /app/packages/cli/dist
 
-RUN ln -s /app/packages/core /app/node_modules/@j-tech/decision \
- && ln -s /app/packages/llama-cpp /app/node_modules/@j-tech/decision-llama \
- && ln -s /app/packages/taac /app/node_modules/@j-tech/decision-taac \
- && ln -s /app/packages/cli /app/node_modules/@j-tech/decision-cli
+RUN ln -s /app/packages/core /app/node_modules/@j-tech-sa/decision \
+ && ln -s /app/packages/llama-cpp /app/node_modules/@j-tech-sa/decision-llama \
+ && ln -s /app/packages/taac /app/node_modules/@j-tech-sa/decision-taac \
+ && ln -s /app/packages/cli /app/node_modules/@j-tech-sa/decision-cli
 
 USER jdecision
 EXPOSE 4460

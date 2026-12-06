@@ -15,8 +15,8 @@ import {
   type BackendScoreRequest,
   type BackendScoreResult,
   type DecisionBackend,
-} from '@j-tech/decision';
-import { createSystemOneServer } from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision';
+import { createSystemOneServer } from '@j-tech-sa/decision-llama';
 import {
   ShadowOverrideLogger,
   computeAuditEnvelopeEntrySha256,
@@ -27,7 +27,7 @@ import {
   redactUnmaskedPii,
   signAuditEnvelopePreimage,
   truncatePreservingTokens,
-} from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision-taac';
 import { runCli, startServeCommand, type CliIo } from '../src/index.ts';
 
 const tempDirs: string[] = [];

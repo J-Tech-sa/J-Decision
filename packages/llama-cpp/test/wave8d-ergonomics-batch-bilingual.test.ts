@@ -6,7 +6,7 @@ import {
   createDecisionEngine,
   detectPromptTemplateFromModelId,
   type DecisionBackend,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   LlamaServerHttpError,
   MissingTokenProbsError,

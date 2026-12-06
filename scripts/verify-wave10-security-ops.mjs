@@ -1656,11 +1656,11 @@ async function runW10S4(tmpRoot) {
     await fsp.copyFile(path.join(REPO_ROOT, 'packages', pkg, 'package.json'), path.join(pkgDest, 'package.json'));
     await fsp.cp(path.join(REPO_ROOT, 'packages', pkg, 'src'), path.join(pkgDest, 'src'), { recursive: true });
   }
-  await fsp.mkdir(path.join(airgapAppDir, 'node_modules', '@j-tech'), { recursive: true });
-  await fsp.symlink('../../packages/core', path.join(airgapAppDir, 'node_modules', '@j-tech', 'decision'));
-  await fsp.symlink('../../packages/llama-cpp', path.join(airgapAppDir, 'node_modules', '@j-tech', 'decision-llama'));
-  await fsp.symlink('../../packages/taac', path.join(airgapAppDir, 'node_modules', '@j-tech', 'decision-taac'));
-  await fsp.symlink('../../packages/cli', path.join(airgapAppDir, 'node_modules', '@j-tech', 'decision-cli'));
+  await fsp.mkdir(path.join(airgapAppDir, 'node_modules', '@j-tech-sa'), { recursive: true });
+  await fsp.symlink('../../packages/core', path.join(airgapAppDir, 'node_modules', '@j-tech-sa', 'decision'));
+  await fsp.symlink('../../packages/llama-cpp', path.join(airgapAppDir, 'node_modules', '@j-tech-sa', 'decision-llama'));
+  await fsp.symlink('../../packages/taac', path.join(airgapAppDir, 'node_modules', '@j-tech-sa', 'decision-taac'));
+  await fsp.symlink('../../packages/cli', path.join(airgapAppDir, 'node_modules', '@j-tech-sa', 'decision-cli'));
 
   const nodeBin = process.execPath;
   const runBwrapApp = (rwApp, cmdArgs, extraBinds = [], envOverrides = {}) => {
@@ -1860,10 +1860,10 @@ async function runW10S4(tmpRoot) {
     }
   }
   const tgzPaths = [
-    path.join(tarballsDir, 'j-tech-decision-1.0.0.tgz'),
-    path.join(tarballsDir, 'j-tech-decision-llama-1.0.0.tgz'),
-    path.join(tarballsDir, 'j-tech-decision-taac-1.0.0.tgz'),
-    path.join(tarballsDir, 'j-tech-decision-cli-1.0.0.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-1.0.0.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-llama-1.0.0.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-taac-1.0.0.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-cli-1.0.0.tgz'),
   ];
   await execFileAsync(
     'bwrap',
@@ -1924,7 +1924,7 @@ async function runW10S4(tmpRoot) {
       nodeBin,
       '--input-type=module',
       '-e',
-      'import { createDecisionEngine } from "@j-tech/decision"; import { createDecisionRiskGate } from "@j-tech/decision-taac"; import { validateLocalHost } from "@j-tech/decision-llama"; import { runCli } from "@j-tech/decision-cli"; console.log(JSON.stringify({ core: typeof createDecisionEngine, taac: typeof createDecisionRiskGate, llama: typeof validateLocalHost, cli: typeof runCli }));',
+      'import { createDecisionEngine } from "@j-tech-sa/decision"; import { createDecisionRiskGate } from "@j-tech-sa/decision-taac"; import { validateLocalHost } from "@j-tech-sa/decision-llama"; import { runCli } from "@j-tech-sa/decision-cli"; console.log(JSON.stringify({ core: typeof createDecisionEngine, taac: typeof createDecisionRiskGate, llama: typeof validateLocalHost, cli: typeof runCli }));',
     ],
     { encoding: 'utf8', timeout: 15_000 },
   );
@@ -3537,7 +3537,7 @@ async function runW10S8() {
   // Verify 0 runtime deps across all 4 packages + Python SDK
   for (const pkg of ['core', 'llama-cpp', 'taac', 'cli']) {
     const pJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'packages', pkg, 'package.json'), 'utf8'));
-    const runtimeDeps = Object.keys(pJson.dependencies ?? {}).filter((k) => !k.startsWith('@j-tech/decision'));
+    const runtimeDeps = Object.keys(pJson.dependencies ?? {}).filter((k) => !k.startsWith('@j-tech-sa/decision'));
     assert.equal(runtimeDeps.length, 0, `${pkg} has runtime deps: ${runtimeDeps.join(',')}`);
   }
   const pyToml = fs.readFileSync(path.join(REPO_ROOT, 'sdks', 'python', 'pyproject.toml'), 'utf8');

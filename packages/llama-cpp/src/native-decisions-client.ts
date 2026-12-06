@@ -10,7 +10,7 @@ import {
   type ProvenanceStatus,
   type ThoughtScoreResult,
   type ThoughtScoringOptions,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   FLOAT32_MIN_LOGPROB,
   MissingTokenProbsError,

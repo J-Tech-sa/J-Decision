@@ -1,5 +1,5 @@
 {
-  "name": "@j-tech/j-decision-workspace",
+  "name": "@j-tech-sa/j-decision-workspace",
   "version": "1.0.0",
   "private": true,
   "description": "J-Decision — Sovereign Calibrated Decision Control Plane for llama.cpp, vLLM, and Ollama with Conformal Uncertainty, Semantic OOD, Opt-In System-2 CoT, and Saudi PDPL/ZATCA/NCA Technical Guardrails",
@@ -11,7 +11,7 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
-    "build": "pnpm --filter @j-tech/decision build && pnpm --filter @j-tech/decision-llama build && pnpm --filter @j-tech/decision-taac build && pnpm --filter @j-tech/decision-cli build",
+    "build": "pnpm --filter @j-tech-sa/decision build && pnpm --filter @j-tech-sa/decision-llama build && pnpm --filter @j-tech-sa/decision-taac build && pnpm --filter @j-tech-sa/decision-cli build",
     "typecheck": "pnpm run build && pnpm --workspace-concurrency=1 -r typecheck",
     "test": "pnpm run build && pnpm --workspace-concurrency=1 -r test && node --test --test-concurrency=1 'benchmarks/j-decision-bench-ar-en/test/**/*.test.ts' 'scripts/test/**/*.test.ts'",
     "pack:release": "node scripts/pack-release.mjs",

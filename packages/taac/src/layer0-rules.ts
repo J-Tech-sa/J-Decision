@@ -2,7 +2,7 @@ import type {
   DeterministicRule,
   DeterministicRuleContext,
   DeterministicRuleMatch,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   NATURAL_PERSON_PDPL_CATEGORIES,
   detectUnmaskedPii,
@@ -338,7 +338,7 @@ export function createDangerousCommandHardDenyRule(
 }
 
 /**
- * Builds the default `@j-tech/decision-taac` Layer-0 deterministic rule pack
+ * Builds the default `@j-tech-sa/decision-taac` Layer-0 deterministic rule pack
  * (PDPL Article 29 natural-person PII and dangerous shell/exfiltration signatures;
  * corporate ZATCA VAT TIN bare-prose hard-deny is opt-in via `denyBareZatcaTin: true`).
  */

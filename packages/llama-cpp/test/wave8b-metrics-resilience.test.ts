@@ -6,7 +6,7 @@ import {
   type BackendScoreRequest,
   type BackendScoreResult,
   type DecisionBackend,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   CircuitBreakerOpenError,
   LlamaServerHttpError,

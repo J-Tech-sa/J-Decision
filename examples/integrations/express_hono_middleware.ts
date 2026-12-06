@@ -1,7 +1,7 @@
 /**
  * Zero-dependency copy-paste Express & Hono middleware recipe for J-Decision.
  *
- * Uses `createSystemOneClient` and `SystemOneHttpError` from `@j-tech/decision-llama`
+ * Uses `createSystemOneClient` and `SystemOneHttpError` from `@j-tech-sa/decision-llama`
  * with fail-closed RiskGate routing, optional `Accept-Language: ar` bilingual errors,
  * and 0.0 B default WAN egress (Saudi PDPL Article 29 compliant).
  */
@@ -10,7 +10,7 @@ import {
   createSystemOneClient,
   SystemOneHttpError,
   type SystemOneClient,
-} from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision-llama';
 
 export interface GateMiddlewareOptions {
   readonly client: SystemOneClient;

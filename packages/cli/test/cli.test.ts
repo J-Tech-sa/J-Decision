@@ -11,7 +11,7 @@ import {
   fitStage0PreRouter,
   fitStratifiedTemperatureCalibrator,
   fitWhitenedOodIndex,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   CLI_VERSION,
   CliUsageError,

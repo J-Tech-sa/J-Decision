@@ -1,4 +1,4 @@
-# `@j-tech/decision-taac`
+# `@j-tech-sa/decision-taac`
 
 Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII redaction, ZATCA Phase-2 Tags `1..9` structural validation, NCA ECC-2:2024 controls, OWASP prompt/shell guards, and salted shadow-override logging for **`J-Decision`**.
 
@@ -11,7 +11,7 @@ Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII
 ## Install
 
 ```bash
-pnpm add @j-tech/decision @j-tech/decision-taac
+pnpm add @j-tech-sa/decision @j-tech-sa/decision-taac
 ```
 
 ---
@@ -34,7 +34,7 @@ import {
   createComplianceRulePack,
   createDecisionRiskGate,
   redactUnmaskedPii,
-} from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision-taac';
 
 const rules = createComplianceRulePack({ preset: 'gcc_and_global' });
 const riskGate = createDecisionRiskGate({
@@ -57,4 +57,4 @@ console.log(rules.length, typeof riskGate.evaluate, redacted.text);
 
 ## Ecosystem Integration (Optional J-TaaC Pairing)
 
-`@j-tech/decision-taac` runs strictly standalone with `0` third-party runtime dependencies. When building full-stack applications that need reversible mutating tool execution (`dryRun -> execute -> undo`), optimistic TOCTOU locks, bidirectional `pii_ref` vaults, REST/OpenAPI 3.1, progressive MCP, and Auto-UI, pair **`@j-tech/decision-taac`** with [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech/taac`).
+`@j-tech-sa/decision-taac` runs strictly standalone with `0` third-party runtime dependencies. When building full-stack applications that need reversible mutating tool execution (`dryRun -> execute -> undo`), optimistic TOCTOU locks, bidirectional `pii_ref` vaults, REST/OpenAPI 3.1, progressive MCP, and Auto-UI, pair **`@j-tech-sa/decision-taac`** with [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech-sa/taac`).

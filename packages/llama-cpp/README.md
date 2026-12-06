@@ -1,4 +1,4 @@
-# `@j-tech/decision-llama`
+# `@j-tech-sa/decision-llama`
 
 Zero-dependency TypeScript inference adapters connecting **`J-Decision`** to local `llama.cpp` (`llama-server` / `llama-server-decisions`), `vLLM`, and `Ollama` backends over Mode `0660` POSIX Unix Domain Sockets or loopback HTTP (`0.0 B` WAN egress).
 
@@ -11,7 +11,7 @@ Zero-dependency TypeScript inference adapters connecting **`J-Decision`** to loc
 ## Install
 
 ```bash
-pnpm add @j-tech/decision @j-tech/decision-llama
+pnpm add @j-tech-sa/decision @j-tech-sa/decision-llama
 ```
 
 ---
@@ -30,7 +30,7 @@ pnpm add @j-tech/decision @j-tech/decision-llama
 ## Usage (`Mode 0660` UDS or Loopback)
 
 ```ts
-import { createLlamaServerBackend, createSystemOneClient } from '@j-tech/decision-llama';
+import { createLlamaServerBackend, createSystemOneClient } from '@j-tech-sa/decision-llama';
 
 const backend = createLlamaServerBackend({
   baseUrl: 'http://127.0.0.1:18080',

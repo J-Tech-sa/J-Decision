@@ -24,7 +24,7 @@ import {
   type HighAssuranceOptions,
   type LanguageTag,
   type QuestionSpec,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import { MissingTokenProbsError } from './grammar-scorer.ts';
 import {
   CircuitBreakerOpenError,

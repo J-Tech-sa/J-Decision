@@ -14,7 +14,7 @@ required for reasonable and customary use in describing the origin of the
 Work and reproducing the content of this NOTICE file.
 
 Third-Party Software Acknowledgments:
-All publishable TypeScript packages in @j-tech/decision, @j-tech/decision-llama,
-@j-tech/decision-taac, and @j-tech/decision-cli carry zero external runtime npm
+All publishable TypeScript packages in @j-tech-sa/decision, @j-tech-sa/decision-llama,
+@j-tech-sa/decision-taac, and @j-tech-sa/decision-cli carry zero external runtime npm
 dependencies and are implemented strictly on standard ES2023 and Node.js built-ins
 under Apache-2.0.

@@ -6,7 +6,7 @@ import {
   type ProvenanceAttestation,
   type ThoughtScoreResult,
   type ThoughtScoringOptions,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import { verifyBackendModelProvenance } from './provenance-guard.ts';
 import {
   FLOAT32_MIN_LOGPROB,

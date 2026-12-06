@@ -45,7 +45,7 @@ def compile_prompt_text(
     options: Sequence[Tuple[str, str, str]],
     template_format: str = "raw",
 ) -> str:
-    """Compile prompt identically to @j-tech/decision `compileQuestionPrompt`."""
+    """Compile prompt identically to @j-tech-sa/decision `compileQuestionPrompt`."""
     ending = AR_ENDING_DELIMITER if language == "ar" else EN_ENDING_DELIMITER
     lines: List[str] = []
     if language == "ar":
@@ -2170,7 +2170,7 @@ RETRIEVAL_TOPICS_EN: Sequence[Dict[str, Any]] = (
     {
         "query": "Which artifacts must tarballs exclude before release, and what legal files are mandatory?",
         "p5": "Release .tgz packs must exclude *.map source maps and unresolved workspace:* specifiers while bundling LICENSE and NOTICE in every package.",
-        "p4": "Every packed @j-tech/decision tarball enforces presence of root Apache-2.0 LICENSE and attribution NOTICE manifests alongside compiled dist/ code.",
+        "p4": "Every packed @j-tech-sa/decision tarball enforces presence of root Apache-2.0 LICENSE and attribution NOTICE manifests alongside compiled dist/ code.",
         "p3": "Strict release packaging gates verify npm tarballs install cleanly on isolated hosts outside monorepo workspaces.",
         "p2": "TypeScript tsconfig compiler flags enforce sourceMap: false and declaration: true cleanly during tsc builds.",
         "p1": "Chrome waiting area chairs in Hall 2 were aligned into neat aisles of six prior to inspections.",

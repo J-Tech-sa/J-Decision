@@ -168,10 +168,10 @@ jobs:
           pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"
           (cd "$TMP_DIR" && node --input-type=module -e '
             import assert from "node:assert/strict";
-            const core = await import("@j-tech/decision");
-            const llama = await import("@j-tech/decision-llama");
-            const taac = await import("@j-tech/decision-taac");
-            const cli = await import("@j-tech/decision-cli");
+            const core = await import("@j-tech-sa/decision");
+            const llama = await import("@j-tech-sa/decision-llama");
+            const taac = await import("@j-tech-sa/decision-taac");
+            const cli = await import("@j-tech-sa/decision-cli");
             assert.equal(typeof core.createDecisionEngine, "function");
             assert.equal(typeof llama.createLlamaServerBackend, "function");
             assert.equal(typeof llama.createSystemOneClient, "function");
@@ -632,7 +632,7 @@ jobs:
           import { execFileSync } from 'node:child_process';
           const manifest = JSON.parse(fs.readFileSync('.tarballs/manifest.json', 'utf8'));
           assert.equal(manifest.packages.length, 4);
-          const order = ['@j-tech/decision', '@j-tech/decision-llama', '@j-tech/decision-taac', '@j-tech/decision-cli'];
+          const order = ['@j-tech-sa/decision', '@j-tech-sa/decision-llama', '@j-tech-sa/decision-taac', '@j-tech-sa/decision-cli'];
           for (const pkgName of order) {
             const entry = manifest.packages.find((p) => p.name === pkgName);
             assert.ok(entry, `Missing ${pkgName} in .tarballs/manifest.json`);

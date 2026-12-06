@@ -6,7 +6,7 @@ J-Decision Analytical Ledoit-Wolf + Jacobi Whitened Mahalanobis OOD Index Builde
 Fits covariance shrinkage, symmetric whitening matrix W = Q * Lambda^{-1/2} * Q^T,
 Float32-quantized whitened prototypes, and leave-one-out conformal OOD threshold tau_OOD,
 emitting an exact `OodIndexArtifact` (`schemaVersion: 1`) consumable directly by
-`@j-tech/decision`'s `WhitenedMahalanobisBallTree.fromJSON()`.
+`@j-tech-sa/decision`'s `WhitenedMahalanobisBallTree.fromJSON()`.
 """
 
 from __future__ import annotations

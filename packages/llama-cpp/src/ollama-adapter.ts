@@ -10,7 +10,7 @@ import {
   type ProvenanceStatus,
   type ThoughtScoreResult,
   type ThoughtScoringOptions,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   FLOAT32_MIN_LOGPROB,
   MissingTokenProbsError,
@@ -244,7 +244,7 @@ async function runOllamaBoundedPool<T, R>(
 }
 
 /**
- * Drop-in local `Ollama` v0.12+ adapter strictly inside `@j-tech/decision-llama`
+ * Drop-in local `Ollama` v0.12+ adapter strictly inside `@j-tech-sa/decision-llama`
  * behind `validateLocalHost`. Enforces Gate J / non-PRC provenance via `verifyModelProvenance`.
  * Note: Ollama computes unconstrained `top_logprobs <= 20` BEFORE grammar/`format` masking
  * (so passing `format` returns constrained characters outside the top-K distribution); therefore

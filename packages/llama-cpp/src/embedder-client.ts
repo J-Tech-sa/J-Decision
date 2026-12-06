@@ -4,7 +4,7 @@ import {
   type ProvenanceAttestation,
   type Stage0Embedder,
   type Stage0EmbedderMode,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   assertRuntimeResponseModelProvenance,
   verifyBackendModelProvenance,

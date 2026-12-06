@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createDecisionEngine, type DecisionBackend } from '@j-tech/decision';
+import { createDecisionEngine, type DecisionBackend } from '@j-tech-sa/decision';
 import {
   createComplianceRulePack,
   createOwaspPromptInjectionHardDenyRule,

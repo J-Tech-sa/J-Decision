@@ -21,8 +21,8 @@ import {
   type OodFeatureSource,
   type QuestionSpec,
   type SafeAutomationEvaluationResult,
-} from '@j-tech/decision';
-import type { LocalEmbedderClient } from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision';
+import type { LocalEmbedderClient } from '@j-tech-sa/decision-llama';
 import {
   CliUsageError,
   createCliScoringBackend,

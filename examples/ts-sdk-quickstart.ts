@@ -1,5 +1,5 @@
 // Runnable inside this workspace after `pnpm build`.
-// In an external npm/pnpm project, import from '@j-tech/decision', '@j-tech/decision-llama', and '@j-tech/decision-taac'.
+// In an external npm/pnpm project, import from '@j-tech-sa/decision', '@j-tech-sa/decision-llama', and '@j-tech-sa/decision-taac'.
 import { readFileSync } from 'node:fs';
 import {
   createDecisionEngine,

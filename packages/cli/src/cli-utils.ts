@@ -14,7 +14,7 @@ import {
   type PromptTemplateFormat,
   type ProvenanceAttestation,
   type ProvenanceStatus,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   createLlamaServerBackend,
   createLocalEmbedderClient,
@@ -31,7 +31,7 @@ import {
   type LlamaTlsOptions,
   type LocalEmbedderClient,
   type VllmTokenizerSafetyReport,
-} from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision-llama';
 
 export type CliBackendKind = 'llama' | 'vllm' | 'ollama';
 

@@ -7,12 +7,12 @@ import {
   type ModelProvenanceReport,
   type PromptTemplateFormat,
   type Stage0EmbedderMode,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   type CompiledQuestionScoreResult,
   type LocalEmbedderClient,
   type VllmTokenizerSafetyReport,
-} from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision-llama';
 import {
   CliUsageError,
   createCliScoringBackend,

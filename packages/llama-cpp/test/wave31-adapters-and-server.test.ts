@@ -15,7 +15,7 @@ import {
   fitSplitConformalQuantiles,
   OodBallTreeError,
   type DecisionBackend,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 
 const execFileAsync = promisify(execFile);
 import {

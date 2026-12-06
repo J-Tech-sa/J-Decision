@@ -8,9 +8,9 @@
     "typeRoots": ["../../node_modules/@types"],
     "types": ["node"],
     "paths": {
-      "@j-tech/decision": ["../../packages/core/dist/index.d.ts"],
-      "@j-tech/decision-llama": ["../../packages/llama-cpp/dist/index.d.ts"],
-      "@j-tech/decision-taac": ["../../packages/taac/dist/index.d.ts"]
+      "@j-tech-sa/decision": ["../../packages/core/dist/index.d.ts"],
+      "@j-tech-sa/decision-llama": ["../../packages/llama-cpp/dist/index.d.ts"],
+      "@j-tech-sa/decision-taac": ["../../packages/taac/dist/index.d.ts"]
     }
   },
   "include": [

@@ -63,7 +63,7 @@ function readCliVersion(): string {
   const pkgRaw = fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8');
   const pkg = JSON.parse(pkgRaw) as { readonly version?: unknown };
   if (typeof pkg.version !== 'string' || pkg.version.trim().length === 0) {
-    throw new Error('Unable to read @j-tech/decision-cli version from package.json.');
+    throw new Error('Unable to read @j-tech-sa/decision-cli version from package.json.');
   }
   return pkg.version;
 }

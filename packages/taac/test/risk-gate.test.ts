@@ -6,7 +6,7 @@ import {
   type DecisionEvaluationResult,
   type QuestionDecisionResult,
   type TurnDecisionReceipt,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   createDecisionRiskGate,
   createOodDriftMonitor,
