@@ -37,7 +37,7 @@
     "@j-tech-sa/decision": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "typescript": "^5.9.0"
   },
   "homepage": "https://github.com/J-Tech-sa/J-Decision/tree/main/packages/llama-cpp#readme",
