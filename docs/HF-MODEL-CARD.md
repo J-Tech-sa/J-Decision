@@ -77,7 +77,7 @@ Always pair your chosen GGUF checkpoint with its exact quantization artifact dir
 ### Step 2 — Start the Sovereign Decision Server (`artifacts-v1/q4_0/`)
 
 ```bash
-npx @j-tech/decision-cli serve \
+npx @j-tech-sa/decision-cli serve \
   --backend llama \
   --backend-url http://127.0.0.1:18080 \
   --model-id google/gemma-4-E4B-it \

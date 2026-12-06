@@ -8,7 +8,7 @@ import {
   inspectGgufHeaderFile,
   verifyModelProvenance,
   type ModelProvenanceReport,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   LlamaServerHttpError,
   LlamaUdsHttpClient,

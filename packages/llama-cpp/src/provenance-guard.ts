@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { verifyModelProvenance, type ModelProvenanceReport } from '@j-tech/decision';
+import { verifyModelProvenance, type ModelProvenanceReport } from '@j-tech-sa/decision';
 
 const PLACEHOLDER_MODEL_IDS = new Set([
   'local-gguf',

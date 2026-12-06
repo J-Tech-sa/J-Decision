@@ -8,12 +8,12 @@ import {
   type CalibrationSample,
   type ConformalCalibrationSample,
   type DecisionBackend,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   createComplianceRulePack,
   createDecisionRiskGate,
   parseZatcaPhase2TlvBase64,
-} from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision-taac';
 import {
   CliUsageError,
   DEFAULT_CLI_IO,

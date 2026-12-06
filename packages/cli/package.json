@@ -1,5 +1,5 @@
 {
-  "name": "@j-tech/decision-cli",
+  "name": "@j-tech-sa/decision-cli",
   "version": "1.0.0",
   "description": "J-Decision CLI (j-decision verify | probe | calibrate | eval | serve) for Gate J provenance checks, <30s OOF calibration & OOD fitting, and serving /v1/systemone across llama.cpp, vLLM, and Ollama.",
   "author": "J-Tech (Saudi Arabia)",
@@ -37,9 +37,9 @@
     "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm typecheck && pnpm build"
   },
   "dependencies": {
-    "@j-tech/decision": "workspace:*",
-    "@j-tech/decision-llama": "workspace:*",
-    "@j-tech/decision-taac": "workspace:*"
+    "@j-tech-sa/decision": "workspace:*",
+    "@j-tech-sa/decision-llama": "workspace:*",
+    "@j-tech-sa/decision-taac": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

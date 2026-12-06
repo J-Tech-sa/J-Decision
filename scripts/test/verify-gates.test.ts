@@ -56,7 +56,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: workspace:*
         version: link:../core
 
@@ -64,13 +64,13 @@ importers:
 
   packages/llama-cpp:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: workspace:*
         version: link:../core
 
   packages/taac:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: workspace:*
         version: link:../core
 
@@ -99,7 +99,7 @@ function createCleanMockWorkspace(): string {
   );
   fs.writeFileSync(
     path.join(root, 'package.json'),
-    JSON.stringify({ name: '@j-tech/j-decision-workspace', version: '0.1.0-dev', private: true, license: 'Apache-2.0' }, null, 2) + '\n',
+    JSON.stringify({ name: '@j-tech-sa/j-decision-workspace', version: '0.1.0-dev', private: true, license: 'Apache-2.0' }, null, 2) + '\n',
     'utf8'
   );
   fs.writeFileSync(path.join(root, 'tsconfig.base.json'), '{"compilerOptions":{"strict":true}}\n', 'utf8');
@@ -109,10 +109,10 @@ function createCleanMockWorkspace(): string {
   fs.writeFileSync(path.join(root, 'NOTICE'), 'J-Decision Copyright 2026 J-Tech (Saudi Arabia)\n', 'utf8');
 
   const pkgConfigs: Array<{ dir: string; name: string; deps?: Record<string, string> }> = [
-    { dir: 'core', name: '@j-tech/decision' },
-    { dir: 'llama-cpp', name: '@j-tech/decision-llama', deps: { '@j-tech/decision': 'workspace:*' } },
-    { dir: 'taac', name: '@j-tech/decision-taac', deps: { '@j-tech/decision': 'workspace:*' } },
-    { dir: 'cli', name: '@j-tech/decision-cli', deps: { '@j-tech/decision': 'workspace:*' } },
+    { dir: 'core', name: '@j-tech-sa/decision' },
+    { dir: 'llama-cpp', name: '@j-tech-sa/decision-llama', deps: { '@j-tech-sa/decision': 'workspace:*' } },
+    { dir: 'taac', name: '@j-tech-sa/decision-taac', deps: { '@j-tech-sa/decision': 'workspace:*' } },
+    { dir: 'cli', name: '@j-tech-sa/decision-cli', deps: { '@j-tech-sa/decision': 'workspace:*' } },
   ];
 
   for (const cfg of pkgConfigs) {
@@ -275,12 +275,12 @@ describe('J-Decision Constitutional Gate Verifier', () => {
   it('rejects .map files, unresolved workspace:* protocols, or missing NOTICE/LICENSE inside .tarballs', () => {
     const root = createCleanMockWorkspace();
     try {
-      writeMinimalTarball(path.join(root, '.tarballs', 'j-tech-decision-taac.tgz'), {
+      writeMinimalTarball(path.join(root, '.tarballs', 'j-tech-sa-decision-taac.tgz'), {
         'package/package.json': JSON.stringify({
-          name: '@j-tech/decision-taac',
+          name: '@j-tech-sa/decision-taac',
           version: '0.1.0-dev',
           license: 'Apache-2.0',
-          dependencies: { '@j-tech/decision': 'workspace:*' },
+          dependencies: { '@j-tech-sa/decision': 'workspace:*' },
         }),
         'package/LICENSE': 'Apache-2.0\n',
         'package/dist/index.js': 'export const ok = true;\n',
@@ -345,7 +345,7 @@ describe('J-Decision Constitutional Gate Verifier', () => {
 
       // Direct package check for missing NOTICE in files array
       const pkgAudit = auditPackageJsonObject(
-        { name: '@j-tech/decision', license: 'Apache-2.0', files: ['dist', 'LICENSE'] },
+        { name: '@j-tech-sa/decision', license: 'Apache-2.0', files: ['dist', 'LICENSE'] },
         { relPath: 'packages/core/package.json' }
       );
       assert.equal(pkgAudit.ok, false);
@@ -475,12 +475,12 @@ describe('J-Decision Constitutional Gate Verifier', () => {
     const root = createCleanMockWorkspace();
     try {
       const cliPkg = {
-        name: '@j-tech/decision-cli',
+        name: '@j-tech-sa/decision-cli',
         version: '0.1.0-dev',
         license: 'Apache-2.0',
         files: ['dist', 'README.md', 'LICENSE', 'NOTICE'],
         dependencies: {
-          '@j-tech/decision': 'workspace:*',
+          '@j-tech-sa/decision': 'workspace:*',
           chalk: '^5.0.0',
         },
       };
@@ -489,12 +489,12 @@ describe('J-Decision Constitutional Gate Verifier', () => {
       assert.ok(cliAudit.violations.some((v) => v.includes('[ZERO-RUNTIME-DEPS]') && v.includes('chalk')));
 
       const llamaPkg = {
-        name: '@j-tech/decision-llama',
+        name: '@j-tech-sa/decision-llama',
         version: '0.1.0-dev',
         license: 'Apache-2.0',
         files: ['dist', 'README.md', 'LICENSE', 'NOTICE'],
         dependencies: {
-          '@j-tech/decision': 'workspace:*',
+          '@j-tech-sa/decision': 'workspace:*',
           undici: '^6.0.0',
         },
       };
@@ -635,25 +635,25 @@ describe('J-Decision Constitutional Gate Verifier', () => {
       }
 
       // 4. Tarball manifest SHA-256 + internal secret/machine-path audit
-      const tgzPath = path.join(root, '.tarballs', 'j-tech-decision.tgz');
+      const tgzPath = path.join(root, '.tarballs', 'j-tech-sa-decision.tgz');
       writeMinimalTarball(tgzPath, {
-        'package/package.json': JSON.stringify({ name: '@j-tech/decision', version: '1.0.0', license: 'Apache-2.0' }),
+        'package/package.json': JSON.stringify({ name: '@j-tech-sa/decision', version: '1.0.0', license: 'Apache-2.0' }),
         'package/LICENSE': 'Apache-2.0\n',
         'package/NOTICE': 'J-Decision\n',
-        'package/README.md': '# @j-tech/decision\n',
+        'package/README.md': '# @j-tech-sa/decision\n',
         'package/dist/index.js': 'export const ok = true;\n',
         'package/dist/index.d.ts': 'export declare const ok: true;\n',
       });
       const goodTgzBuf = fs.readFileSync(tgzPath);
-      fs.copyFileSync(tgzPath, path.join(root, '.tarballs', 'j-tech-decision-1.0.0.tgz'));
+      fs.copyFileSync(tgzPath, path.join(root, '.tarballs', 'j-tech-sa-decision-1.0.0.tgz'));
       fs.writeFileSync(
         path.join(root, '.tarballs', 'manifest.json'),
         JSON.stringify({
           packages: [
             {
-              name: '@j-tech/decision',
-              stableFilename: 'j-tech-decision.tgz',
-              versionedFilename: 'j-tech-decision-1.0.0.tgz',
+              name: '@j-tech-sa/decision',
+              stableFilename: 'j-tech-sa-decision.tgz',
+              versionedFilename: 'j-tech-sa-decision-1.0.0.tgz',
               sizeBytes: goodTgzBuf.byteLength,
               sha256: crypto.createHash('sha256').update(goodTgzBuf).digest('hex'),
             },
@@ -666,7 +666,7 @@ describe('J-Decision Constitutional Gate Verifier', () => {
 
       // Overwrite tarball with leaked secret + wrong hash without updating manifest
       writeMinimalTarball(tgzPath, {
-        'package/package.json': JSON.stringify({ name: '@j-tech/decision', version: '1.0.0', license: 'Apache-2.0' }),
+        'package/package.json': JSON.stringify({ name: '@j-tech-sa/decision', version: '1.0.0', license: 'Apache-2.0' }),
         'package/LICENSE': 'Apache-2.0\n',
         'package/NOTICE': 'J-Decision\n',
         'package/dist/index.js': `export const token = "${fakeGhp}";\n`,
@@ -711,7 +711,7 @@ overrides:
 importers:
   packages/cli:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: file:../outside
         version: link:../../../outside
       aliaspkg:
@@ -776,6 +776,66 @@ snapshots:
       assert.equal(cutoverRes.ok, false);
       assert.ok(cutoverRes.violations.some((v) => v.includes('non-@j-tech.sa')));
       assert.ok(cutoverRes.violations.some((v) => v.includes('internal Wave label')));
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('allows GitHub PR squash-merge identities under --public-cutover while scoping git log to HEAD', () => {
+    const root = createCleanMockWorkspace();
+    try {
+      execFileSync('git', ['-C', root, 'init'], { stdio: 'pipe' });
+      execFileSync('git', ['-C', root, 'config', 'user.name', 'Abdullah'], { stdio: 'pipe' });
+      execFileSync('git', ['-C', root, 'config', 'user.email', 'abdullah@jevent.sa'], { stdio: 'pipe' });
+      execFileSync('git', ['-C', root, 'add', '.'], { stdio: 'pipe' });
+      execFileSync(
+        'git',
+        ['-C', root, 'commit', '-m', 'chore(release): align npm scope'],
+        {
+          stdio: 'pipe',
+          env: {
+            ...process.env,
+            GIT_AUTHOR_EMAIL: 'abdullah@jevent.sa',
+            GIT_COMMITTER_EMAIL: 'noreply@github.com',
+          },
+        }
+      );
+
+      // Create an unmerged side branch with a disallowed personal email; HEAD cutover must ignore it.
+      execFileSync('git', ['-C', root, 'checkout', '-b', 'side-personal'], { stdio: 'pipe' });
+      fs.writeFileSync(path.join(root, 'SIDE_NOTE.txt'), 'side branch\n', 'utf8');
+      execFileSync('git', ['-C', root, 'add', 'SIDE_NOTE.txt'], { stdio: 'pipe' });
+      execFileSync(
+        'git',
+        ['-C', root, 'commit', '-m', 'temp side commit'],
+        {
+          stdio: 'pipe',
+          env: {
+            ...process.env,
+            GIT_AUTHOR_EMAIL: 'personal@example.com',
+            GIT_COMMITTER_EMAIL: 'personal@example.com',
+          },
+        }
+      );
+      execFileSync('git', ['-C', root, 'checkout', '-'], { stdio: 'pipe' });
+      // Also allow Dependabot PR commits when present on HEAD
+      fs.writeFileSync(path.join(root, 'DEP_NOTE.txt'), 'dep bump\n', 'utf8');
+      execFileSync('git', ['-C', root, 'add', 'DEP_NOTE.txt'], { stdio: 'pipe' });
+      execFileSync(
+        'git',
+        ['-C', root, 'commit', '-m', 'build(deps): bump dependency'],
+        {
+          stdio: 'pipe',
+          env: {
+            ...process.env,
+            GIT_AUTHOR_EMAIL: '49699333+dependabot[bot]@users.noreply.github.com',
+            GIT_COMMITTER_EMAIL: 'noreply@github.com',
+          },
+        }
+      );
+
+      const res = runCliVerification(root, { publicCutover: true });
+      assert.equal(res.ok, true, `Expected public cutover pass, got: ${res.violations.join('; ')}`);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -1157,7 +1217,7 @@ snapshots:
       const summary = buildAirgapWorkspace(airgapRoot);
       assert.equal(summary.packages, 4);
       assert.ok(summary.compiledFiles >= 35);
-      const nmDir = path.join(airgapRoot, 'node_modules', '@j-tech');
+      const nmDir = path.join(airgapRoot, 'node_modules', '@j-tech-sa');
       fs.mkdirSync(nmDir, { recursive: true });
       fs.symlinkSync(path.join(airgapRoot, 'packages', 'core'), path.join(nmDir, 'decision'));
       fs.symlinkSync(path.join(airgapRoot, 'packages', 'llama-cpp'), path.join(nmDir, 'decision-llama'));

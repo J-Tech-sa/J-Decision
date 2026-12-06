@@ -10,7 +10,7 @@ import {
   fitWhitenedOodIndex,
   type BackendScoreRequest,
   type DecisionBackend,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   createComplianceRulePack,
   createDangerousCommandHardDenyRule,
@@ -211,7 +211,7 @@ describe('Wave 3.1 GCC + Global Compliance Packs & 128D OOD Trap Spheres', () =>
     );
 
     // Project a confirmed false-allow error vector into whitened 128D space (in-distribution wrt tau_OOD, distinct from benign)
-    const { WhitenedMahalanobisBallTree } = await import('@j-tech/decision');
+    const { WhitenedMahalanobisBallTree } = await import('@j-tech-sa/decision');
     const baseTree = WhitenedMahalanobisBallTree.fromJSON(baseOod);
     const errorRaw = makeDeterministic128d(99, 25, 0.9);
     const errorWhitened = Array.from(baseTree.projectToWhitened(errorRaw, 'native_hidden_state', 'en'));

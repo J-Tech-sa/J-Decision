@@ -9,7 +9,7 @@ import {
   type OodFeatureSource,
   type QuestionDecisionResult,
   type QuestionSpecInput,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   LlamaServerHttpError,
   LlamaUdsHttpClient,

@@ -30,8 +30,8 @@ const EXPORT_CONDITION_ORDER = ['types', 'node', 'import', 'require', 'default']
 const PACKAGES = [
   {
     dir: 'packages/core',
-    name: '@j-tech/decision',
-    stableFilename: 'j-tech-decision.tgz',
+    name: '@j-tech-sa/decision',
+    stableFilename: 'j-tech-sa-decision.tgz',
     zeroRuntimeDeps: true,
     requiredEntries: [
       'package/package.json',
@@ -44,8 +44,8 @@ const PACKAGES = [
   },
   {
     dir: 'packages/llama-cpp',
-    name: '@j-tech/decision-llama',
-    stableFilename: 'j-tech-decision-llama.tgz',
+    name: '@j-tech-sa/decision-llama',
+    stableFilename: 'j-tech-sa-decision-llama.tgz',
     zeroRuntimeDeps: false,
     requiredEntries: [
       'package/package.json',
@@ -58,8 +58,8 @@ const PACKAGES = [
   },
   {
     dir: 'packages/taac',
-    name: '@j-tech/decision-taac',
-    stableFilename: 'j-tech-decision-taac.tgz',
+    name: '@j-tech-sa/decision-taac',
+    stableFilename: 'j-tech-sa-decision-taac.tgz',
     zeroRuntimeDeps: false,
     requiredEntries: [
       'package/package.json',
@@ -72,8 +72,8 @@ const PACKAGES = [
   },
   {
     dir: 'packages/cli',
-    name: '@j-tech/decision-cli',
-    stableFilename: 'j-tech-decision-cli.tgz',
+    name: '@j-tech-sa/decision-cli',
+    stableFilename: 'j-tech-sa-decision-cli.tgz',
     zeroRuntimeDeps: false,
     requiredEntries: [
       'package/package.json',

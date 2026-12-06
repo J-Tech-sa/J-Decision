@@ -7,7 +7,7 @@ import {
   WhitenedMahalanobisBallTree,
   type LanguageTag,
   type QuestionPrimitiveType,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   CliUsageError,
   DEFAULT_CLI_IO,

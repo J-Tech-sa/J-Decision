@@ -15,7 +15,7 @@ import {
   type ArtifactHotReloader,
   type CotPolicyMode,
   type Stage0PreRouterConfig,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   DEFAULT_SHUTDOWN_DRAIN_MS,
   DEFAULT_SHUTDOWN_PRESTOP_MS,
@@ -36,7 +36,7 @@ import {
   type SystemOneReadyProbeResult,
   type SystemOneServerAddress,
   type SystemOneTlsOptions,
-} from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision-llama';
 import {
   createComplianceRulePack,
   createDecisionRiskGate,
@@ -45,7 +45,7 @@ import {
   type AuditSigAlg,
   type AuditSigningKeyConfig,
   type ComplianceRulePreset,
-} from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision-taac';
 import {
   CliUsageError,
   createCliScoringBackend,

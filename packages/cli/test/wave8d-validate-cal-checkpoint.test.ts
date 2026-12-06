@@ -8,8 +8,8 @@ import {
   fitSplitConformalQuantiles,
   fitStratifiedTemperatureCalibrator,
   fitWhitenedOodIndex,
-} from '@j-tech/decision';
-import { ShadowOverrideLogger } from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision';
+import { ShadowOverrideLogger } from '@j-tech-sa/decision-taac';
 import { runCalibrateCommand, runCli, runValidateCalCommand } from '../src/index.ts';
 
 function captureIo() {

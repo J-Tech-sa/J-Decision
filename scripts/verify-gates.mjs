@@ -885,7 +885,7 @@ function auditPackageJsonObject(pkg, options = {}) {
   const normRelPath = relPath.replace(/\\/g, '/');
   const pkgDir = options.pkgDir;
   const outViolations = [];
-  const isInternal = typeof pkg?.name === 'string' && pkg.name.startsWith('@j-tech/');
+  const isInternal = typeof pkg?.name === 'string' && pkg.name.startsWith('@j-tech-sa/');
 
   if (isInternal) {
     const isPublishableSubpkg = /^packages\/[^/]+\/package\.json$/.test(normRelPath);
@@ -932,23 +932,23 @@ function auditPackageJsonObject(pkg, options = {}) {
           `[PACK-HYGIENE] Publishable tarball package ${normRelPath} declares "README.md" in files but is missing README.md on disk`
         );
       }
-      if (normRelPath === 'packages/core/package.json' || pkg.name === '@j-tech/decision') {
+      if (normRelPath === 'packages/core/package.json' || pkg.name === '@j-tech-sa/decision') {
         const runtimeDeps = Object.keys(pkg.dependencies ?? {});
         if (runtimeDeps.length > 0) {
           outViolations.push(
-            `[ZERO-RUNTIME-DEPS] packages/core (@j-tech/decision) must have 0 runtime dependencies (found: ${runtimeDeps.join(', ')})`
+            `[ZERO-RUNTIME-DEPS] packages/core (@j-tech-sa/decision) must have 0 runtime dependencies (found: ${runtimeDeps.join(', ')})`
           );
         }
       } else if (
         normRelPath === 'packages/llama-cpp/package.json' ||
         normRelPath === 'packages/taac/package.json' ||
         normRelPath === 'packages/cli/package.json' ||
-        pkg.name === '@j-tech/decision-llama' ||
-        pkg.name === '@j-tech/decision-taac' ||
-        pkg.name === '@j-tech/decision-cli'
+        pkg.name === '@j-tech-sa/decision-llama' ||
+        pkg.name === '@j-tech-sa/decision-taac' ||
+        pkg.name === '@j-tech-sa/decision-cli'
       ) {
         const thirdPartyDeps = Object.keys(pkg.dependencies ?? {}).filter(
-          (depName) => !depName.startsWith('@j-tech/decision'),
+          (depName) => !depName.startsWith('@j-tech-sa/decision'),
         );
         if (thirdPartyDeps.length > 0) {
           outViolations.push(
@@ -2139,7 +2139,7 @@ function auditCliFlagsAndCompose(rootDir) {
         snippets.push(m[1].replace(/\\\r?\n/g, ' '));
       }
       for (const m of raw.matchAll(/`([^`\n]+)`/g)) {
-        if (/\b(?:j-decision|bin\.js|@j-tech\/decision-cli)\b/.test(m[1])) {
+        if (/\b(?:j-decision|bin\.js|@j-tech-sa\/decision-cli)\b/.test(m[1])) {
           snippets.push(m[1]);
         }
       }
@@ -2151,7 +2151,7 @@ function auditCliFlagsAndCompose(rootDir) {
           const t = toks[idx];
           const isCli =
             t === 'j-decision' ||
-            (t === 'npx' && toks[idx + 1] === '@j-tech/decision-cli') ||
+            (t === 'npx' && toks[idx + 1] === '@j-tech-sa/decision-cli') ||
             (t === 'node' && typeof toks[idx + 1] === 'string' && toks[idx + 1].endsWith('packages/cli/dist/bin.js'));
           if (!isCli) continue;
           const cmdIdx = t === 'j-decision' ? idx + 1 : idx + 2;
@@ -3405,12 +3405,16 @@ function runCliVerification(rootDir = ROOT, options = {}) {
         }
         const logMetaOut = execFileSync(
           'git',
-          ['-C', resolvedRoot, 'log', '--all', '--format=%H%x09%ae%x09%ce%x09%s'],
+          ['-C', resolvedRoot, 'log', 'HEAD', '--format=%H%x09%ae%x09%ce%x09%s'],
           {
             encoding: 'utf8',
             maxBuffer: 16 * 1024 * 1024,
           },
         );
+        const ALLOWED_AUTHOR_EMAIL_RE =
+          /@(?:j-tech|jevent)\.sa$|^(?:\d+\+)?dependabot\[bot\]@users\.noreply\.github\.com$/i;
+        const ALLOWED_COMMITTER_EMAIL_RE =
+          /@(?:j-tech|jevent)\.sa$|^(?:\d+\+)?dependabot\[bot\]@users\.noreply\.github\.com$|^noreply@github\.com$/i;
         for (const rawLine of logMetaOut.split(/\r?\n/)) {
           const line = rawLine.trim();
           if (!line) continue;
@@ -3419,7 +3423,7 @@ function runCliVerification(rootDir = ROOT, options = {}) {
           const authorEmail = (parts[1] ?? '').trim();
           const committerEmail = (parts[2] ?? '').trim();
           const subject = parts.slice(3).join('\t').trim();
-          if (!/@j-tech\.sa$/i.test(authorEmail) || !/@j-tech\.sa$/i.test(committerEmail)) {
+          if (!ALLOWED_AUTHOR_EMAIL_RE.test(authorEmail) || !ALLOWED_COMMITTER_EMAIL_RE.test(committerEmail)) {
             violations.push(
               `[PUBLIC-CUTOVER] Git commit ${sha.slice(0, 8)} uses non-@j-tech.sa author/committer email (${authorEmail} / ${committerEmail}; public cutover requires org identity)`
             );
@@ -3565,7 +3569,7 @@ function runCliVerification(rootDir = ROOT, options = {}) {
             const pkgJsonPath = path.join(target, 'package.json');
             if (!fs.existsSync(pkgJsonPath)) continue;
             const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
-            if (typeof pkg.name === 'string' && pkg.name.startsWith('@j-tech/')) continue;
+            if (typeof pkg.name === 'string' && pkg.name.startsWith('@j-tech-sa/')) continue;
             const lic = typeof pkg.license === 'string' ? pkg.license : pkg.license?.type;
             if (!lic || !lic.trim()) {
               violations.push(

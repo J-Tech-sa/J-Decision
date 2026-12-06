@@ -349,10 +349,10 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
    # Air-gapped target host (Node >= 22.18.0): verify & install offline
    sha256sum -c .tarballs/SHA256SUMS
    npm install --offline --ignore-scripts \
-     ./.tarballs/j-tech-decision.tgz \
-     ./.tarballs/j-tech-decision-llama.tgz \
-     ./.tarballs/j-tech-decision-taac.tgz \
-     ./.tarballs/j-tech-decision-cli.tgz
+     ./.tarballs/j-tech-sa-decision.tgz \
+     ./.tarballs/j-tech-sa-decision-llama.tgz \
+     ./.tarballs/j-tech-sa-decision-taac.tgz \
+     ./.tarballs/j-tech-sa-decision-cli.tgz
    ```
 3. **Python Offline Wheel (`.whl`, Python >= 3.10, `0` runtime deps):**
    ```bash

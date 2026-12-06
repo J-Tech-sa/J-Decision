@@ -63,7 +63,7 @@ pnpm build
 node packages/cli/dist/bin.js demo --json
 
 # Or via published CLI package:
-npx @j-tech/decision-cli demo --json
+npx @j-tech-sa/decision-cli demo --json
 ```
 
 The built-in demo exercises in-domain calibrated clearance (`DECIDED / allow / CLEAR_ALLOW`), deterministic **Saudi PDPL Article 29** blocking (`deny / DETERMINISTIC_RULE_BLOCK`), and OOD abstention (`ABSTAIN / OOD_MANIFOLD_SHIFT`) with `0.0 B` WAN egress.
@@ -153,17 +153,17 @@ Paste any prompt below directly into **Claude Code, Cursor, Antigravity, Windsur
 ### Prompt 1 — Serve a Calibrated Local Model (`llama.cpp`, `vLLM`, or `Ollama`)
 
 ```text
-Set up J-Decision (@j-tech/decision-cli) as our local zero-WAN decision control plane over llama.cpp, vLLM, or Ollama:
+Set up J-Decision (@j-tech-sa/decision-cli) as our local zero-WAN decision control plane over llama.cpp, vLLM, or Ollama:
 1. Run `j-decision probe --backend <llama|vllm|ollama> --url http://127.0.0.1:<port> --json` (or `--socket <path.sock>`) to verify Gate-J non-copyleft provenance and System-1 candidate log-probabilities.
 2. If target-domain artifacts are not fitted yet, run `j-decision calibrate` on our labeled JSONL dataset (`>= 150-300` rows recommended for tight Bonferroni LTT SAC@5% bounds) to write `calibrator.json`, `conformal.json`, and `ood-index.json`.
 3. Launch `j-decision serve --cot-mode off --risk-gate --taac-rules gcc_and_global` bound to Mode 0660 UDS (`--listen-socket`) or loopback (`--listen-host 127.0.0.1 --listen-port 4460`, plus `--listen-api-key-env` for authenticated deployments) with our fitted `--calibrator`, `--conformal`, and `--ood-index` paths.
 4. Verify `/health`, `/ready`, and a smoke `POST /v1/systemone` call return `outputTokens: 0`, `wanEgressBytes: 0`, and deterministic Layer-0 blocking on unsafe or PDPL Article 29 inputs.
 ```
 
-### Prompt 2 — Add Deterministic Compliance & RiskGate (`@j-tech/decision` + `@j-tech/decision-taac`)
+### Prompt 2 — Add Deterministic Compliance & RiskGate (`@j-tech-sa/decision` + `@j-tech-sa/decision-taac`)
 
 ```text
-Integrate @j-tech/decision and @j-tech/decision-taac into our TypeScript backend for deterministic policy gating and Saudi PDPL Article 29 PII redaction:
+Integrate @j-tech-sa/decision and @j-tech-sa/decision-taac into our TypeScript backend for deterministic policy gating and Saudi PDPL Article 29 PII redaction:
 1. Build Layer-0 compliance rules with `createComplianceRulePack({ preset: 'gcc_and_global' })` and wire them into `createDecisionEngine({ deterministicRules, usePriorDebiasing: false })`.
 2. Gate every model verdict fail-closed with `createDecisionRiskGate({ singletonConfidenceThreshold })` (`allow` | `stepUp` | `deny`), binding audit logs to `gateReceiptSha256`.
 3. Scrub raw identifiers before persistence or escalation using `redactUnmaskedPii(text, { hashSalt })` (with `hashSalt.length >= 32`; pass `{ includeCorporateTin: true }` whenever corporate 15-digit ZATCA VAT TINs should also be redacted).
@@ -269,10 +269,10 @@ J_DECISION_SERVER_URL=http://127.0.0.1:4460 \
 
 | Package / Directory | Role | Runtime Dependencies | Documentation |
 | :--- | :--- | :---: | :--- |
-| **`@j-tech/decision`** | Calibration, Bonferroni LTT, LAC conformal, OOD ball tree, Gate-J provenance, `AbortSignal` checks | `0` | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech/decision-llama`** | `llama.cpp`, `vLLM`, `Ollama`, Mode `0660` UDS transport, mid-flight socket `AbortSignal` | `0` | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
-| **`@j-tech/decision-taac`** | Deterministic PDPL Art. 29 / ZATCA Tags `1..9` / NCA ECC-2:2024 rules & RiskGate | `0` | [`packages/taac/README.md`](packages/taac/README.md) |
-| **`@j-tech/decision-cli`** | `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify`, `validate-cal` CLI & HTTP/UDS daemon | Workspace only | [`packages/cli/README.md`](packages/cli/README.md) |
+| **`@j-tech-sa/decision`** | Calibration, Bonferroni LTT, LAC conformal, OOD ball tree, Gate-J provenance, `AbortSignal` checks | `0` | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/decision-llama`** | `llama.cpp`, `vLLM`, `Ollama`, Mode `0660` UDS transport, mid-flight socket `AbortSignal` | `0` | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
+| **`@j-tech-sa/decision-taac`** | Deterministic PDPL Art. 29 / ZATCA Tags `1..9` / NCA ECC-2:2024 rules & RiskGate | `0` | [`packages/taac/README.md`](packages/taac/README.md) |
+| **`@j-tech-sa/decision-cli`** | `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify`, `validate-cal` CLI & HTTP/UDS daemon | Workspace only | [`packages/cli/README.md`](packages/cli/README.md) |
 | **`j-decision` (Python)** | Stdlib-only `JDecisionClient` & `AsyncJDecisionClient` (`asyncio` HTTP/UDS, Bearer, retries) | `0` | [`sdks/python/README.md`](sdks/python/README.md) |
 
 **Guides & Cards:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](docs/CALIBRATION-AND-TROUBLESHOOTING.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/BYO-MODELS.md`](docs/BYO-MODELS.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`docs/HF-MODEL-CARD.md`](docs/HF-MODEL-CARD.md) · [`cpp-patch/README.md`](cpp-patch/README.md) · [`training/README.md`](training/README.md) · [`examples/README.md`](examples/README.md)
@@ -283,8 +283,8 @@ J_DECISION_SERVER_URL=http://127.0.0.1:4460 \
 
 | Project | License / Repository | Role |
 | :--- | :--- | :--- |
-| **`J-Decision`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) | Sovereign calibrated decision control plane, Bonferroni LTT `SAC@1%` / `SAC@5%`, `LAC` conformal sets, `pca_residual` OOD guard, and zero-dependency `@j-tech/decision*` / `j-decision` SDKs. |
-| **`J-TaaC`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) | Sovereign AI-ready application SDK & reversible `dryRun -> execute -> undo` runtime across REST/OpenAPI 3.1, progressive MCP, Auto-UI, and Mode `0660` UDS; optional `@j-tech/decision-taac` bridge. |
+| **`J-Decision`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) | Sovereign calibrated decision control plane, Bonferroni LTT `SAC@1%` / `SAC@5%`, `LAC` conformal sets, `pca_residual` OOD guard, and zero-dependency `@j-tech-sa/decision*` / `j-decision` SDKs. |
+| **`J-TaaC`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) | Sovereign AI-ready application SDK & reversible `dryRun -> execute -> undo` runtime across REST/OpenAPI 3.1, progressive MCP, Auto-UI, and Mode `0660` UDS; optional `@j-tech-sa/decision-taac` bridge. |
 | **`J-Agent`** *(Optional On-Premises Sovereign Organism by `J-Tech`)* | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) | Autonomous local engineering organism (`12B · 32B · 375B · 1T+`) natively connecting to `J-Decision` and `J-TaaC` over Mode `0660` UDS at `$0.00` cloud spend and `0.0 B` WAN egress. |
 
 ---

@@ -3,7 +3,7 @@
  *
  * Verifies:
  *  1. `verify_lora_parity.py --verify-synthetic-preflight` (E4B 42/42 + 12B 48/48 F16 k_eq_v parity)
- *  2. F16 GGUF v3 LoRA files emitted by `gguf_lora_io.py` pass `@j-tech/decision`'s
+ *  2. F16 GGUF v3 LoRA files emitted by `gguf_lora_io.py` pass `@j-tech-sa/decision`'s
  *     `inspectGgufHeaderFile` and `verifyModelFileProvenance` (Gate J + non-PRC).
  */
 

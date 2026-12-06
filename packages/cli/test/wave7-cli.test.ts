@@ -10,8 +10,8 @@ import {
   fitStratifiedTemperatureCalibrator,
   fitWhitenedOodIndex,
   verifyVerdictReceiptSha256,
-} from '@j-tech/decision';
-import { verifyGateReceiptSha256 } from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision';
+import { verifyGateReceiptSha256 } from '@j-tech-sa/decision-taac';
 import { runCli, startServeCommand, type CliIo } from '../src/index.ts';
 
 function createBufferIo(): {

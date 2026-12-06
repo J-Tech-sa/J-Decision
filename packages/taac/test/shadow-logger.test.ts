@@ -14,7 +14,7 @@ import {
   sanitizePodName,
 } from '../src/shadow-logger.ts';
 import { createZatcaTinHardDenyRule } from '../src/layer0-rules.ts';
-import type { DecisionEvaluationResult } from '@j-tech/decision';
+import type { DecisionEvaluationResult } from '@j-tech-sa/decision';
 
 const tempDirs: string[] = [];
 

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import tls from 'node:tls';
 import { describe, it } from 'node:test';
-import { createDecisionEngine, type DecisionBackend } from '@j-tech/decision';
+import { createDecisionEngine, type DecisionBackend } from '@j-tech-sa/decision';
 import {
   WanEgressForbiddenError,
   createSafeLocalLookup,

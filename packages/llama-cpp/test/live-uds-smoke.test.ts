@@ -10,7 +10,7 @@ import {
   createDecisionEngine,
   type DecisionEvaluationResult,
   type DecisionRequest,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   LlamaDecisionSupervisor,
   LlamaServerHttpError,

@@ -9,7 +9,7 @@ import {
   DecisionValidationError,
   compileQuestionPrompt,
   createDecisionEngine,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   DEFAULT_DECISION_SERVER_PORT,
   LlamaDecisionSupervisor,

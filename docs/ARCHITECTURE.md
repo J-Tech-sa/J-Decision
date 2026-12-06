@@ -28,12 +28,12 @@ flowchart TD
 
 ### Layer Breakdown
 
-1. **Layer 0 — Deterministic Compliance & Security Rules (`@j-tech/decision-taac`):**
+1. **Layer 0 — Deterministic Compliance & Security Rules (`@j-tech-sa/decision-taac`):**
    - Evaluates **Saudi PDPL Article 29** unmasked PII & cross-border transfer blocks, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural checks, **NCA ECC-2:2024** controls, and OWASP prompt-injection / exfiltration signatures in `0 ms` GPU time before any model pass runs.
-2. **Opt-In Stage-0 128D Pre-Router (`@j-tech/decision`):**
+2. **Opt-In Stage-0 128D Pre-Router (`@j-tech-sa/decision`):**
    - Calibrated L2-regularized multinomial logistic classifier over `128D` local embeddings (`google/embeddinggemma-2` or caller-provided vectors).
    - Structurally blocked on `noul`/`boolean` safety questions, `*risk*` questions, and guard questions; whenever an OOD index and embedding are present, the OOD check still runs on Stage-0 hits.
-3. **System-1 Single-Pass Classifier & Layer-23 OOD Manifold Guard (`@j-tech/decision` + `@j-tech/decision-llama`):**
+3. **System-1 Single-Pass Classifier & Layer-23 OOD Manifold Guard (`@j-tech-sa/decision` + `@j-tech-sa/decision-llama`):**
    - Default `--cot-mode off` produces **`0` output tokens** by evaluating exact single-token candidate log-probabilities over constrained GBNF schemas (`K <= 62` single pass, `K = 63..255` two-pass `Radix-62` / generalized `radixBase`), optionally stabilized with cyclic permutation averaging and shared `contextPrefix` KV reuse via `POST /v1/decisions`.
    - Extracts penultimate Layer-23 hidden states (or sidecar embeddings on stock `vLLM` / `Ollama`), applies deterministic Kane-Nelson sparse JL projection + Ledoit-Wolf shrinkage whitening, and queries a `WhitenedMahalanobisBallTree` (`AUROC 0.9849–0.9859` on sealed `J-Decision-Bench-AR-EN`).
 4. **Calibration, Split/Mondrian Conformal, Bonferroni LTT & Risk Gate:**
@@ -48,7 +48,7 @@ flowchart TD
 
 - **Mode `0660` POSIX UDS & Loopback Isolation:** `j-decision serve` binds either `--listen-socket` (`0660` UDS) or `--listen-host 127.0.0.1` by default. Outbound adapters (`LlamaUdsHttpClient`, `createSystemOneClient`, Python `JDecisionClient`, and Python `AsyncJDecisionClient`) reject WAN targets, wildcard `0.0.0.0`/`::`, link-local metadata (`169.254.0.0/16`, `fe80::/10`), AWS IPv6 IMDS (`fd00:ec2::/32`), IPv6 `%zone` identifiers, and URL credentials (`@`), re-validating every resolved address post-DNS to prevent rebinding.
 - **Mid-Flight `AbortSignal` Socket Destruction:** TypeScript callers (`createSystemOneClient({ baseUrl, signal })`, `client.evaluate(req, { signal })`, `engine.evaluate(req, { signal })`, and `Stage0Embedder.embed(text, { signal })`) wire `AbortSignal` listeners directly to `req.destroy(abortError)` and `res.destroy(abortError)` on active HTTP/UDS sockets, check `signal?.aborted` immediately around async embedder boundaries, and remove abort listeners in `finally` paths with zero listener leaks.
-- **Zero Third-Party Runtime Dependencies:** All four npm packages (`@j-tech/decision`, `@j-tech/decision-llama`, `@j-tech/decision-taac`, `@j-tech/decision-cli` workspace-only) and Python `j-decision` (`JDecisionClient` + `AsyncJDecisionClient` built strictly on stdlib `asyncio`, `http.client`, `socket`, `ssl`, `json`) declare `0` third-party runtime dependencies, verified in CI by [`scripts/verify-gates.mjs`](../scripts/verify-gates.mjs).
+- **Zero Third-Party Runtime Dependencies:** All four npm packages (`@j-tech-sa/decision`, `@j-tech-sa/decision-llama`, `@j-tech-sa/decision-taac`, `@j-tech-sa/decision-cli` workspace-only) and Python `j-decision` (`JDecisionClient` + `AsyncJDecisionClient` built strictly on stdlib `asyncio`, `http.client`, `socket`, `ssl`, `json`) declare `0` third-party runtime dependencies, verified in CI by [`scripts/verify-gates.mjs`](../scripts/verify-gates.mjs).
 - **Gate-J Permissive Provenance:** Fails closed (`ERR_PROVENANCE_REJECTED`) on pickle payloads, malformed/oversized GGUF headers, copyleft licenses, and restricted architectures before loading local weights.
 
 ---

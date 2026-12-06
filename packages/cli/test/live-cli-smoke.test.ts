@@ -12,13 +12,13 @@ import {
   type DecisionEvaluationResult,
   type LanguageTag,
   type QuestionSpec,
-} from '@j-tech/decision';
-import { LlamaDecisionSupervisor, createLlamaServerBackend } from '@j-tech/decision-llama';
+} from '@j-tech-sa/decision';
+import { LlamaDecisionSupervisor, createLlamaServerBackend } from '@j-tech-sa/decision-llama';
 import {
   ShadowOverrideLogger,
   detectUnmaskedPii,
   evaluateDecisionGate,
-} from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision-taac';
 import {
   runCalibrateCommand,
   runCli,

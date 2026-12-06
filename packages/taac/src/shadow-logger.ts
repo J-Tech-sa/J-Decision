@@ -19,7 +19,7 @@ import {
   type DecisionEvaluationResult,
   type LanguageTag,
   type QuestionPrimitiveType,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 
 export type PdplPiiCategory =
   | 'saudi_iban'

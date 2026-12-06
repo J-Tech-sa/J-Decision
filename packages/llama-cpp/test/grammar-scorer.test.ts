@@ -4,7 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { compileQuestionPrompt, createDecisionEngine, DecisionValidationError } from '@j-tech/decision';
+import { compileQuestionPrompt, createDecisionEngine, DecisionValidationError } from '@j-tech-sa/decision';
 import {
   FLOAT32_MIN_LOGPROB,
   GrammarDecisionScorer,

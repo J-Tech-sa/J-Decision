@@ -2,7 +2,7 @@ import {
   computeRecencyWeights,
   type DecisionEvaluationResult,
   type OodEvaluationSummary,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import type { ShadowOverrideEntry } from './shadow-logger.ts';
 
 export type OodDriftStatus = 'ok' | 'warn' | 'critical';
@@ -55,7 +55,7 @@ function validatePositive(value: number, name: string): number {
 
 /**
  * Standalone circular-buffer OOD drift monitor consuming `verdict.ood` (or `OodEvaluationSummary`)
- * with zero extra model compute, keeping `@j-tech/decision` Core 100% stateless.
+ * with zero extra model compute, keeping `@j-tech-sa/decision` Core 100% stateless.
  */
 export function createOodDriftMonitor(options: OodDriftMonitorOptions = {}): OodDriftMonitor {
   const windowSize = options.windowSize ?? 100;

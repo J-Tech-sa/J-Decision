@@ -2,7 +2,7 @@ import type {
   DeterministicRule,
   DeterministicRuleContext,
   DeterministicRuleMatch,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   collectRuleScanFields,
   createDangerousCommandHardDenyRule,

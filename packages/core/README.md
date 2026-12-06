@@ -1,4 +1,4 @@
-# `@j-tech/decision`
+# `@j-tech-sa/decision`
 
 Core bilingual decision engine, stratified out-of-fold calibration, LAC split conformal prediction, fixed-grid Bonferroni LTT selective risk control, Layer-23 whitened Mahalanobis OOD detection, and Gate-J permissive provenance enforcement for **`J-Decision`**.
 
@@ -11,9 +11,9 @@ Core bilingual decision engine, stratified out-of-fold calibration, LAC split co
 ## Install
 
 ```bash
-pnpm add @j-tech/decision
+pnpm add @j-tech-sa/decision
 # or
-npm install @j-tech/decision
+npm install @j-tech-sa/decision
 ```
 
 ---
@@ -35,7 +35,7 @@ import {
   createDecisionEngine,
   detectPromptTemplateFromModelId,
   fitSplitConformalQuantiles,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 
 const conformalQuantiles = fitSplitConformalQuantiles(
   Array.from({ length: 120 }, () => ({

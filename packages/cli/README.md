@@ -1,4 +1,4 @@
-# `@j-tech/decision-cli`
+# `@j-tech-sa/decision-cli`
 
 Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) providing `demo`, `probe`, `calibrate`, `serve`, `eval`, and `verify` workflows with `0.0 B` default WAN egress.
 
@@ -10,7 +10,7 @@ Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) 
 ## Install & Version Check
 
 ```bash
-pnpm add @j-tech/decision-cli
+pnpm add @j-tech-sa/decision-cli
 j-decision --version
 ```
 

@@ -12,10 +12,10 @@ body:
     attributes:
       label: Component
       options:
-        - "@j-tech/decision (Core engine / calibration / conformal / OOD)"
-        - "@j-tech/decision-llama (llama.cpp / vLLM / Ollama / SystemOneClient)"
-        - "@j-tech/decision-taac (PDPL / ZATCA / NCA / RiskGate / ShadowOverrideLogger)"
-        - "@j-tech/decision-cli (j-decision CLI / serve / calibrate / eval)"
+        - "@j-tech-sa/decision (Core engine / calibration / conformal / OOD)"
+        - "@j-tech-sa/decision-llama (llama.cpp / vLLM / Ollama / SystemOneClient)"
+        - "@j-tech-sa/decision-taac (PDPL / ZATCA / NCA / RiskGate / ShadowOverrideLogger)"
+        - "@j-tech-sa/decision-cli (j-decision CLI / serve / calibrate / eval)"
         - "sdks/python (j-decision JDecisionClient / AsyncJDecisionClient)"
         - "Documentation / Docker Compose"
     validations:

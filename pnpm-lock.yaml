@@ -17,13 +17,13 @@ importers:
 
   packages/cli:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: workspace:*
         version: link:../core
-      '@j-tech/decision-llama':
+      '@j-tech-sa/decision-llama':
         specifier: workspace:*
         version: link:../llama-cpp
-      '@j-tech/decision-taac':
+      '@j-tech-sa/decision-taac':
         specifier: workspace:*
         version: link:../taac
     devDependencies:
@@ -45,7 +45,7 @@ importers:
 
   packages/llama-cpp:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -58,7 +58,7 @@ importers:
 
   packages/taac:
     dependencies:
-      '@j-tech/decision':
+      '@j-tech-sa/decision':
         specifier: workspace:*
         version: link:../core
     devDependencies:

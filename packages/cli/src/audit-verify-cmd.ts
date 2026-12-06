@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   verifyVerdictReceiptSha256,
   type DecisionEvaluationResult,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   detectUnmaskedPii,
   parseHmacKeyRingString,
@@ -15,7 +15,7 @@ import {
   type AuditChainVerificationSummary,
   type AuditVerificationIssue,
   type RiskGateDecision,
-} from '@j-tech/decision-taac';
+} from '@j-tech-sa/decision-taac';
 import {
   CliUsageError,
   DEFAULT_CLI_IO,

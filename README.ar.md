@@ -90,7 +90,7 @@ node packages/cli/dist/bin.js demo --json
 <div dir="ltr">
 
 ```text
-Set up J-Decision (@j-tech/decision-cli) as our local zero-WAN decision control plane over llama.cpp, vLLM, or Ollama:
+Set up J-Decision (@j-tech-sa/decision-cli) as our local zero-WAN decision control plane over llama.cpp, vLLM, or Ollama:
 1. Run `j-decision probe --backend <llama|vllm|ollama> --url http://127.0.0.1:<port> --json` (or `--socket <path.sock>`) to verify Gate-J non-copyleft provenance and System-1 candidate log-probabilities.
 2. If target-domain artifacts are not fitted yet, run `j-decision calibrate` on our labeled JSONL dataset (`>= 150-300` rows recommended for tight Bonferroni LTT SAC@5% bounds) to write `calibrator.json`, `conformal.json`, and `ood-index.json`.
 3. Launch `j-decision serve --cot-mode off --risk-gate --taac-rules gcc_and_global` bound to Mode 0660 UDS (`--listen-socket`) or loopback (`--listen-host 127.0.0.1 --listen-port 4460`, plus `--listen-api-key-env` for authenticated deployments) with our fitted `--calibrator`, `--conformal`, and `--ood-index` paths.
@@ -99,12 +99,12 @@ Set up J-Decision (@j-tech/decision-cli) as our local zero-WAN decision control 
 
 </div>
 
-### توجيه 2 — إضافة الامتثال الحتمي وبوابة المخاطر (`@j-tech/decision` + `@j-tech/decision-taac`)
+### توجيه 2 — إضافة الامتثال الحتمي وبوابة المخاطر (`@j-tech-sa/decision` + `@j-tech-sa/decision-taac`)
 
 <div dir="ltr">
 
 ```text
-Integrate @j-tech/decision and @j-tech/decision-taac into our TypeScript backend for deterministic policy gating and Saudi PDPL Article 29 PII redaction:
+Integrate @j-tech-sa/decision and @j-tech-sa/decision-taac into our TypeScript backend for deterministic policy gating and Saudi PDPL Article 29 PII redaction:
 1. Build Layer-0 compliance rules with `createComplianceRulePack({ preset: 'gcc_and_global' })` and wire them into `createDecisionEngine({ deterministicRules, usePriorDebiasing: false })`.
 2. Gate every model verdict fail-closed with `createDecisionRiskGate({ singletonConfidenceThreshold })` (`allow` | `stepUp` | `deny`), binding audit logs to `gateReceiptSha256`.
 3. Scrub raw identifiers before persistence or escalation using `redactUnmaskedPii(text, { hashSalt })` (with `hashSalt.length >= 32`; pass `{ includeCorporateTin: true }` whenever corporate 15-digit ZATCA VAT TINs should also be redacted).
@@ -206,8 +206,8 @@ asyncio.run(main())
 
 | المشروع | الترخيص / المستودع | الدور |
 | :--- | :--- | :--- |
-| **`J-Decision`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) | منصة تحكم سيادية ومعايرة للقرارات، بحدود `SAC@1%` / `SAC@5%` عبر `Bonferroni LTT`، وتنبؤ `LAC` متوافق، وكشف `pca_residual OOD`، وحزم `@j-tech/decision*` و `j-decision` دون أي اعتماديات. |
-| **`J-TaaC`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) | حزمة تطوير تطبيقات سيادية جاهزة للذكاء الاصطناعي مع مسار تنفيذ عكسي `dryRun -> execute -> undo` عبر `REST/OpenAPI 3.1` و `MCP` التدريجي و `Auto-UI` ومقابس `Mode 0660 UDS`، وجسر `@j-tech/decision-taac` الاختياري. |
+| **`J-Decision`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) | منصة تحكم سيادية ومعايرة للقرارات، بحدود `SAC@1%` / `SAC@5%` عبر `Bonferroni LTT`، وتنبؤ `LAC` متوافق، وكشف `pca_residual OOD`، وحزم `@j-tech-sa/decision*` و `j-decision` دون أي اعتماديات. |
+| **`J-TaaC`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) | حزمة تطوير تطبيقات سيادية جاهزة للذكاء الاصطناعي مع مسار تنفيذ عكسي `dryRun -> execute -> undo` عبر `REST/OpenAPI 3.1` و `MCP` التدريجي و `Auto-UI` ومقابس `Mode 0660 UDS`، وجسر `@j-tech-sa/decision-taac` الاختياري. |
 | **`J-Agent`** *(كائن سيادي اختياري محلي من `J-Tech`)* | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) | كائن هندسي ذكي يعمل محلياً (`12B · 32B · 375B · 1T+`) ويتكامل أصلاً مع `J-Decision` و `J-TaaC` عبر مقابس `Mode 0660 UDS` بتكلفة سحابية `$0.00` وخروج شبكي `0.0 B`. |
 
 ---

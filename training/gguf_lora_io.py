@@ -5,7 +5,7 @@ J-Decision Pure-Stdlib GGUF v3 LoRA Adapter Writer & Reader.
 
 Writes and reads llama.cpp-compatible GGUF v3 LoRA adapter binaries (`F32`
 weights, 32-byte aligned tensor section) stamped with Gate J (`Apache-2.0`)
-and non-PRC base-model provenance metadata verified by `@j-tech/decision`.
+and non-PRC base-model provenance metadata verified by `@j-tech-sa/decision`.
 
 Dimension contract (zero transpose):
   - PyTorch `lora_A` has C row-major shape `(r, in_features)` -> GGUF `ne = [in_features, r]`.

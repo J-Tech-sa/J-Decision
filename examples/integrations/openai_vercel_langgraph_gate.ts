@@ -6,7 +6,7 @@
  * (`0` generated tokens, calibrated confidence, conformal singleton check, PDPL Art. 29 compliant).
  */
 
-import type { SystemOneClient, SystemOneEvaluateResponse } from '@j-tech/decision-llama';
+import type { SystemOneClient, SystemOneEvaluateResponse } from '@j-tech-sa/decision-llama';
 
 export interface ToolGuardDecision {
   readonly action: 'allow' | 'stepUp' | 'deny';

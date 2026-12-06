@@ -10,7 +10,7 @@ import {
   type ProvenanceStatus,
   type ThoughtScoreResult,
   type ThoughtScoringOptions,
-} from '@j-tech/decision';
+} from '@j-tech-sa/decision';
 import {
   FLOAT32_MIN_LOGPROB,
   MissingTokenProbsError,
@@ -301,7 +301,7 @@ async function runBoundedPool<T, R>(
 }
 
 /**
- * Drop-in local `vLLM` adapter strictly inside `@j-tech/decision-llama` behind `validateLocalHost`.
+ * Drop-in local `vLLM` adapter strictly inside `@j-tech-sa/decision-llama` behind `validateLocalHost`.
  * Enforces Gate J / non-PRC provenance via `verifyModelProvenance`, performs `/tokenize` single-token
  * and `"["`-prefix context-merge verification (`logprob_token_ids`), omits `structured_outputs`
  * for zero-dropout candidate scoring, and supports `radixBase <= 16` two-pass `logSumExp` scoring.

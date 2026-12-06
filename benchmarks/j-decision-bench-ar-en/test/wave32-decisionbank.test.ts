@@ -5,7 +5,7 @@
  *  1. Python unittest suite under `training/tests/`.
  *  2. Exact bit-for-bit prompt-string parity between `build_decisionbank_150k.py`
  *     (`K = 16..100` generalized `radixBase` Pass-1/Pass-2 + `gemma_turn`) and
- *     `@j-tech/decision`'s real `compileQuestionPrompt()`.
+ *     `@j-tech-sa/decision`'s real `compileQuestionPrompt()`.
  *  3. End-to-end `$0` dry-run curation + 3-layer firewall check in `os.tmpdir()`
  *     against sealed `benchmarks/j-decision-bench-ar-en/dataset/`, confirming
  *     0 leaks and bit-identical read-only `LOCKFILE.sha256` (`0444`).
@@ -34,7 +34,7 @@ describe('Wave 3.2 J-DecisionBank-AR-EN-150K & Offline Teacher Pipeline', () => 
     });
   });
 
-  it('maintains bit-for-bit prompt parity between Python radixBase Pass-1/Pass-2 compiler and @j-tech/decision', () => {
+  it('maintains bit-for-bit prompt parity between Python radixBase Pass-1/Pass-2 compiler and @j-tech-sa/decision', () => {
     const kCount = 48;
     const radixBase = 16;
     const optionsMap: Record<string, string> = {};

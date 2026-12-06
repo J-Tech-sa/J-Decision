@@ -13,7 +13,7 @@ Builds up to ~150,000 real-world long-context (256-6,000 chars) bilingual record
   - Track C (~33.33%, 50K @ 150K): Curated multi-clause negation/exception contrast
     pairs (x, x', ~q) for paired L_flip, noul complement & option-permuted pairs for
     L_coh/L_perm, plus K=16..100 two-pass radixBase prompts compiled bit-for-bit
-    identically to @j-tech/decision `compileQuestionPrompt`.
+    identically to @j-tech-sa/decision `compileQuestionPrompt`.
 
 Enforces the 3-Layer Contamination & License Firewall (decisionbank_firewall.py)
 and schema_validator.py before emitting JSONL + SHA-256 manifests.
@@ -66,7 +66,7 @@ def compile_prompt_text(
     template_format: str = "raw",
     pass2_bucket_key: Optional[str] = None,
 ) -> str:
-    """Compile prompt bit-for-bit identically to @j-tech/decision `compileQuestionPrompt`."""
+    """Compile prompt bit-for-bit identically to @j-tech-sa/decision `compileQuestionPrompt`."""
     ending = AR_ENDING_DELIMITER if language == "ar" else EN_ENDING_DELIMITER
     lines: List[str] = []
     if language == "ar":
