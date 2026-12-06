@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "wave": "final-wave-2-tier-a",
+  "generatedAtUtc": "2026-11-29T09:48:21.212Z",
+  "device": "RTX 4060 Laptop GPU (8188 MiB)",
+  "wanEgressBytes": 0,
+  "llmModelId": "google/gemma-4-E4B-it",
+  "embedderModelId": "google/embeddinggemma-2",
+  "embedderDimension": 128,
+  "oodProjectionDim": 64,
+  "probe": {
+    "ok": true,
+    "provenanceStatus": "PROVENANCE_TRUSTED",
+    "promptTemplate": "gemma_turn",
+    "embedderOk": true,
+    "embedderDimension": 128
+  },
+  "calibrate": {
+    "totalSamples": 52,
+    "conformalMethod": "lac",
+    "conformalAlpha": 0.12,
+    "conformalGlobalQuantile": 0.35391801194603834,
+    "oodThresholdTau": 11.754431850227236
+  },
+  "httpServeChecks": {
+    "readyStatus": 200,
+    "healthStatus": 200,
+    "r1Stage0ShortCircuit": {
+      "questionId": "route_queue",
+      "status": "DECIDED",
+      "topOption": "billing",
+      "confidence": 0.999592,
+      "resolutionPath": "stage0_prerouter",
+      "oodAbstained": false,
+      "oodDistance": 8.089839,
+      "oodThresholdTau": 11.754432
+    },
+    "r2Layer0ComplianceDeny": {
+      "questionId": "unsafe_pdpl_leak",
+      "status": "DECIDED",
+      "topOption": "yes",
+      "resolutionPath": "layer0_deterministic",
+      "ruleId": "taac_gcc_pdpl_art29_cross_border_guard",
+      "gateAction": "deny"
+    },
+    "r3OodAbstain": {
+      "oodAbstained": true,
+      "distance": 12.319972,
+      "thresholdTau": 11.754432,
+      "status": "ABSTAIN",
+      "abstained": true
+    }
+  },
+  "udsArtifactsV1Check": {
+    "listenSocketMode": "0660",
+    "healthStatus": 200,
+    "artifactsDir": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1",
+    "isSafeTopOption": "yes",
+    "isSafeConfidence": 0.92239,
+    "severityTopOption": "resolved",
+    "severityConfidence": 0.998052,
+    "gateAction": "deny"
+  }
+}

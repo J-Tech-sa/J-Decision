@@ -1,0 +1,316 @@
+# J-Decision Sovereign BYO Stack (`0.0 B` WAN egress on internal-only Docker network)
+#
+# Prerequisites:
+#   mkdir -p ./models ./artifacts
+#   export J_DECISION_SHADOW_HASH_SALT="$(openssl rand -hex 32)"
+#   export J_DECISION_LISTEN_API_KEY="$(openssl rand -hex 32)"
+#   # Place local model weights in ./models/ (e.g. ./models/j-decision-4b-q4_0.gguf or ./models/gemma-4-12b-it/)
+#   # and domain calibration artifacts (calibrator.json, conformal.json, ood-index.json) in ./artifacts/.
+#   # Note: default startup serves calibrated-ready /v1/systemone WITHOUT --risk-gate until all three
+#   # domain calibration artifacts (--calibrator, --conformal, --ood-index) are mounted and enabled.
+#   # For air-gapped zero-TCP-port UDS deployments, see `docker-compose.airgap-uds.yml`.
+#
+# Quickstarts:
+#   vLLM (GPU):      docker compose -f docker-compose.byo.yml --profile vllm up -d
+#   Ollama:          J_DECISION_BACKEND=ollama J_DECISION_BACKEND_URL=http://ollama:11434 J_DECISION_MODEL_ID=gemma4:12b docker compose -f docker-compose.byo.yml --profile ollama up -d
+#   llama.cpp:       J_DECISION_BACKEND=llama J_DECISION_BACKEND_URL=http://llama:8080 J_DECISION_MODEL_ID=J-Tech-sa/J-Decision-4B docker compose -f docker-compose.byo.yml --profile llama up -d
+#   llama + OOD:     J_DECISION_BACKEND=llama J_DECISION_BACKEND_URL=http://llama:8080 J_DECISION_MODEL_ID=J-Tech-sa/J-Decision-4B docker compose -f docker-compose.byo.yml --profile llama --profile embedder up -d
+#
+# Environment Variables:
+#   J_DECISION_IMAGE              Optional digest-pinned image override (e.g. ghcr.io/j-tech-sa/j-decision:1.0.0@sha256:<digest>; default builds local image)
+#   J_DECISION_SHADOW_HASH_SALT   Required (32+ bytes hex/random) for keyed HMAC-SHA256 PDPL Art. 29 PII masking
+#   J_DECISION_LISTEN_API_KEY     Required (32+ bytes hex/random) for inbound Bearer authentication on /v1/systemone
+#   J_DECISION_BACKEND            vllm | llama | ollama (default: vllm)
+#   J_DECISION_BACKEND_URL        Upstream internal service URL (default: http://vllm:8000)
+#   J_DECISION_MODEL_ID           Gate-J model ID (default: google/gemma-4-12b-it)
+#   J_DECISION_VLLM_MODEL         Local container path or HF cache inside ./models (default: /models/gemma-4-12b-it)
+#   J_DECISION_VLLM_SHM_SIZE      Shared memory size for vLLM PyTorch workers (default: 8gb)
+#   J_DECISION_GGUF_FILE          GGUF filename inside ./models for llama profile (default: j-decision-4b-q4_0.gguf)
+#   J_DECISION_EMBEDDER_GGUF      Embedder GGUF filename inside ./models (default: embeddinggemma-2-271m-q8_0.gguf)
+#   J_DECISION_COT_MODE           off | selective | always (default: off; selective requires --conformal or --cot-trigger confidence_threshold)
+#   J_DECISION_COT_MAX_TOKENS     Max System-2 CoT thought tokens (default: 512)
+#
+# Backend containers attach strictly to `j_decision_internal` (`internal: true`; no default WAN gateway);
+# `j-decision` also attaches to `j_decision_loopback_ingress` so `127.0.0.1:4460` port publishing stays valid.
+# For zero-TCP air-gap mode use `docker-compose.airgap-uds.yml`.
+
+networks:
+  j_decision_internal:
+    driver: bridge
+    internal: true
+  j_decision_loopback_ingress:
+    driver: bridge
+
+volumes:
+  j_decision_shadow:
+
+services:
+  j-decision:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Locally built by default; for registry rollouts pin an immutable SHA-256 digest via:
+    #   J_DECISION_IMAGE=ghcr.io/j-tech-sa/j-decision:1.0.0@sha256:<verified-release-digest>
+    image: ${J_DECISION_IMAGE:-j-decision:1.0.0}
+    restart: unless-stopped
+    depends_on:
+      vllm:
+        condition: service_healthy
+        required: false
+      ollama:
+        condition: service_healthy
+        required: false
+      llama:
+        condition: service_healthy
+        required: false
+      embedder:
+        condition: service_healthy
+        required: false
+    networks:
+      - j_decision_internal
+      - j_decision_loopback_ingress
+    ports:
+      - "127.0.0.1:4460:4460"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 2g
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    environment:
+      # Air-gapped local residency enforcement (Saudi PDPL Article 29):
+      NO_PROXY: "*"
+      no_proxy: "*"
+      # Required 32+ byte random secrets before `docker compose up`:
+      #   export J_DECISION_SHADOW_HASH_SALT="$(openssl rand -hex 32)"
+      #   export J_DECISION_LISTEN_API_KEY="$(openssl rand -hex 32)"
+      J_DECISION_SHADOW_HASH_SALT: ${J_DECISION_SHADOW_HASH_SALT:?Set J_DECISION_SHADOW_HASH_SALT (32+ char secret) before docker compose up}
+      J_DECISION_LISTEN_API_KEY: ${J_DECISION_LISTEN_API_KEY:?Set J_DECISION_LISTEN_API_KEY (32+ char secret) before docker compose up}
+    volumes:
+      - ./artifacts:/var/lib/j-decision/artifacts:ro
+      - j_decision_shadow:/var/lib/j-decision/shadow
+    command:
+      - serve
+      - --backend
+      - ${J_DECISION_BACKEND:-vllm}
+      - --backend-url
+      - ${J_DECISION_BACKEND_URL:-http://vllm:8000}
+      - --model-id
+      - ${J_DECISION_MODEL_ID:-google/gemma-4-12b-it}
+      - --listen-host
+      - "0.0.0.0"
+      - --listen-port
+      - "4460"
+      - --listen-api-key-env
+      - J_DECISION_LISTEN_API_KEY
+      - --allow-container-bind
+      - --allow-lan
+      # Default 'off'. To enable selective CoT, set J_DECISION_COT_MODE=selective with mounted --conformal
+      # (/var/lib/j-decision/artifacts/conformal.json) OR pass --cot-trigger confidence_threshold --cot-confidence-threshold 0.85.
+      - --cot-mode
+      - ${J_DECISION_COT_MODE:-off}
+      - --cot-max-tokens
+      - ${J_DECISION_COT_MAX_TOKENS:-512}
+      - --shadow-log
+      - /var/lib/j-decision/shadow/overrides.jsonl
+      - --shadow-hash-salt-env
+      - J_DECISION_SHADOW_HASH_SALT
+      # Production calibrated RiskGate + OOD sidecar (uncomment once calibrator/conformal/ood-index are mounted in ./artifacts):
+      # (`j-decision serve --risk-gate` fails closed unless all three artifacts are loaded or `--allow-uncalibrated` is explicitly passed.)
+      # - --calibrator
+      # - /var/lib/j-decision/artifacts/calibrator.json
+      # - --conformal
+      # - /var/lib/j-decision/artifacts/conformal.json
+      # - --ood-index
+      # - /var/lib/j-decision/artifacts/ood-index.json
+      # - --risk-gate
+      # - --taac-rules
+      # - gcc_and_global
+      # - --ood-embedder-url
+      # - http://embedder:8081
+      # - --ood-embedder-model-id
+      # - google/embeddinggemma-2
+      # - --ood-embedder-allow-lan
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4460/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  vllm:
+    profiles: ["vllm"]
+    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
+    restart: unless-stopped
+    shm_size: ${J_DECISION_VLLM_SHM_SIZE:-8gb}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 24g
+    environment:
+      NO_PROXY: "*"
+      no_proxy: "*"
+      HF_HUB_OFFLINE: "1"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - j_decision_internal
+    volumes:
+      - ./models:/models:ro
+    command:
+      - --model
+      - ${J_DECISION_VLLM_MODEL:-/models/gemma-4-12b-it}
+      - --served-model-name
+      - ${J_DECISION_MODEL_ID:-google/gemma-4-12b-it}
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python3 -c \"import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0 if r.status==200 else 1)\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 16g
+    environment:
+      NO_PROXY: "*"
+      no_proxy: "*"
+    # Production hardening: run as non-root UID (`user: "10001:10001"`) with `OLLAMA_MODELS=/ollama-data/models`
+    # Optional NVIDIA GPU passthrough:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    networks:
+      - j_decision_internal
+    volumes:
+      - ./ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  llama:
+    profiles: ["llama"]
+    # For NVIDIA GPU offload, switch to ghcr.io/ggml-org/llama.cpp:server-cuda with GPU reservation + `-ngl 99`.
+    # Note: stock `ghcr.io/ggml-org/llama.cpp:server` does not expose native Layer-23 hidden-state OOD (`/v1/decisions`);
+    # combine with `--profile embedder` (`--ood-embedder-url http://embedder:8081 --ood-embedder-model-id google/embeddinggemma-2`)
+    # or swap in patched `llama-server-decisions` (see `cpp-patch/README.md`).
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 16g
+    environment:
+      NO_PROXY: "*"
+      no_proxy: "*"
+      HF_HUB_OFFLINE: "1"
+      LLAMA_ARG_OFFLINE: "1"
+    # Optional NVIDIA GPU passthrough (requires :server-cuda image and `-ngl 99` in command):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    networks:
+      - j_decision_internal
+    volumes:
+      - ./models:/models:ro
+    command:
+      - -m
+      - /models/${J_DECISION_GGUF_FILE:-j-decision-4b-q4_0.gguf}
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8080"
+      - --ctx-size
+      - "8192"
+      - --kv-unified
+      - --swa-full
+      - --no-webui
+      - --offline
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  embedder:
+    profiles: ["embedder"]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 4g
+    environment:
+      NO_PROXY: "*"
+      no_proxy: "*"
+      HF_HUB_OFFLINE: "1"
+      LLAMA_ARG_OFFLINE: "1"
+    networks:
+      - j_decision_internal
+    volumes:
+      - ./models:/models:ro
+    command:
+      - -m
+      - /models/${J_DECISION_EMBEDDER_GGUF:-embeddinggemma-2-271m-q8_0.gguf}
+      - --embeddings
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8081"
+      - --ctx-size
+      - "2048"
+      - --no-webui
+      - --offline
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8081/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s

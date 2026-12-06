@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "modelId": "google/gemma-4-E4B-it",
+  "modelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+  "ngl": 99,
+  "promptTemplate": "gemma_turn",
+  "embeddingContextPrefixParity": {
+    "dimension": 2560,
+    "uncachedMaxAbsDiff": 0,
+    "uncachedBitExact": true,
+    "uncachedMinCosineSim": 1,
+    "cachedMaxAbsDiff": 0,
+    "cachedBitExact": true,
+    "cachedMinCosineSim": 1,
+    "minL2Norm": 1,
+    "maxL2Norm": 1,
+    "passGate": true
+  },
+  "disjointSeqSlotIsolation": {
+    "chatInitialTokens": 314,
+    "chatBaselineCacheN": 309,
+    "chatAfterDecisionsCacheN": 311,
+    "chatAfterDecisionsPromptN": 5,
+    "occupiedSeq0TokenCount": 21,
+    "occupiedSeq0CrossContentMaxLogitDiff": 0,
+    "passGate": true
+  },
+  "swaPosMinRewindParity": {
+    "swaWindow": 512,
+    "longPrefixTokens": 1327,
+    "posMinQ1MaxKl": 0,
+    "posMinQ3MaxKl": 0,
+    "passGate": true
+  },
+  "outputTokensTotal": 0,
+  "wanEgressBytes": 0,
+  "receiptSha256": "480925254ca2e019cf8cb3c5d6f0c7207ecfccd21253edbcbaebc50aaa9400d7"
+}

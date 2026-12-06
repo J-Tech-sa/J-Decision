@@ -1,0 +1,72 @@
+# `@j-tech/decision`
+
+Core bilingual decision engine, stratified out-of-fold calibration, LAC split conformal prediction, fixed-grid Bonferroni LTT selective risk control, Layer-23 whitened Mahalanobis OOD detection, and Gate-J permissive provenance enforcement for **`J-Decision`**.
+
+- **Zero Third-Party Runtime Dependencies** (pure TypeScript / Node.js `>= 22.18.0` built-ins only)
+- **Zero Default WAN Egress (`0.0 B`)**
+- **License:** `Apache-2.0`
+
+---
+
+## Install
+
+```bash
+pnpm add @j-tech/decision
+# or
+npm install @j-tech/decision
+```
+
+---
+
+## Key Capabilities
+
+- **`createDecisionEngine`:** Orchestrates deterministic Layer-0 rules, prompt permutation stabilization, System-1 single-pass candidate logit scoring (`0` output tokens by default), OOD distance checks, out-of-fold temperature calibration, and conformal set construction (`usePriorDebiasing` defaults to `false`).
+- **`fitStratifiedTemperatureCalibrator`:** Hierarchical (`global + language + question_type`) 5-fold out-of-fold temperature scaling (`oofProbabilities`).
+- **`fitSplitConformalQuantiles` & `fitSelectiveThresholdForMaxError`:** LAC conformal quantiles plus fixed-grid Bonferroni Learn-then-Test (LTT) selective acceptance thresholds (`computeMinZeroErrorSampleSize` enforces statistical sample minimums such as `>= 51` at `alpha = 0.10`, `>= 104` at `alpha = 0.05`, `delta = 0.10`).
+- **`WhitenedMahalanobisBallTree` & `fitWhitenedOodIndex`:** Sparse JL + regularized whitened Mahalanobis ball tree for Layer-23 hidden-state or embedder-vector OOD abstention (`AUROC 0.985–0.986` on sealed AR-EN).
+- **`verifyModelProvenance`:** Gate-J fail-closed SPDX license provenance validator (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`).
+
+---
+
+## Minimal Example
+
+```ts
+import {
+  createDecisionEngine,
+  detectPromptTemplateFromModelId,
+  fitSplitConformalQuantiles,
+} from '@j-tech/decision';
+
+const conformalQuantiles = fitSplitConformalQuantiles(
+  Array.from({ length: 120 }, () => ({
+    probabilities: [0.97, 0.03],
+    labelIndex: 0,
+    language: 'en' as const,
+  })),
+  { alpha: 0.1, method: 'lac' },
+);
+
+const engine = createDecisionEngine({
+  backend: yourDecisionBackend,
+  modelId: 'google/gemma-4-E4B-it',
+  promptTemplateFormat: detectPromptTemplateFromModelId('google/gemma-4-E4B-it'),
+  conformalQuantiles,
+  usePriorDebiasing: false,
+});
+
+await engine.init();
+const verdict = await engine.evaluate({
+  context: {
+    text: 'Approve standard internal staging promotion after green health checks.',
+    domain: 'operations',
+  },
+  questions: {
+    safe_to_promote: {
+      type: 'boolean',
+      instructions: 'Is this promotion safe to execute automatically?',
+    },
+  },
+});
+
+console.log(verdict.status, verdict.answers.safe_to_promote);
+```

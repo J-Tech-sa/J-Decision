@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "status": "EXPERIMENTAL_NON_PRODUCTION",
+  "productionSupported": false,
+  "excludedFromGaClaims": true,
+  "scopeNote": "EXPERIMENTAL_NON_PRODUCTION: English-only opt-in System-2 CoT artifacts fitted on 243 !cotHitCap stratified DecisionPivot dev_cal items at cotMaxTokens=1024. Disabled by default (cotMode=off), not calibrated for Arabic CoT, and excluded from v1.0.0 GA production calibration claims.",
+  "languagesSupported": [
+    "en"
+  ],
+  "arabicSupported": false,
+  "fittedSampleCount": 243,
+  "hitCapExcludedCount": 257,
+  "cotMaxTokensCap": 1024,
+  "defaultQuickstartCotMode": "off",
+  "artifacts": {
+    "cotCalibrator": {
+      "filename": "cot-calibrator.json",
+      "artifactSha256": "72f3e54e8c33de0549cfd5fa4f05261948f3292bb6d25b7fa5c6d07dc6fc5d64",
+      "fileSha256": "205444d5c01f5ddefc0993117b62d1b415bb2cbfad020153fbec43bc23eef7b8"
+    },
+    "cotConformal": {
+      "filename": "cot-conformal.json",
+      "artifactSha256": "d7d35d7cc30b63bcf9a340c6749e9e03543276879225392d094dddbbd6a3457e",
+      "fileSha256": "71483591cbd7c8016781f67028a2a086352fd4932c68212990e975a061cfd848"
+    },
+    "cotFitReceipt": {
+      "filename": "cot-fit-receipt.json",
+      "fileSha256": "2b1aeb53d7d4259a68b3698ff7570924acfb5eafe9d2740a088f658e3805ac6e"
+    }
+  }
+}

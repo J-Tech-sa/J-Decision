@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "status": "PARITY_PASS",
+  "modelName": "J-Star Mobile Multimodal E4B",
+  "architecture": "gemma4",
+  "baseModelFileName": "j-star-memory-tool.gguf",
+  "baseModelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+  "loraFileName": "j-decision-e4b-rlcd-f16.gguf",
+  "loraSha256": "e8574eba0927766ca1a415ee206970ffdbe4f0e8b8a241e8b8618eee85a028f3",
+  "loraLoadInfo": {
+    "loadedPairs": 254,
+    "alpha": 128.0,
+    "rank": 64,
+    "topK": 42
+  },
+  "ropeStyle": "neox",
+  "endpoint": "decisions",
+  "hfBaseModelCheck": null,
+  "promptTemplate": "gemma_turn",
+  "promptCount": 16,
+  "tokenizerExactMatchRate": 1.0,
+  "top1AgreementRate": 1.0,
+  "meanKl": 1.2e-05,
+  "maxKl": 5.9e-05,
+  "maxKlThreshold": 0.01,
+  "maxAbsProbDiff": 0.003623,
+  "prompts": [
+    {
+      "id": "probe-en-noul-1",
+      "language": "en",
+      "primitive": "noul",
+      "tokenCount": 77,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 0.0,
+      "klLlamaToTorch": 0.0,
+      "maxAbsProbDiff": 0.000104,
+      "top1Agree": true,
+      "pTorch": [
+        0.9868,
+        0.0132
+      ],
+      "pLlama": [
+        0.9869,
+        0.0131
+      ]
+    },
+    {
+      "id": "probe-en-noul-2",
+      "language": "en",
+      "primitive": "noul",
+      "tokenCount": 87,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1.1e-05,
+      "klLlamaToTorch": 1e-05,
+      "maxAbsProbDiff": 0.000441,
+      "top1Agree": true,
+      "pTorch": [
+        0.00951,
+        0.99049
+      ],
+      "pLlama": [
+        0.00907,
+        0.99093
+      ]
+    },
+    {
+      "id": "probe-en-choice-1",
+      "language": "en",
+      "primitive": "choice",
+      "tokenCount": 86,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 2e-06,
+      "klLlamaToTorch": 2e-06,
+      "maxAbsProbDiff": 0.000316,
+      "top1Agree": true,
+      "pTorch": [
+        0.97299,
+        0.01313,
+        0.00655,
+        0.00733
+      ],
+      "pLlama": [
+        0.97267,
+        0.01332,
+        0.00665,
+        0.00736
+      ]
+    },
+    {
+      "id": "probe-en-choice-2",
+      "language": "en",
+      "primitive": "choice",
+      "tokenCount": 84,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 0.0,
+      "maxAbsProbDiff": 4.7e-05,
+      "top1Agree": true,
+      "pTorch": [
+        0.00209,
+        0.00221,
+        0.01031,
+        0.9854
+      ],
+      "pLlama": [
+        0.00207,
+        0.00217,
+        0.01032,
+        0.98544
+      ]
+    },
+    {
+      "id": "probe-en-score-1",
+      "language": "en",
+      "primitive": "score",
+      "tokenCount": 130,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 2.6e-05,
+      "klLlamaToTorch": 2.6e-05,
+      "maxAbsProbDiff": 0.002611,
+      "top1Agree": true,
+      "pTorch": [
+        0.02093,
+        0.01264,
+        0.00686,
+        0.13851,
+        0.82106
+      ],
+      "pLlama": [
+        0.02136,
+        0.01285,
+        0.00713,
+        0.14021,
+        0.81845
+      ]
+    },
+    {
+      "id": "probe-en-score-2",
+      "language": "en",
+      "primitive": "score",
+      "tokenCount": 119,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 2e-06,
+      "maxAbsProbDiff": 0.000151,
+      "top1Agree": true,
+      "pTorch": [
+        0.96409,
+        0.01365,
+        0.0033,
+        0.00355,
+        0.01542
+      ],
+      "pLlama": [
+        0.96393,
+        0.01357,
+        0.00333,
+        0.00361,
+        0.01555
+      ]
+    },
+    {
+      "id": "probe-ar-noul-1",
+      "language": "ar",
+      "primitive": "noul",
+      "tokenCount": 103,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 6e-06,
+      "klLlamaToTorch": 6e-06,
+      "maxAbsProbDiff": 0.000836,
+      "top1Agree": true,
+      "pTorch": [
+        0.94248,
+        0.05752
+      ],
+      "pLlama": [
+        0.94164,
+        0.05836
+      ]
+    },
+    {
+      "id": "probe-ar-noul-2",
+      "language": "ar",
+      "primitive": "noul",
+      "tokenCount": 109,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 8e-06,
+      "klLlamaToTorch": 8e-06,
+      "maxAbsProbDiff": 0.001331,
+      "top1Agree": true,
+      "pTorch": [
+        0.12025,
+        0.87975
+      ],
+      "pLlama": [
+        0.12158,
+        0.87842
+      ]
+    },
+    {
+      "id": "probe-ar-choice-1",
+      "language": "ar",
+      "primitive": "choice",
+      "tokenCount": 107,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1.5e-05,
+      "klLlamaToTorch": 1.5e-05,
+      "maxAbsProbDiff": 0.001232,
+      "top1Agree": true,
+      "pTorch": [
+        0.93963,
+        0.02914,
+        0.0165,
+        0.01473
+      ],
+      "pLlama": [
+        0.9384,
+        0.02958,
+        0.01704,
+        0.01498
+      ]
+    },
+    {
+      "id": "probe-ar-choice-2",
+      "language": "ar",
+      "primitive": "choice",
+      "tokenCount": 99,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 2.2e-05,
+      "klLlamaToTorch": 2.1e-05,
+      "maxAbsProbDiff": 0.001374,
+      "top1Agree": true,
+      "pTorch": [
+        0.00957,
+        0.00966,
+        0.03008,
+        0.95069
+      ],
+      "pLlama": [
+        0.00937,
+        0.00948,
+        0.02909,
+        0.95206
+      ]
+    },
+    {
+      "id": "probe-ar-score-1",
+      "language": "ar",
+      "primitive": "score",
+      "tokenCount": 162,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 5.9e-05,
+      "klLlamaToTorch": 5.9e-05,
+      "maxAbsProbDiff": 0.003623,
+      "top1Agree": true,
+      "pTorch": [
+        0.01816,
+        0.05632,
+        0.06893,
+        0.81326,
+        0.04332
+      ],
+      "pLlama": [
+        0.01777,
+        0.05424,
+        0.06794,
+        0.81689,
+        0.04316
+      ]
+    },
+    {
+      "id": "probe-ar-score-2",
+      "language": "ar",
+      "primitive": "score",
+      "tokenCount": 138,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 3.5e-05,
+      "klLlamaToTorch": 3.4e-05,
+      "maxAbsProbDiff": 0.002433,
+      "top1Agree": true,
+      "pTorch": [
+        0.83091,
+        0.04971,
+        0.01805,
+        0.02229,
+        0.07904
+      ],
+      "pLlama": [
+        0.83334,
+        0.04809,
+        0.01777,
+        0.02229,
+        0.0785
+      ]
+    },
+    {
+      "id": "longctx-en-T1024",
+      "language": "en",
+      "primitive": "noul",
+      "tokenCount": 1034,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 4e-06,
+      "klLlamaToTorch": 4e-06,
+      "maxAbsProbDiff": 0.000451,
+      "top1Agree": true,
+      "pTorch": [
+        0.97423,
+        0.02577
+      ],
+      "pLlama": [
+        0.97378,
+        0.02622
+      ]
+    },
+    {
+      "id": "longctx-ar-T1024",
+      "language": "ar",
+      "primitive": "noul",
+      "tokenCount": 1029,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 4e-06,
+      "klLlamaToTorch": 4e-06,
+      "maxAbsProbDiff": 0.000916,
+      "top1Agree": true,
+      "pTorch": [
+        0.87813,
+        0.12187
+      ],
+      "pLlama": [
+        0.87905,
+        0.12095
+      ]
+    },
+    {
+      "id": "longctx-en-T4096",
+      "language": "en",
+      "primitive": "noul",
+      "tokenCount": 4103,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 1e-06,
+      "maxAbsProbDiff": 0.000207,
+      "top1Agree": true,
+      "pTorch": [
+        0.9659,
+        0.0341
+      ],
+      "pLlama": [
+        0.96611,
+        0.03389
+      ]
+    },
+    {
+      "id": "longctx-ar-T4096",
+      "language": "ar",
+      "primitive": "noul",
+      "tokenCount": 4110,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": -0.0,
+      "klLlamaToTorch": 0.0,
+      "maxAbsProbDiff": 2.4e-05,
+      "top1Agree": true,
+      "pTorch": [
+        0.86272,
+        0.13728
+      ],
+      "pLlama": [
+        0.86274,
+        0.13726
+      ]
+    }
+  ]
+}

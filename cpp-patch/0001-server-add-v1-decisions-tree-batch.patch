@@ -1,0 +1,1876 @@
+diff --git a/src/llama-batch.cpp b/src/llama-batch.cpp
+index b13a81a..7337d9b 100644
+--- a/src/llama-batch.cpp
++++ b/src/llama-batch.cpp
+@@ -1295,7 +1295,7 @@ llama_batch_ext::llama_batch_ext(llama_context * ctx) :
+         n_embd_inp(llama_batch_ext_select_n_embd_inp(ctx->get_cparams().ctx_type, llama_get_model(ctx)->arch, llama_get_model(ctx)->hparams)),
+         n_embd_inp_enc(llama_get_model(ctx)->hparams.n_embd_inp_enc()),
+         n_embd_state(llama_batch_ext_select_n_embd_state(ctx->get_cparams().ctx_type, llama_get_model(ctx)->hparams)),
+-        n_seq_max(llama_n_seq_max(ctx)),
++        n_seq_max(ctx->get_cparams().kv_unified ? LLAMA_MAX_SEQ : llama_n_seq_max(ctx)),
+         mem(llama_get_memory(ctx)),
+         n_vocab(llama_vocab_n_tokens(llama_model_get_vocab(llama_get_model(ctx)))),
+         n_pos_per_embd(llama_get_model(ctx)->hparams.n_pos_per_embd()) {
+diff --git a/src/models/mistral3.cpp b/src/models/mistral3.cpp
+index 83ac758..3e83b57 100644
+--- a/src/models/mistral3.cpp
++++ b/src/models/mistral3.cpp
+@@ -165,6 +165,8 @@ llama_model_mistral3::graph::graph(const llm_graph_params & params) : llm_graph_
+     for (int il = 0; il < n_layer; ++il) {
+         ggml_tensor * inpSA = inpL;
+ 
++        res->t_layer_inp[il] = inpL;
++
+         // norm
+         cur = build_norm(inpL,
+                 model.layers[il].attn_norm, NULL,
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index ad46ef9..cf59906 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -26,13 +26,16 @@
+ #include "base64.hpp"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <cstddef>
+ #include <cinttypes>
+ #include <deque>
+ #include <exception>
+ #include <memory>
+ #include <filesystem>
++#include <numeric>
+ #include <random>
++#include <unordered_map>
+ #include <utility>
+ #include <fstream>
+ 
+@@ -46,6 +49,7 @@
+ #endif
+ 
+ constexpr int HTTP_POLLING_SECONDS = 1;
++constexpr int32_t SERVER_DECISIONS_MAX_SEQ = 256;
+ 
+ static common_speculative_output_limits server_output_limits(const common_params & params) {
+     if (!params.mmproj.path.empty()) {
+@@ -64,6 +68,7 @@ static common_speculative_output_limits server_output_limits(const common_params
+     auto result = common_speculative_get_output_limits(
+             params.n_batch, params.n_parallel, common_speculative_n_max(&params.speculative));
+ 
++    result.total   = std::max<int32_t>(std::min<int32_t>(params.n_batch, 64), result.total);
+     result.total   = std::max<int32_t>(1, result.total);
+     result.per_seq = std::max<int32_t>(1, result.per_seq);
+     return result;
+@@ -1168,7 +1173,120 @@ private:
+ 
+     int64_t t_last_load_progress_ms = 0;
+ 
++    // Shared-prefix tree-batch decision scoring KV cache state
++    bool kv_owned_by_decisions = false;
++    llama_tokens decisions_cached_prefix_tokens;
++    llama_seq_id decisions_cached_seq_base = 0;
++    llama_seq_id decisions_cached_seqs = 0;
++    int32_t decisions_max_seq_touched = 0;
++    int32_t decisions_kv_lora_id = server_task::DECISION_LORA_DEFAULT;
++    std::vector<common_adapter_lora_info> decisions_cached_loras;
++    llama_tokens decisions_cached_embd_tokens;
++    std::vector<float> decisions_cached_embd;
++    bool decisions_cached_has_embd = false;
++    int32_t decisions_cached_embd_mid_lid = -1;
++    bool decisions_mid_embd_enabled = false;
++    uint32_t decisions_mid_embd_lid = 0;
++    std::unordered_map<std::string, llama_token> decision_single_token_cache;
++
++    void clear_decision_seqs(llama_memory_t mem) {
++        if (mem == nullptr) {
++            return;
++        }
++        if (!params_base.kv_unified) {
++            llama_memory_clear(mem, false);
++            return;
++        }
++        const int32_t n_parallel = std::max<int32_t>(1, params_base.n_parallel);
++        const llama_seq_id base = decisions_cached_seq_base > 0
++            ? decisions_cached_seq_base
++            : (llama_seq_id) n_parallel;
++        const int32_t count = std::max<int32_t>(decisions_cached_seqs, decisions_max_seq_touched);
++        for (int32_t i = 0; i < count; ++i) {
++            const llama_seq_id s = base + i;
++            if (s >= 0 && s < SERVER_DECISIONS_MAX_SEQ) {
++                llama_memory_seq_rm(mem, s, 0, -1);
++            }
++        }
++    }
++
++    void invalidate_decisions_kv_cache() {
++        if (kv_owned_by_decisions && ctx_tgt != nullptr) {
++            clear_decision_seqs(llama_get_memory(ctx_tgt));
++        }
++        kv_owned_by_decisions = false;
++        decisions_cached_prefix_tokens.clear();
++        decisions_cached_seq_base = 0;
++        decisions_cached_seqs = 0;
++        decisions_max_seq_touched = 0;
++        decisions_kv_lora_id = server_task::DECISION_LORA_DEFAULT;
++        decisions_cached_loras.clear();
++        decisions_cached_embd_tokens.clear();
++        decisions_cached_embd.clear();
++        decisions_cached_has_embd = false;
++        decisions_cached_embd_mid_lid = -1;
++    }
++
++    bool resolve_decision_single_token(const std::string & tok_str, llama_token & out_tok) {
++        if (vocab == nullptr || tok_str.empty()) {
++            return false;
++        }
++        auto it = decision_single_token_cache.find(tok_str);
++        if (it != decision_single_token_cache.end()) {
++            out_tok = it->second;
++            return true;
++        }
++
++        const llama_tokens toks = common_tokenize(vocab, tok_str, false, false);
++        if (toks.size() == 1 && common_token_to_piece(vocab, toks[0], false) == tok_str) {
++            decision_single_token_cache.emplace(tok_str, toks[0]);
++            out_tok = toks[0];
++            return true;
++        }
++
++        const int32_t n_vocab = llama_vocab_n_tokens(vocab);
++        llama_token fallback_tok = LLAMA_TOKEN_NULL;
++        for (llama_token tid = 0; tid < n_vocab; ++tid) {
++            if (llama_vocab_is_control(vocab, tid)) {
++                continue;
++            }
++            if (common_token_to_piece(vocab, tid, false) == tok_str) {
++                const llama_token_attr attr = llama_vocab_get_attr(vocab, tid);
++                if (attr & (LLAMA_TOKEN_ATTR_NORMAL | LLAMA_TOKEN_ATTR_USER_DEFINED)) {
++                    decision_single_token_cache.emplace(tok_str, tid);
++                    out_tok = tid;
++                    return true;
++                }
++                if (fallback_tok == LLAMA_TOKEN_NULL) {
++                    fallback_tok = tid;
++                }
++            }
++        }
++
++        if (fallback_tok != LLAMA_TOKEN_NULL) {
++            decision_single_token_cache.emplace(tok_str, fallback_tok);
++            out_tok = fallback_tok;
++            return true;
++        }
++        return false;
++    }
++
+     void destroy() {
++        kv_owned_by_decisions = false;
++        decisions_cached_prefix_tokens.clear();
++        decisions_cached_seq_base = 0;
++        decisions_cached_seqs = 0;
++        decisions_max_seq_touched = 0;
++        decisions_kv_lora_id = server_task::DECISION_LORA_DEFAULT;
++        decisions_cached_loras.clear();
++        decisions_cached_embd_tokens.clear();
++        decisions_cached_embd.clear();
++        decisions_cached_has_embd = false;
++        decisions_cached_embd_mid_lid = -1;
++        decisions_mid_embd_enabled = false;
++        decisions_mid_embd_lid = 0;
++        decision_single_token_cache.clear();
++
+         spec.reset();
+         spec_init.reset();
+ 
+@@ -3029,6 +3147,22 @@ private:
+ 
+                     const int id_task = task.id;
+ 
++                    if (queue_tasks.has_deferred_task_type(SERVER_TASK_TYPE_DECISIONS)) {
++                        bool any_slot_busy = false;
++                        for (const auto & s : slots) {
++                            if (s.is_processing()) {
++                                any_slot_busy = true;
++                                break;
++                            }
++                        }
++                        SRV_DBG("deferring task id_task = %d while /v1/decisions is queued\n", id_task);
++                        queue_tasks.defer(std::move(task));
++                        if (!any_slot_busy) {
++                            queue_tasks.pop_deferred_decisions_or_any(slots.size());
++                        }
++                        break;
++                    }
++
+                     const auto plan = slot_sched.select(get_slot_infos(), task, get_task_lora(task), prompt_cache.get());
+ 
+                     server_slot * slot = plan.id_slot == -1 ? nullptr : get_slot_by_id(plan.id_slot);
+@@ -3401,6 +3535,1207 @@ private:
+                     res->id = task.id;
+                     queue_results.send(std::move(res));
+                 } break;
++            case SERVER_TASK_TYPE_DECISIONS:
++                {
++                    const int64_t t_total_start = ggml_time_us();
++                    const auto & dp = task.decision_params;
++
++                    if (ctx_tgt == nullptr || model_tgt == nullptr || vocab == nullptr) {
++                        send_error(task, "Target model context is not initialized", ERROR_TYPE_UNAVAILABLE);
++                        break;
++                    }
++
++                    bool any_slot_busy = false;
++                    for (const auto & slot : slots) {
++                        if (slot.is_processing()) {
++                            any_slot_busy = true;
++                            break;
++                        }
++                    }
++                    if (any_slot_busy) {
++                        SRV_DBG("slots busy, deferring /v1/decisions task, id_task = %d\n", task.id);
++                        queue_tasks.defer(std::move(task));
++                        break;
++                    }
++                    struct decisions_wake_guard {
++                        server_queue & q;
++                        size_t max_wake;
++                        ~decisions_wake_guard() {
++                            q.pop_deferred_decisions_or_any(max_wake);
++                        }
++                    } wake_guard{ queue_tasks, slots.size() };
++
++                    const size_t Q = dp.questions.size();
++                    if (Q == 0 || Q > (size_t) SERVER_DECISIONS_MAX_SEQ) {
++                        send_error(task, "questions must contain between 1 and 256 entries", ERROR_TYPE_INVALID_REQUEST);
++                        break;
++                    }
++                    if (!std::isfinite(dp.temperature) || dp.temperature <= 0.0f) {
++                        send_error(task, "temperature must be finite and > 0", ERROR_TYPE_INVALID_REQUEST);
++                        break;
++                    }
++                    if (dp.context_prefix_length < -1) {
++                        send_error(task, "context_prefix_length must be >= 0", ERROR_TYPE_INVALID_REQUEST);
++                        break;
++                    }
++                    if (dp.has_context_prefix && dp.context_prefix_length >= 0 &&
++                        (int64_t) dp.context_prefix.size() != dp.context_prefix_length) {
++                        send_error(task, "context_prefix_length does not match byte length of context_prefix", ERROR_TYPE_INVALID_REQUEST);
++                        break;
++                    }
++
++                    const int32_t n_parallel = std::max<int32_t>(1, params_base.n_parallel);
++                    const llama_seq_id decision_seq_base = params_base.kv_unified ? (llama_seq_id) n_parallel : 0;
++                    if (decision_seq_base >= SERVER_DECISIONS_MAX_SEQ) {
++                        send_error(task, "No disjoint sequence IDs available for /v1/decisions when n_parallel >= 256", ERROR_TYPE_UNAVAILABLE);
++                        break;
++                    }
++                    const int32_t max_seq_cap = params_base.kv_unified
++                        ? std::max<int32_t>(1, SERVER_DECISIONS_MAX_SEQ - n_parallel)
++                        : n_parallel;
++
++                    llama_memory_t mem = llama_get_memory(ctx_tgt);
++                    const int32_t n_ctx_total = (int32_t) llama_n_ctx(ctx_tgt);
++                    const int32_t n_ctx_seq_cap = (int32_t) llama_n_ctx_seq(ctx_tgt);
++                    const int32_t n_swa = llama_model_n_swa(model_tgt);
++                    const int32_t n_ubatch = std::max<int32_t>(1, (int32_t) params_base.n_ubatch);
++
++                    int32_t chat_used_base = 0;
++                    int32_t chat_used_swa  = 0;
++                    if (params_base.kv_unified && mem != nullptr) {
++                        for (llama_seq_id s = 0; s < decision_seq_base; ++s) {
++                            const llama_pos pmin = llama_memory_seq_pos_min(mem, s);
++                            const llama_pos pmax = llama_memory_seq_pos_max(mem, s);
++                            if (pmin >= 0 && pmax >= pmin) {
++                                const int32_t swa_cells = (int32_t) (pmax - pmin + 1);
++                                const int32_t base_cells = (n_swa > 0 && !params_base.swa_full)
++                                    ? (int32_t) (pmax + 1)
++                                    : swa_cells;
++                                chat_used_base += base_cells;
++                                if (n_swa > 0 && !params_base.swa_full) {
++                                    chat_used_swa += std::min<int32_t>(swa_cells, n_swa + n_ubatch);
++                                }
++                            }
++                        }
++                    }
++
++                    const int32_t avail_base_cap = params_base.kv_unified
++                        ? std::max<int32_t>(0, n_ctx_total - chat_used_base)
++                        : n_ctx_seq_cap;
++                    int32_t avail_swa_cap = avail_base_cap;
++                    if (n_swa > 0 && !params_base.swa_full) {
++                        const int32_t raw_swa = std::min<int32_t>(
++                            params_base.kv_unified ? n_ctx_total : n_ctx_seq_cap,
++                            n_swa * (params_base.kv_unified ? n_parallel : 1) + n_ubatch);
++                        const int32_t kv_swa_total = ((raw_swa + 255) / 256) * 256;
++                        avail_swa_cap = std::max<int32_t>(0, kv_swa_total - chat_used_swa);
++                    }
++
++                    const int32_t n_vocab = llama_vocab_n_tokens(vocab);
++
++                    // Validate and resolve target token IDs + tokenize full prompts identically to /completion
++                    std::vector<llama_tokens> full_tokens(Q);
++                    std::vector<std::vector<llama_token>> q_target_ids(Q);
++                    std::vector<std::vector<std::string>> q_target_strs(Q);
++                    size_t min_full_len = std::numeric_limits<size_t>::max();
++                    std::string effective_ctx_prefix;
++                    bool has_ctx_prefix = false;
++                    bool validation_failed = false;
++
++                    for (size_t q = 0; q < Q; ++q) {
++                        const auto & qs = dp.questions[q];
++                        if (qs.id.empty() || qs.suffix.empty()) {
++                            send_error(task, "Each question must provide non-empty id and suffix", ERROR_TYPE_INVALID_REQUEST);
++                            validation_failed = true;
++                            break;
++                        }
++                        if (qs.lora_id < server_task::DECISION_LORA_DEFAULT ||
++                            (qs.lora_id >= 0 && (size_t) qs.lora_id >= params_base.lora_adapters.size())) {
++                            send_error(task, "Invalid lora_id in decision question", ERROR_TYPE_INVALID_REQUEST);
++                            validation_failed = true;
++                            break;
++                        }
++
++                        if (!qs.target_token_ids.empty()) {
++                            const size_t K = qs.target_token_ids.size();
++                            if (K < 2 || K > 255) {
++                                send_error(task, "target_token_ids must have between 2 and 255 entries", ERROR_TYPE_INVALID_REQUEST);
++                                validation_failed = true;
++                                break;
++                            }
++                            q_target_ids[q] = qs.target_token_ids;
++                            for (llama_token tid : q_target_ids[q]) {
++                                if (tid < 0 || tid >= n_vocab) {
++                                    send_error(task, "target_token_ids contains out-of-range token ID", ERROR_TYPE_INVALID_REQUEST);
++                                    validation_failed = true;
++                                    break;
++                                }
++                            }
++                            if (validation_failed) {
++                                break;
++                            }
++                            if (!qs.target_tokens.empty()) {
++                                q_target_strs[q] = qs.target_tokens;
++                            } else {
++                                q_target_strs[q].reserve(K);
++                                for (llama_token tid : q_target_ids[q]) {
++                                    q_target_strs[q].push_back(common_token_to_piece(vocab, tid, false));
++                                }
++                            }
++                        } else {
++                            const size_t K = qs.target_tokens.size();
++                            if (K < 2 || K > 255) {
++                                send_error(task, "target_tokens must have between 2 and 255 entries", ERROR_TYPE_INVALID_REQUEST);
++                                validation_failed = true;
++                                break;
++                            }
++                            q_target_ids[q].reserve(K);
++                            q_target_strs[q] = qs.target_tokens;
++                            for (const auto & tok_str : qs.target_tokens) {
++                                llama_token tid = LLAMA_TOKEN_NULL;
++                                if (!resolve_decision_single_token(tok_str, tid)) {
++                                    send_error(task, "Cannot resolve target token to single vocabulary token ID: " + tok_str, ERROR_TYPE_INVALID_REQUEST);
++                                    validation_failed = true;
++                                    break;
++                                }
++                                q_target_ids[q].push_back(tid);
++                            }
++                            if (validation_failed) {
++                                break;
++                            }
++                        }
++
++                        const std::string full_prompt = dp.prefix + qs.suffix;
++                        if (q == 0) {
++                            if (dp.has_context_prefix) {
++                                effective_ctx_prefix = dp.context_prefix;
++                                has_ctx_prefix = !effective_ctx_prefix.empty();
++                            } else if (dp.context_prefix_length >= 0) {
++                                if ((size_t) dp.context_prefix_length > full_prompt.size()) {
++                                    send_error(task, "context_prefix_length exceeds full prompt byte length", ERROR_TYPE_INVALID_REQUEST);
++                                    validation_failed = true;
++                                    break;
++                                }
++                                effective_ctx_prefix = full_prompt.substr(0, (size_t) dp.context_prefix_length);
++                                has_ctx_prefix = !effective_ctx_prefix.empty();
++                            }
++                        }
++                        if (has_ctx_prefix) {
++                            if (full_prompt.size() < effective_ctx_prefix.size() ||
++                                full_prompt.compare(0, effective_ctx_prefix.size(), effective_ctx_prefix) != 0) {
++                                send_error(task, "Every question prompt must start with context_prefix", ERROR_TYPE_INVALID_REQUEST);
++                                validation_failed = true;
++                                break;
++                            }
++                        }
++
++                        full_tokens[q] = common_tokenize(vocab, full_prompt, true, true);
++                        if (full_tokens[q].empty()) {
++                            send_error(task, "Tokenized prompt for question cannot be empty", ERROR_TYPE_INVALID_REQUEST);
++                            validation_failed = true;
++                            break;
++                        }
++                        if ((int32_t) full_tokens[q].size() > avail_base_cap) {
++                            send_error(task.id, "Prompt exceeds available context capacity", ERROR_TYPE_EXCEED_CONTEXT_SIZE, (int32_t) full_tokens[q].size(), avail_base_cap);
++                            validation_failed = true;
++                            break;
++                        }
++                        min_full_len = std::min(min_full_len, full_tokens[q].size());
++                    }
++
++                    if (validation_failed) {
++                        break;
++                    }
++
++                    // Only invalidate slot prompt tracking when non-unified mode shares seq 0..n_parallel-1
++                    if (!params_base.kv_unified) {
++                        for (auto & slot : slots) {
++                            slot.prompt.tokens.clear();
++                            slot.prompt.checkpoints.clear();
++                        }
++                        if (prompt_cache) {
++                            prompt_cache->states.clear();
++                        }
++                    }
++
++                    // Determine shared token Longest Common Prefix P <= min_full_len - 1
++                    size_t P = min_full_len > 0 ? (min_full_len - 1) : 0;
++                    for (size_t q = 1; q < Q && P > 0; ++q) {
++                        size_t lcp = 0;
++                        while (lcp < P && full_tokens[0][lcp] == full_tokens[q][lcp]) {
++                            ++lcp;
++                        }
++                        P = lcp;
++                    }
++
++                    size_t P_ctx = 0;
++                    if (has_ctx_prefix) {
++                        const llama_tokens ctx_tokens = common_tokenize(vocab, effective_ctx_prefix, true, true);
++                        const size_t max_ctx_cmp = std::min(ctx_tokens.size(), min_full_len > 0 ? (min_full_len - 1) : 0);
++                        while (P_ctx < max_ctx_cmp && ctx_tokens[P_ctx] == full_tokens[0][P_ctx]) {
++                            ++P_ctx;
++                        }
++                        P = std::min(P, P_ctx);
++                    }
++
++                    llama_tokens prefix_tokens(full_tokens[0].begin(), full_tokens[0].begin() + P);
++
++                    std::vector<server_task_result_decisions::question_result> out_results(Q);
++                    for (size_t q = 0; q < Q; ++q) {
++                        out_results[q].id               = dp.questions[q].id;
++                        out_results[q].target_token_ids = q_target_ids[q];
++                        out_results[q].target_tokens    = q_target_strs[q];
++                        out_results[q].suffix_tokens    = (int32_t) (full_tokens[q].size() - P);
++                        out_results[q].output_tokens    = 0;
++                    }
++
++                    // Group indices by requested lora_id (DECISION_LORA_DEFAULT => server defaults, -1 => base-only)
++                    std::map<int32_t, std::vector<size_t>> lora_groups;
++                    for (size_t q = 0; q < Q; ++q) {
++                        lora_groups[dp.questions[q].lora_id].push_back(q);
++                    }
++
++                    const int32_t n_batch_limit = std::max<int32_t>(1, (int32_t) llama_n_batch(ctx_tgt));
++                    const int32_t max_outputs_per_step = std::max<int32_t>(1, params_base.n_outputs_max);
++                    const int32_t n_embd_out = llama_model_n_embd_out(model_tgt);
++                    const int32_t n_embd_mid = llama_model_n_embd(model_tgt);
++                    const int32_t n_layer_i = llama_model_n_layer(model_tgt);
++                    const uint32_t n_layer_mdl = n_layer_i > 0 ? (uint32_t) n_layer_i : 0;
++                    if (dp.mid_layer_index >= 0 && (uint32_t) dp.mid_layer_index >= n_layer_mdl) {
++                        send_error(task, "Field \"mid_layer_index\" exceeds model n_layer", ERROR_TYPE_INVALID_REQUEST);
++                        break;
++                    }
++                    const uint32_t mid_lid = (dp.mid_layer_index >= 0)
++                        ? (uint32_t) dp.mid_layer_index
++                        : ((n_layer_mdl > 2) ? (uint32_t) ((n_layer_mdl * 55 + 50) / 100) : 0);
++
++                    auto model_supports_mid_layer_inp = [&]() -> bool {
++                        if (n_layer_mdl <= 2 || n_embd_mid <= 0 || n_embd_mid != n_embd_out) {
++                            return false;
++                        }
++                        char arch_buf[64] = { 0 };
++                        const int32_t len = llama_model_meta_val_str(model_tgt, "general.architecture", arch_buf, sizeof(arch_buf));
++                        if (len <= 0) {
++                            return false;
++                        }
++                        const std::string arch_str(arch_buf);
++                        return arch_str == "llama" ||
++                               arch_str == "k2-horizon" ||
++                               arch_str == "gemma4" ||
++                               arch_str == "granite" ||
++                               arch_str == "granitehybrid" ||
++                               arch_str == "mistral3" ||
++                               arch_str == "nemotron-h";
++                    };
++                    const bool use_mid_layer_embd = model_supports_mid_layer_inp();
++                    const int32_t active_embd_mid_lid = use_mid_layer_embd ? (int32_t) mid_lid : -1;
++                    auto ensure_mid_layer_enabled = [&]() {
++                        if (decisions_mid_embd_enabled && decisions_mid_embd_lid != mid_lid) {
++                            llama_set_embeddings_layer_inp(ctx_tgt, decisions_mid_embd_lid, false);
++                            decisions_mid_embd_enabled = false;
++                        }
++                        if (!decisions_mid_embd_enabled || decisions_mid_embd_lid != mid_lid) {
++                            llama_set_embeddings_layer_inp(ctx_tgt, mid_lid, true);
++                            decisions_mid_embd_enabled = true;
++                            decisions_mid_embd_lid = mid_lid;
++                        }
++                    };
++                    auto disable_mid_layer_if_enabled = [&]() {
++                        if (decisions_mid_embd_enabled) {
++                            llama_set_embeddings_layer_inp(ctx_tgt, decisions_mid_embd_lid, false);
++                            decisions_mid_embd_enabled = false;
++                        }
++                    };
++                    disable_mid_layer_if_enabled();
++
++                    double total_prefix_ms = 0.0;
++                    double total_batch_ms  = 0.0;
++                    std::vector<float> extracted_embd;
++                    bool has_extracted_embd = false;
++                    int32_t extracted_embd_lora_id = server_task::DECISION_LORA_DEFAULT;
++                    std::vector<common_adapter_lora_info> extracted_embd_loras;
++                    llama_tokens extracted_embd_tokens;
++                    bool exec_failed = false;
++
++                    auto record_extracted_embd = [&](
++                            int32_t l_id,
++                            const std::vector<common_adapter_lora_info> & loras,
++                            const llama_tokens & toks) {
++                        extracted_embd_lora_id = l_id;
++                        extracted_embd_loras   = loras;
++                        extracted_embd_tokens  = toks;
++                    };
++
++                    auto compute_question_probs = [&](size_t q, const float * logits) -> bool {
++                        if (logits == nullptr) {
++                            send_error(task, "Model context returned null logits pointer", ERROR_TYPE_SERVER);
++                            return false;
++                        }
++                        const auto & tids = q_target_ids[q];
++                        const size_t K = tids.size();
++                        std::vector<double> raw(K);
++                        std::vector<double> scaled(K);
++                        double max_scaled = -std::numeric_limits<double>::infinity();
++                        const double inv_temp = 1.0 / (double) dp.temperature;
++                        for (size_t k = 0; k < K; ++k) {
++                            const double v = (double) logits[tids[k]];
++                            if (!std::isfinite(v)) {
++                                send_error(task, "Non-finite model logit encountered during /v1/decisions scoring", ERROR_TYPE_SERVER);
++                                return false;
++                            }
++                            raw[k] = v;
++                            const double sv = v * inv_temp;
++                            scaled[k] = sv;
++                            if (sv > max_scaled) {
++                                max_scaled = sv;
++                            }
++                        }
++                        double sum_exp = 0.0;
++                        for (size_t k = 0; k < K; ++k) {
++                            sum_exp += std::exp(scaled[k] - max_scaled);
++                        }
++                        if (!std::isfinite(sum_exp) || sum_exp <= 0.0) {
++                            send_error(task, "Log-sum-exp underflow/overflow during /v1/decisions softmax", ERROR_TYPE_SERVER);
++                            return false;
++                        }
++                        const double lse = max_scaled + std::log(sum_exp);
++                        std::vector<double> probs(K);
++                        for (size_t k = 0; k < K; ++k) {
++                            probs[k] = std::exp(scaled[k] - lse);
++                        }
++                        out_results[q].raw_logits    = std::move(raw);
++                        out_results[q].probabilities = std::move(probs);
++                        return true;
++                    };
++
++                    auto normalize_and_store_embd = [&](auto && read_val, int32_t dim, const char * nonfinite_msg) -> bool {
++                        if (dim <= 0) {
++                            send_error(task, "Invalid embedding dimension in /v1/decisions", ERROR_TYPE_SERVER);
++                            return false;
++                        }
++                        extracted_embd.resize((size_t) dim);
++                        std::vector<double> vals((size_t) dim);
++                        double norm_sq = 0.0;
++                        for (int32_t d = 0; d < dim; ++d) {
++                            const double val = read_val(d);
++                            if (!std::isfinite(val)) {
++                                send_error(task, nonfinite_msg, ERROR_TYPE_SERVER);
++                                return false;
++                            }
++                            vals[(size_t) d] = val;
++                            norm_sq += val * val;
++                        }
++                        const double inv_norm = norm_sq > 0.0 ? (1.0 / std::sqrt(norm_sq)) : 0.0;
++                        for (int32_t d = 0; d < dim; ++d) {
++                            extracted_embd[(size_t) d] = (float) (vals[(size_t) d] * inv_norm);
++                        }
++                        has_extracted_embd = true;
++                        return true;
++                    };
++
++                    auto extract_embd_vector = [&](llama_seq_id seq_id_for_pool) -> bool {
++                        const float * embd_ptr = (llama_pooling_type(ctx_tgt) == LLAMA_POOLING_TYPE_NONE)
++                            ? llama_get_embeddings_ith(ctx_tgt, 0)
++                            : llama_get_embeddings_seq(ctx_tgt, seq_id_for_pool);
++                        if (embd_ptr == nullptr || n_embd_out <= 0) {
++                            send_error(task, "Failed to read penultimate hidden state embedding from context", ERROR_TYPE_SERVER);
++                            return false;
++                        }
++                        return normalize_and_store_embd(
++                            [&](int32_t d) { return (double) embd_ptr[d]; },
++                            n_embd_out,
++                            "Non-finite penultimate hidden state value encountered");
++                    };
++
++                    auto finalize_mid_layer_embd = [&](const std::vector<double> & sum, size_t count) -> bool {
++                        if (count == 0 || n_embd_mid <= 0 || sum.size() != (size_t) n_embd_mid) {
++                            send_error(task, "Failed to aggregate mid-layer hidden state embedding in /v1/decisions", ERROR_TYPE_SERVER);
++                            return false;
++                        }
++                        const double inv_cnt = 1.0 / (double) count;
++                        return normalize_and_store_embd(
++                            [&](int32_t d) { return sum[(size_t) d] * inv_cnt; },
++                            n_embd_mid,
++                            "Non-finite mid-layer hidden state value encountered");
++                    };
++
++                    auto can_rewind_decision_seq = [&](llama_seq_id seq_id, llama_pos target_len) -> bool {
++                        if (target_len <= 0 || mem == nullptr) {
++                            return false;
++                        }
++                        const llama_pos pmin = llama_memory_seq_pos_min(mem, seq_id);
++                        const llama_pos pmax = llama_memory_seq_pos_max(mem, seq_id);
++                        if (pmin < 0 || pmax < target_len - 1) {
++                            return false;
++                        }
++                        if (n_swa > 0 && !params_base.swa_full) {
++                            const llama_pos min_allowed = std::max<llama_pos>(0, target_len - (llama_pos) n_swa);
++                            if (pmin > min_allowed) {
++                                return false;
++                            }
++                        }
++                        return true;
++                    };
++
++                    auto decode_token_range = [&](
++                            const llama_tokens & toks,
++                            size_t start_pos,
++                            size_t end_pos,
++                            const std::vector<llama_seq_id> & seqs,
++                            bool output_last,
++                            size_t score_q_idx,
++                            const char * err_msg,
++                            std::vector<double> * accum_mid_sum = nullptr,
++                            size_t * accum_mid_count = nullptr) -> bool {
++                        if (start_pos >= end_pos) {
++                            return true;
++                        }
++                        llama_set_embeddings(ctx_tgt, false);
++                        common_batch t_batch(ctx_tgt);
++                        auto flush_chunk = [&](bool is_final_output) -> bool {
++                            const int32_t cur_len = t_batch.size();
++                            if (cur_len <= 0) {
++                                return true;
++                            }
++                            if (llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, t_batch.get()) != 0) {
++                                send_error(task, err_msg, ERROR_TYPE_SERVER);
++                                return false;
++                            }
++                            if (accum_mid_sum != nullptr && accum_mid_count != nullptr) {
++                                llama_synchronize(ctx_tgt);
++                                const float * layer_ptr = llama_get_embeddings_layer_inp(ctx_tgt, decisions_mid_embd_lid);
++                                if (layer_ptr == nullptr || accum_mid_sum->size() != (size_t) n_embd_mid) {
++                                    send_error(task, "Failed to read mid-layer hidden state tensor in /v1/decisions", ERROR_TYPE_SERVER);
++                                    return false;
++                                }
++                                for (int32_t ti = 0; ti < cur_len; ++ti) {
++                                    const float * row = layer_ptr + (size_t) ti * (size_t) n_embd_mid;
++                                    for (int32_t d = 0; d < n_embd_mid; ++d) {
++                                        (*accum_mid_sum)[(size_t) d] += (double) row[d];
++                                    }
++                                }
++                                *accum_mid_count += (size_t) cur_len;
++                            }
++                            if (is_final_output && !compute_question_probs(score_q_idx, llama_get_logits_ith(ctx_tgt, cur_len - 1))) {
++                                return false;
++                            }
++                            t_batch.clear();
++                            return true;
++                        };
++                        for (size_t pos = start_pos; pos < end_pos; ++pos) {
++                            if (t_batch.size() >= n_batch_limit - 1 && pos + 2 == end_pos && n_batch_limit >= 3) {
++                                if (!flush_chunk(false)) {
++                                    return false;
++                                }
++                            }
++                            const bool is_last = output_last && (pos + 1 == end_pos);
++                            if (seqs.size() == 1) {
++                                t_batch.add(toks[pos], (llama_pos) pos, seqs[0], is_last);
++                            } else {
++                                t_batch.add(toks[pos], (llama_pos) pos, seqs, is_last);
++                            }
++                            if (t_batch.size() >= n_batch_limit || pos + 1 == end_pos) {
++                                if (!flush_chunk(is_last)) {
++                                    return false;
++                                }
++                            }
++                        }
++                        return true;
++                    };
++
++                    auto extract_embd_on_seq = [&](const llama_tokens & embd_toks, llama_seq_id target_seq, bool already_prefilled) -> bool {
++                        if (embd_toks.empty()) {
++                            return true;
++                        }
++                        const llama_pos embd_pos = (llama_pos) (embd_toks.size() - 1);
++                        bool can_reuse = already_prefilled &&
++                            can_rewind_decision_seq(target_seq, (llama_pos) embd_toks.size()) &&
++                            llama_memory_seq_rm(mem, target_seq, embd_pos, -1);
++
++                        if (!can_reuse) {
++                            llama_memory_seq_rm(mem, target_seq, 0, -1);
++                            if (embd_pos > 0 && !decode_token_range(
++                                    embd_toks, 0, (size_t) embd_pos, { target_seq }, false, 0,
++                                    "Failed to prefill prefix for penultimate embedding extraction in /v1/decisions")) {
++                                return false;
++                            }
++                        }
++
++                        llama_set_embeddings(ctx_tgt, true);
++                        common_batch embd_last(ctx_tgt);
++                        embd_last.add(embd_toks[(size_t) embd_pos], embd_pos, target_seq, true);
++                        const int embd_ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, embd_last.get());
++                        const bool ok = (embd_ret == 0) && extract_embd_vector(target_seq);
++                        llama_set_embeddings(ctx_tgt, params_base.embedding);
++                        if (!ok) {
++                            if (embd_ret != 0) {
++                                send_error(task, "Failed to extract penultimate embedding in /v1/decisions", ERROR_TYPE_SERVER);
++                            }
++                            return false;
++                        }
++                        llama_memory_seq_rm(mem, target_seq, embd_pos, -1);
++                        return true;
++                    };
++
++                    auto extract_mid_layer_mean_on_seq = [&](const llama_tokens & embd_toks, llama_seq_id target_seq) -> bool {
++                        if (embd_toks.empty()) {
++                            return true;
++                        }
++                        ensure_mid_layer_enabled();
++                        clear_decision_seqs(mem);
++                        std::vector<double> sum((size_t) n_embd_mid, 0.0);
++                        size_t cnt = 0;
++                        const bool decoded_ok = decode_token_range(
++                            embd_toks, 0, embd_toks.size(), { target_seq }, false, 0,
++                            "Failed to extract mid-layer mean embedding in /v1/decisions",
++                            &sum, &cnt);
++                        disable_mid_layer_if_enabled();
++                        if (!decoded_ok) {
++                            return false;
++                        }
++                        return finalize_mid_layer_embd(sum, cnt);
++                    };
++
++                    const bool single_lora_group = (lora_groups.size() == 1);
++                    if (!single_lora_group) {
++                        decisions_cached_embd_tokens.clear();
++                        decisions_cached_embd.clear();
++                        decisions_cached_has_embd = false;
++                        decisions_cached_embd_mid_lid = -1;
++                    }
++
++                    for (const auto & [lora_id, group_qs] : lora_groups) {
++                        std::vector<common_adapter_lora_info> active_loras;
++                        if (lora_id == server_task::DECISION_LORA_DEFAULT) {
++                            active_loras = params_base.lora_adapters;
++                        } else if (lora_id == -1) {
++                            active_loras = construct_lora_list({});
++                        } else {
++                            std::map<int, float> cfg;
++                            const float base_scale = params_base.lora_adapters[(size_t) lora_id].scale;
++                            cfg[lora_id] = base_scale != 0.0f ? base_scale : 1.0f;
++                            active_loras = construct_lora_list(cfg);
++                        }
++                        common_set_adapter_lora(ctx_tgt, active_loras);
++
++                        const int32_t Q_g = (int32_t) group_qs.size();
++
++                        // 1) Shared prefix KV lookup / prefill on isolated [decision_seq_base .. ]
++                        const int64_t t_prefill_start = ggml_time_us();
++                        size_t keep_len = 0;
++
++                        if (Q_g == 1) {
++                            const size_t q0_idx = group_qs[0];
++                            const auto & ftoks0 = full_tokens[q0_idx];
++                            const bool use_ctx_embd = has_ctx_prefix && P_ctx > 0 && P > 0;
++                            const llama_tokens & expected_embd_tokens = use_ctx_embd ? prefix_tokens : ftoks0;
++
++                            const bool lora_cache_match =
++                                decisions_kv_lora_id == lora_id &&
++                                are_lora_equal(active_loras, decisions_cached_loras);
++
++                            if (single_lora_group &&
++                                dp.return_penultimate_embedding && !has_extracted_embd &&
++                                dp.cache_prompt && decisions_cached_has_embd &&
++                                lora_cache_match &&
++                                decisions_cached_embd_mid_lid == active_embd_mid_lid &&
++                                decisions_cached_embd_tokens == expected_embd_tokens &&
++                                (int32_t) decisions_cached_embd.size() == n_embd_out) {
++                                extracted_embd = decisions_cached_embd;
++                                has_extracted_embd = true;
++                                record_extracted_embd(lora_id, active_loras, expected_embd_tokens);
++                            }
++
++                            if (dp.cache_prompt && kv_owned_by_decisions &&
++                                decisions_cached_seq_base == decision_seq_base &&
++                                lora_cache_match &&
++                                decisions_cached_seqs >= 1 && ftoks0.size() >= 2) {
++                                const size_t max_cmp = std::min(ftoks0.size() - 1, decisions_cached_prefix_tokens.size());
++                                while (keep_len < max_cmp && decisions_cached_prefix_tokens[keep_len] == ftoks0[keep_len]) {
++                                    ++keep_len;
++                                }
++                                // Keep M >= 2 tokens to decode so ggml-cpu avoids M == 1 vec_dot quantization drift
++                                if (keep_len > 0 && (ftoks0.size() - keep_len) == 1) {
++                                    keep_len = ftoks0.size() - 2;
++                                }
++                            }
++
++                            if (keep_len > 0) {
++                                if (!can_rewind_decision_seq(decision_seq_base, (llama_pos) keep_len) ||
++                                    !llama_memory_seq_rm(mem, decision_seq_base, (llama_pos) keep_len, -1)) {
++                                    clear_decision_seqs(mem);
++                                    keep_len = 0;
++                                } else {
++                                    const int32_t old_count = std::max<int32_t>(decisions_cached_seqs, decisions_max_seq_touched);
++                                    for (int32_t i = 1; i < old_count; ++i) {
++                                        const llama_seq_id s = decision_seq_base + i;
++                                        if (s < SERVER_DECISIONS_MAX_SEQ) {
++                                            llama_memory_seq_rm(mem, s, 0, -1);
++                                        }
++                                    }
++                                }
++                            }
++                            if (keep_len == 0) {
++                                clear_decision_seqs(mem);
++                            }
++                            kv_owned_by_decisions = true;
++                            decisions_cached_seq_base = decision_seq_base;
++                            decisions_max_seq_touched = std::max<int32_t>(decisions_max_seq_touched, 1);
++
++                            if (!decode_token_range(
++                                    ftoks0, keep_len, ftoks0.size(), { decision_seq_base }, true, q0_idx,
++                                    "Failed to decode single question in /v1/decisions")) {
++                                invalidate_decisions_kv_cache();
++                                exec_failed = true;
++                                break;
++                            }
++
++                            // Extract mid-layer mean or penultimate hidden state ONLY AFTER exact embd=false logits are read
++                            bool rewound_for_embd = false;
++                            size_t rewound_embd_pos = 0;
++                            bool mid_extracted_full = false;
++                            if (dp.return_penultimate_embedding && !has_extracted_embd && !expected_embd_tokens.empty()) {
++                                if (use_mid_layer_embd) {
++                                    if (!extract_mid_layer_mean_on_seq(expected_embd_tokens, decision_seq_base)) {
++                                        invalidate_decisions_kv_cache();
++                                        exec_failed = true;
++                                        break;
++                                    }
++                                    record_extracted_embd(lora_id, active_loras, expected_embd_tokens);
++                                    mid_extracted_full = !use_ctx_embd;
++                                } else {
++                                    rewound_for_embd = true;
++                                    rewound_embd_pos = expected_embd_tokens.size() - 1;
++                                    if (use_ctx_embd) {
++                                        // Match Q_g > 1 prefix prefill granularity (batch M = P) so Q == 1 == Q > 1 is bit-identical
++                                        clear_decision_seqs(mem);
++                                        bool embd_prefilled = false;
++                                        if (P > 1) {
++                                            if (!decode_token_range(
++                                                    prefix_tokens, 0, P, { decision_seq_base }, false, 0,
++                                                    "Failed to prefill context_prefix for penultimate embedding in /v1/decisions")) {
++                                                invalidate_decisions_kv_cache();
++                                                exec_failed = true;
++                                                break;
++                                            }
++                                            embd_prefilled = true;
++                                        }
++                                        if (!extract_embd_on_seq(prefix_tokens, decision_seq_base, embd_prefilled)) {
++                                            invalidate_decisions_kv_cache();
++                                            exec_failed = true;
++                                            break;
++                                        }
++                                        record_extracted_embd(lora_id, active_loras, prefix_tokens);
++                                    } else {
++                                        if (!extract_embd_on_seq(expected_embd_tokens, decision_seq_base, true)) {
++                                            invalidate_decisions_kv_cache();
++                                            exec_failed = true;
++                                            break;
++                                        }
++                                        record_extracted_embd(lora_id, active_loras, expected_embd_tokens);
++                                    }
++                                }
++                            }
++
++                            total_prefix_ms += (ggml_time_us() - t_prefill_start) / 1000.0;
++                            if (rewound_for_embd && rewound_embd_pos < prefix_tokens.size()) {
++                                if (rewound_embd_pos == 0) {
++                                    clear_decision_seqs(mem);
++                                    decisions_cached_prefix_tokens.clear();
++                                    decisions_cached_seqs = 0;
++                                } else {
++                                    decisions_cached_prefix_tokens.assign(prefix_tokens.begin(), prefix_tokens.begin() + rewound_embd_pos);
++                                    decisions_cached_seqs = 1;
++                                }
++                            } else {
++                                decisions_cached_prefix_tokens = mid_extracted_full ? expected_embd_tokens : prefix_tokens;
++                                decisions_cached_seqs          = 1;
++                            }
++                            decisions_kv_lora_id   = lora_id;
++                            decisions_cached_loras = active_loras;
++                            if (single_lora_group && has_extracted_embd &&
++                                extracted_embd_lora_id == lora_id &&
++                                are_lora_equal(active_loras, extracted_embd_loras) &&
++                                !extracted_embd_tokens.empty()) {
++                                decisions_cached_embd_tokens = extracted_embd_tokens;
++                                decisions_cached_embd        = extracted_embd;
++                                decisions_cached_has_embd    = true;
++                                decisions_cached_embd_mid_lid = active_embd_mid_lid;
++                            } else {
++                                decisions_cached_embd_tokens.clear();
++                                decisions_cached_embd.clear();
++                                decisions_cached_has_embd = false;
++                                decisions_cached_embd_mid_lid = -1;
++                            }
++                            continue;
++                        }
++
++                        // Partition Q_g > 1 into dynamic chunks respecting max_seq_cap, avail_base_cap, and avail_swa_cap
++                        struct decision_chunk {
++                            int32_t c_start;
++                            int32_t c_end;
++                        };
++                        std::vector<decision_chunk> chunks;
++                        {
++                            const int32_t swa_prefix_cost = (n_swa > 0 && !params_base.swa_full)
++                                ? std::min<int32_t>((int32_t) P, n_swa)
++                                : 0;
++                            int32_t c_start = 0;
++                            while (c_start < Q_g) {
++                                int32_t c_end = c_start;
++                                int64_t chunk_sfx_sum = 0;
++                                while (c_end < Q_g && (c_end - c_start) < max_seq_cap) {
++                                    const size_t q_idx = group_qs[(size_t) c_end];
++                                    const int64_t sfx_len = (int64_t) (full_tokens[q_idx].size() - P);
++                                    const bool base_ok = !params_base.kv_unified ||
++                                        ((int64_t) P + chunk_sfx_sum + sfx_len <= (int64_t) avail_base_cap);
++                                    const bool swa_ok = !params_base.kv_unified || (n_swa <= 0 || params_base.swa_full) ||
++                                        ((int64_t) swa_prefix_cost + chunk_sfx_sum + sfx_len <= (int64_t) avail_swa_cap);
++                                    if (c_end > c_start && (!base_ok || !swa_ok)) {
++                                        break;
++                                    }
++                                    chunk_sfx_sum += sfx_len;
++                                    ++c_end;
++                                    if (!base_ok || !swa_ok) {
++                                        break;
++                                    }
++                                }
++                                chunks.push_back({ c_start, c_end });
++                                c_start = c_end;
++                            }
++                        }
++
++                        int32_t n_tree = 1;
++                        for (const auto & ch : chunks) {
++                            n_tree = std::max<int32_t>(n_tree, ch.c_end - ch.c_start);
++                        }
++
++                        const bool lora_cache_match =
++                            decisions_kv_lora_id == lora_id &&
++                            are_lora_equal(active_loras, decisions_cached_loras);
++
++                        if (single_lora_group &&
++                            dp.return_penultimate_embedding && !has_extracted_embd &&
++                            dp.cache_prompt && decisions_cached_has_embd &&
++                            lora_cache_match &&
++                            decisions_cached_embd_mid_lid == active_embd_mid_lid &&
++                            decisions_cached_embd_tokens == prefix_tokens &&
++                            (int32_t) decisions_cached_embd.size() == n_embd_out) {
++                            extracted_embd = decisions_cached_embd;
++                            has_extracted_embd = true;
++                            record_extracted_embd(lora_id, active_loras, prefix_tokens);
++                        }
++
++                        if (dp.cache_prompt && kv_owned_by_decisions &&
++                            decisions_cached_seq_base == decision_seq_base &&
++                            lora_cache_match &&
++                            P > 0 && decisions_cached_seqs >= 1) {
++                            const size_t max_cmp = std::min(P, decisions_cached_prefix_tokens.size());
++                            while (keep_len < max_cmp && decisions_cached_prefix_tokens[keep_len] == prefix_tokens[keep_len]) {
++                                ++keep_len;
++                            }
++                            if (keep_len > 0 && P >= 2 && (P - keep_len) == 1) {
++                                keep_len = P - 2;
++                            }
++                        }
++
++                        if (keep_len > 0) {
++                            const int32_t keep_seqs = std::min<int32_t>(n_tree, decisions_cached_seqs);
++                            bool rm_ok = true;
++                            for (int32_t i = 0; i < keep_seqs; ++i) {
++                                const llama_seq_id s = decision_seq_base + i;
++                                if (!can_rewind_decision_seq(s, (llama_pos) keep_len) ||
++                                    !llama_memory_seq_rm(mem, s, (llama_pos) keep_len, -1)) {
++                                    rm_ok = false;
++                                    break;
++                                }
++                            }
++                            if (!rm_ok) {
++                                clear_decision_seqs(mem);
++                                keep_len = 0;
++                            } else {
++                                const int32_t old_count = std::max<int32_t>(decisions_cached_seqs, decisions_max_seq_touched);
++                                for (int32_t i = n_tree; i < old_count; ++i) {
++                                    const llama_seq_id s = decision_seq_base + i;
++                                    if (s < SERVER_DECISIONS_MAX_SEQ) {
++                                        llama_memory_seq_rm(mem, s, 0, -1);
++                                    }
++                                }
++                                if (n_tree > decisions_cached_seqs) {
++                                    const llama_pos cp_end = params_base.kv_unified ? (llama_pos) keep_len : -1;
++                                    for (int32_t i = decisions_cached_seqs; i < n_tree; ++i) {
++                                        llama_memory_seq_cp(mem, decision_seq_base, decision_seq_base + i, 0, cp_end);
++                                    }
++                                }
++                            }
++                        }
++                        if (keep_len == 0) {
++                            clear_decision_seqs(mem);
++                        }
++                        kv_owned_by_decisions = true;
++                        decisions_cached_seq_base = decision_seq_base;
++                        decisions_max_seq_touched = std::max(decisions_max_seq_touched, n_tree);
++
++                        auto prefill_shared_prefix = [&](
++                                size_t from_pos,
++                                int32_t seq_count,
++                                std::vector<double> * accum_mid_sum = nullptr,
++                                size_t * accum_mid_count = nullptr) -> bool {
++                            if (from_pos >= P) {
++                                return true;
++                            }
++                            const bool use_single_seq_swa =
++                                params_base.kv_unified &&
++                                n_swa > 0 && !params_base.swa_full &&
++                                seq_count > 1 &&
++                                (int64_t) P > (int64_t) avail_swa_cap;
++                            if (use_single_seq_swa) {
++                                for (int32_t i = 1; i < seq_count; ++i) {
++                                    llama_memory_seq_rm(mem, decision_seq_base + i, 0, -1);
++                                }
++                                if (!decode_token_range(
++                                        prefix_tokens, from_pos, P, { decision_seq_base }, false, 0,
++                                        "Failed to decode shared prefix in /v1/decisions",
++                                        accum_mid_sum, accum_mid_count)) {
++                                    return false;
++                                }
++                                for (int32_t i = 1; i < seq_count; ++i) {
++                                    llama_memory_seq_cp(mem, decision_seq_base, decision_seq_base + i, 0, (llama_pos) P);
++                                }
++                                return true;
++                            }
++                            std::vector<llama_seq_id> all_seqs((size_t) seq_count);
++                            std::iota(all_seqs.begin(), all_seqs.end(), decision_seq_base);
++                            return decode_token_range(
++                                prefix_tokens, from_pos, P, all_seqs, false, 0,
++                                "Failed to decode shared prefix in /v1/decisions",
++                                accum_mid_sum, accum_mid_count);
++                        };
++
++                        std::vector<double> prefill_mid_sum;
++                        size_t prefill_mid_cnt = 0;
++                        const bool capture_mid_in_prefill =
++                            use_mid_layer_embd &&
++                            dp.return_penultimate_embedding &&
++                            !has_extracted_embd &&
++                            P > 0 &&
++                            keep_len == 0;
++                        if (capture_mid_in_prefill) {
++                            ensure_mid_layer_enabled();
++                            prefill_mid_sum.assign((size_t) n_embd_mid, 0.0);
++                        }
++
++                        const bool prefill_ok = prefill_shared_prefix(
++                            keep_len,
++                            n_tree,
++                            capture_mid_in_prefill ? &prefill_mid_sum : nullptr,
++                            capture_mid_in_prefill ? &prefill_mid_cnt : nullptr);
++                        if (capture_mid_in_prefill) {
++                            disable_mid_layer_if_enabled();
++                        }
++                        if (!prefill_ok) {
++                            invalidate_decisions_kv_cache();
++                            exec_failed = true;
++                            break;
++                        }
++                        if (capture_mid_in_prefill) {
++                            if (!finalize_mid_layer_embd(prefill_mid_sum, prefill_mid_cnt)) {
++                                invalidate_decisions_kv_cache();
++                                exec_failed = true;
++                                break;
++                            }
++                            record_extracted_embd(lora_id, active_loras, prefix_tokens);
++                        }
++
++                        total_prefix_ms += (ggml_time_us() - t_prefill_start) / 1000.0;
++
++                        int32_t current_cached_seqs = n_tree;
++
++                        // 2) Single-pass suffix tree-batch evaluation across dynamic chunks
++                        const int64_t t_batch_start = ggml_time_us();
++                        llama_set_embeddings(ctx_tgt, false);
++
++                        for (size_t ci = 0; ci < chunks.size() && !exec_failed; ++ci) {
++                            const int32_t c_start = chunks[ci].c_start;
++                            const int32_t c_end   = chunks[ci].c_end;
++                            const int32_t chunk_len = c_end - c_start;
++
++                            if (ci > 0) {
++                                const int32_t prev_len = chunks[ci - 1].c_end - chunks[ci - 1].c_start;
++                                bool rewind_ok = (P > 0);
++                                if (rewind_ok) {
++                                    for (int32_t i = 0; i < prev_len; ++i) {
++                                        const llama_seq_id s = decision_seq_base + i;
++                                        if (!can_rewind_decision_seq(s, (llama_pos) P) ||
++                                            !llama_memory_seq_rm(mem, s, (llama_pos) P, -1)) {
++                                            rewind_ok = false;
++                                            break;
++                                        }
++                                    }
++                                    if (rewind_ok && chunk_len > prev_len) {
++                                        for (int32_t i = prev_len; i < chunk_len; ++i) {
++                                            if (!can_rewind_decision_seq(decision_seq_base + i, (llama_pos) P) ||
++                                                !llama_memory_seq_rm(mem, decision_seq_base + i, (llama_pos) P, -1)) {
++                                                rewind_ok = false;
++                                                break;
++                                            }
++                                        }
++                                    }
++                                }
++                                if (!rewind_ok) {
++                                    clear_decision_seqs(mem);
++                                    if (P > 0 && !prefill_shared_prefix(0, chunk_len)) {
++                                        invalidate_decisions_kv_cache();
++                                        exec_failed = true;
++                                        break;
++                                    }
++                                    current_cached_seqs = (P > 0) ? chunk_len : 0;
++                                }
++                            }
++
++                            common_batch s_batch(ctx_tgt);
++                            std::vector<int32_t> batch_q_idx;
++                            for (int32_t qi = c_start; qi < c_end; ++qi) {
++                                const llama_seq_id seq_id = decision_seq_base + (qi - c_start);
++                                const size_t q_idx = group_qs[(size_t) qi];
++                                const auto & ftoks = full_tokens[q_idx];
++                                const size_t n_sfx = ftoks.size() - P;
++                                for (size_t j = 0; j < n_sfx; ++j) {
++                                    const bool is_last = (j + 1 == n_sfx);
++                                    s_batch.add(ftoks[P + j], (llama_pos) (P + j), seq_id, is_last);
++                                    batch_q_idx.push_back(is_last ? (int32_t) q_idx : -1);
++                                }
++                            }
++
++                            int32_t off = 0;
++                            while (off < s_batch.size() && !exec_failed) {
++                                int32_t step_len = 0;
++                                int32_t step_outputs = 0;
++                                while (off + step_len < s_batch.size() && step_len < n_batch_limit) {
++                                    const bool next_out = s_batch.tokens[off + step_len].output;
++                                    if (next_out && step_outputs >= max_outputs_per_step) {
++                                        break;
++                                    }
++                                    if (next_out) {
++                                        ++step_outputs;
++                                    }
++                                    ++step_len;
++                                }
++                                if (off + step_len + 1 == s_batch.size() && step_len >= 3) {
++                                    --step_len;
++                                }
++                                if (step_len <= 0) {
++                                    send_error(task, "Internal batch slicing step_len == 0 in /v1/decisions", ERROR_TYPE_SERVER);
++                                    invalidate_decisions_kv_cache();
++                                    exec_failed = true;
++                                    break;
++                                }
++
++                                const int ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, s_batch.get_sub_batch(off, step_len));
++                                if (ret != 0) {
++                                    send_error(task, "Failed to decode question suffix batch in /v1/decisions", ERROR_TYPE_SERVER);
++                                    invalidate_decisions_kv_cache();
++                                    exec_failed = true;
++                                    break;
++                                }
++
++                                for (int32_t b = 0; b < step_len; ++b) {
++                                    if (s_batch.tokens[off + b].output) {
++                                        const int32_t q_idx = batch_q_idx[off + b];
++                                        if (q_idx < 0 || !compute_question_probs((size_t) q_idx, llama_get_logits_ith(ctx_tgt, b))) {
++                                            invalidate_decisions_kv_cache();
++                                            exec_failed = true;
++                                            break;
++                                        }
++                                    }
++                                }
++                                off += step_len;
++                            }
++                        }
++
++                        total_batch_ms += (ggml_time_us() - t_batch_start) / 1000.0;
++                        if (exec_failed) {
++                            break;
++                        }
++
++                        // Update prefix cache tracking
++                        decisions_cached_prefix_tokens = prefix_tokens;
++                        decisions_cached_seq_base      = decision_seq_base;
++                        decisions_cached_seqs          = current_cached_seqs;
++                        decisions_kv_lora_id           = lora_id;
++                        decisions_cached_loras         = active_loras;
++
++                        // Post-logit mid-layer mean or penultimate hidden-state extraction on clean seq/pos
++                        if (dp.return_penultimate_embedding && !has_extracted_embd) {
++                            if (use_mid_layer_embd) {
++                                const llama_tokens & target_toks = (P > 0) ? prefix_tokens : full_tokens[group_qs[0]];
++                                if (!target_toks.empty()) {
++                                    if (!extract_mid_layer_mean_on_seq(target_toks, decision_seq_base)) {
++                                        invalidate_decisions_kv_cache();
++                                        exec_failed = true;
++                                        break;
++                                    }
++                                    record_extracted_embd(lora_id, active_loras, target_toks);
++                                    if (P > 0) {
++                                        decisions_cached_prefix_tokens = prefix_tokens;
++                                        decisions_cached_seqs          = 1;
++                                        if (single_lora_group && has_extracted_embd &&
++                                            extracted_embd_lora_id == lora_id &&
++                                            are_lora_equal(active_loras, extracted_embd_loras) &&
++                                            !extracted_embd_tokens.empty()) {
++                                            decisions_cached_embd_tokens = extracted_embd_tokens;
++                                            decisions_cached_embd        = extracted_embd;
++                                            decisions_cached_has_embd    = true;
++                                            decisions_cached_embd_mid_lid = active_embd_mid_lid;
++                                        } else {
++                                            decisions_cached_embd_tokens.clear();
++                                            decisions_cached_embd.clear();
++                                            decisions_cached_has_embd = false;
++                                            decisions_cached_embd_mid_lid = -1;
++                                        }
++                                    } else {
++                                        clear_decision_seqs(mem);
++                                        decisions_cached_prefix_tokens.clear();
++                                        decisions_cached_seqs = 0;
++                                        decisions_cached_embd_tokens.clear();
++                                        decisions_cached_embd.clear();
++                                        decisions_cached_has_embd = false;
++                                        decisions_cached_embd_mid_lid = -1;
++                                    }
++                                }
++                            } else if (P > 0) {
++                                bool can_reuse_prefix = (P > 1) && can_rewind_decision_seq(decision_seq_base, (llama_pos) P);
++                                if (can_reuse_prefix) {
++                                    const int32_t rm_count = std::max<int32_t>(current_cached_seqs, decisions_max_seq_touched);
++                                    for (int32_t i = 0; i < rm_count; ++i) {
++                                        const llama_seq_id s = decision_seq_base + i;
++                                        if (s < SERVER_DECISIONS_MAX_SEQ &&
++                                            !llama_memory_seq_rm(mem, s, (llama_pos) (P - 1), -1)) {
++                                            can_reuse_prefix = false;
++                                            break;
++                                        }
++                                    }
++                                }
++                                if (!can_reuse_prefix) {
++                                    clear_decision_seqs(mem);
++                                    if (P > 1) {
++                                        if (!decode_token_range(
++                                                prefix_tokens, 0, P, { decision_seq_base }, false, 0,
++                                                "Failed to prefill shared prefix for penultimate embedding in /v1/decisions")) {
++                                            invalidate_decisions_kv_cache();
++                                            exec_failed = true;
++                                            break;
++                                        }
++                                        llama_memory_seq_rm(mem, decision_seq_base, (llama_pos) (P - 1), -1);
++                                    }
++                                }
++
++                                llama_set_embeddings(ctx_tgt, true);
++                                common_batch embd_last(ctx_tgt);
++                                embd_last.add(prefix_tokens[P - 1], (llama_pos) (P - 1), decision_seq_base, true);
++                                const int embd_ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, embd_last.get());
++                                const bool ok = (embd_ret == 0) && extract_embd_vector(decision_seq_base);
++                                llama_set_embeddings(ctx_tgt, params_base.embedding);
++                                if (!ok) {
++                                    if (embd_ret != 0) {
++                                        send_error(task, "Failed to extract penultimate embedding in /v1/decisions", ERROR_TYPE_SERVER);
++                                    }
++                                    invalidate_decisions_kv_cache();
++                                    exec_failed = true;
++                                    break;
++                                }
++                                llama_memory_seq_rm(mem, decision_seq_base, (llama_pos) (P - 1), -1);
++                                record_extracted_embd(lora_id, active_loras, prefix_tokens);
++
++                                if (P > 1 && can_reuse_prefix) {
++                                    decisions_cached_prefix_tokens.assign(prefix_tokens.begin(), prefix_tokens.begin() + (P - 1));
++                                    decisions_cached_seqs = current_cached_seqs;
++                                } else if (P > 1) {
++                                    decisions_cached_prefix_tokens.assign(prefix_tokens.begin(), prefix_tokens.begin() + (P - 1));
++                                    decisions_cached_seqs = 1;
++                                } else {
++                                    clear_decision_seqs(mem);
++                                    decisions_cached_prefix_tokens.clear();
++                                    decisions_cached_seqs = 0;
++                                }
++                                if (single_lora_group && has_extracted_embd &&
++                                    extracted_embd_lora_id == lora_id &&
++                                    are_lora_equal(active_loras, extracted_embd_loras) &&
++                                    !extracted_embd_tokens.empty()) {
++                                    decisions_cached_embd_tokens = extracted_embd_tokens;
++                                    decisions_cached_embd        = extracted_embd;
++                                    decisions_cached_has_embd    = true;
++                                    decisions_cached_embd_mid_lid = active_embd_mid_lid;
++                                } else {
++                                    decisions_cached_embd_tokens.clear();
++                                    decisions_cached_embd.clear();
++                                    decisions_cached_has_embd = false;
++                                    decisions_cached_embd_mid_lid = -1;
++                                }
++                            } else {
++                                const auto & ftoks0 = full_tokens[group_qs[0]];
++                                if (!ftoks0.empty()) {
++                                    if (!extract_embd_on_seq(ftoks0, decision_seq_base, chunks.size() == 1)) {
++                                        invalidate_decisions_kv_cache();
++                                        exec_failed = true;
++                                        break;
++                                    }
++                                    record_extracted_embd(lora_id, active_loras, ftoks0);
++                                    clear_decision_seqs(mem);
++                                    decisions_cached_prefix_tokens.clear();
++                                    decisions_cached_seqs = 0;
++                                    decisions_cached_embd_tokens.clear();
++                                    decisions_cached_embd.clear();
++                                    decisions_cached_has_embd = false;
++                                    decisions_cached_embd_mid_lid = -1;
++                                }
++                            }
++                        } else {
++                            if (single_lora_group && has_extracted_embd &&
++                                extracted_embd_lora_id == lora_id &&
++                                are_lora_equal(active_loras, extracted_embd_loras) &&
++                                extracted_embd_tokens == prefix_tokens &&
++                                !extracted_embd_tokens.empty()) {
++                                decisions_cached_embd_tokens = extracted_embd_tokens;
++                                decisions_cached_embd        = extracted_embd;
++                                decisions_cached_has_embd    = true;
++                                decisions_cached_embd_mid_lid = active_embd_mid_lid;
++                            } else {
++                                decisions_cached_embd_tokens.clear();
++                                decisions_cached_embd.clear();
++                                decisions_cached_has_embd = false;
++                                decisions_cached_embd_mid_lid = -1;
++                            }
++                        }
++                    }
++
++                    common_set_adapter_lora(ctx_tgt, params_base.lora_adapters);
++                    llama_set_embeddings(ctx_tgt, params_base.embedding);
++                    disable_mid_layer_if_enabled();
++                    if (exec_failed) {
++                        break;
++                    }
++
++                    if (!dp.cache_prompt) {
++                        invalidate_decisions_kv_cache();
++                    }
++
++                    const double total_ms = (ggml_time_us() - t_total_start) / 1000.0;
++
++                    auto res = std::make_unique<server_task_result_decisions>();
++                    res->id                        = task.id;
++                    res->model                     = model_name;
++                    res->prompt_tokens             = (int32_t) P;
++                    res->results                   = std::move(out_results);
++                    res->has_penultimate_embedding = dp.return_penultimate_embedding && has_extracted_embd;
++                    if (res->has_penultimate_embedding) {
++                        res->penultimate_embedding = std::move(extracted_embd);
++                    }
++                    res->prefix_prefill_ms = total_prefix_ms;
++                    res->batch_eval_ms     = total_batch_ms;
++                    res->total_ms          = total_ms;
++                    queue_results.send(std::move(res));
++                } break;
+         }
+ 
+         return true;
+@@ -3579,6 +4914,10 @@ private:
+             }
+         }
+ 
++        if (kv_owned_by_decisions) {
++            invalidate_decisions_kv_cache();
++        }
++
+         try {
+             scoped_timer t(t_pre_decode, n_pre_decode);
+             pre_decode();
+@@ -6666,6 +8005,201 @@ void server_routes::init_routes() {
+         res->ok(result->to_json());
+         return res;
+     };
++
++    this->post_decisions = [this](const server_http_req & req) {
++        auto res = create_response();
++        json body;
++        try {
++            body = json::parse(req.body);
++        } catch (const std::exception & e) {
++            res->error(format_error_response(std::string("Invalid JSON request body: ") + e.what(), ERROR_TYPE_INVALID_REQUEST));
++            return res;
++        }
++
++        if (!body.is_object()) {
++            res->error(format_error_response("Request body must be a JSON object", ERROR_TYPE_INVALID_REQUEST));
++            return res;
++        }
++        if (!body.contains("questions") || !body.at("questions").is_array()) {
++            res->error(format_error_response("Field \"questions\" must be a non-empty array", ERROR_TYPE_INVALID_REQUEST));
++            return res;
++        }
++
++        const auto & questions_json = body.at("questions");
++        if (questions_json.empty() || questions_json.size() > (size_t) SERVER_DECISIONS_MAX_SEQ) {
++            res->error(format_error_response("Field \"questions\" length must be between 1 and 256", ERROR_TYPE_INVALID_REQUEST));
++            return res;
++        }
++
++        server_task task(SERVER_TASK_TYPE_DECISIONS);
++        try {
++            if (body.contains("prefix_tokens")) {
++                res->error(format_error_response("Field \"prefix_tokens\" is not supported on /v1/decisions; provide UTF-8 string \"prefix\" instead", ERROR_TYPE_INVALID_REQUEST));
++                return res;
++            }
++            if (body.contains("prefix")) {
++                if (!body.at("prefix").is_string()) {
++                    res->error(format_error_response("Field \"prefix\" must be a string", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.prefix = body.at("prefix").get<std::string>();
++            }
++            if (body.contains("context_prefix")) {
++                if (!body.at("context_prefix").is_string()) {
++                    res->error(format_error_response("Field \"context_prefix\" must be a string", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.context_prefix = body.at("context_prefix").get<std::string>();
++                task.decision_params.has_context_prefix = true;
++            }
++            if (body.contains("context_prefix_length")) {
++                if (!body.at("context_prefix_length").is_number_integer()) {
++                    res->error(format_error_response("Field \"context_prefix_length\" must be a non-negative integer", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                const int64_t cplen = body.at("context_prefix_length").get<int64_t>();
++                if (cplen < 0) {
++                    res->error(format_error_response("Field \"context_prefix_length\" must be >= 0", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.context_prefix_length = cplen;
++            }
++            if (task.decision_params.has_context_prefix && task.decision_params.context_prefix_length >= 0 &&
++                (int64_t) task.decision_params.context_prefix.size() != task.decision_params.context_prefix_length) {
++                res->error(format_error_response("Field \"context_prefix_length\" does not match byte length of \"context_prefix\"", ERROR_TYPE_INVALID_REQUEST));
++                return res;
++            }
++            if (body.contains("cache_prompt")) {
++                if (!body.at("cache_prompt").is_boolean()) {
++                    res->error(format_error_response("Field \"cache_prompt\" must be a boolean", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.cache_prompt = body.at("cache_prompt").get<bool>();
++            }
++            if (body.contains("return_penultimate_embedding")) {
++                if (!body.at("return_penultimate_embedding").is_boolean()) {
++                    res->error(format_error_response("Field \"return_penultimate_embedding\" must be a boolean", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.return_penultimate_embedding = body.at("return_penultimate_embedding").get<bool>();
++            }
++            if (body.contains("mid_layer_index") && !body.at("mid_layer_index").is_null()) {
++                if (!body.at("mid_layer_index").is_number_integer()) {
++                    res->error(format_error_response("Field \"mid_layer_index\" must be an integer >= -1", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                const int64_t mli = body.at("mid_layer_index").get<int64_t>();
++                if (mli < -1 || mli > std::numeric_limits<int32_t>::max()) {
++                    res->error(format_error_response("Field \"mid_layer_index\" out of range", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.mid_layer_index = (int32_t) mli;
++            }
++            if (body.contains("temperature")) {
++                if (!body.at("temperature").is_number()) {
++                    res->error(format_error_response("Field \"temperature\" must be a positive finite number", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                const double t = body.at("temperature").get<double>();
++                if (!std::isfinite(t) || t <= 0.0) {
++                    res->error(format_error_response("Field \"temperature\" must be finite and > 0", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                task.decision_params.temperature = (float) t;
++            }
++
++            task.decision_params.questions.reserve(questions_json.size());
++            for (const auto & qj : questions_json) {
++                if (!qj.is_object()) {
++                    res->error(format_error_response("Each question entry must be a JSON object", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                if (!qj.contains("id") || !qj.at("id").is_string() || qj.at("id").get<std::string>().empty()) {
++                    res->error(format_error_response("Each question must provide a non-empty string \"id\"", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++                if (!qj.contains("suffix") || !qj.at("suffix").is_string() || qj.at("suffix").get<std::string>().empty()) {
++                    res->error(format_error_response("Each question must provide a non-empty string \"suffix\"", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++
++                server_task::decision_question_input qin;
++                qin.id     = qj.at("id").get<std::string>();
++                qin.suffix = qj.at("suffix").get<std::string>();
++
++                if (qj.contains("lora_id")) {
++                    if (!qj.at("lora_id").is_number_integer()) {
++                        res->error(format_error_response("Question field \"lora_id\" must be an integer >= -1", ERROR_TYPE_INVALID_REQUEST));
++                        return res;
++                    }
++                    const int64_t lid = qj.at("lora_id").get<int64_t>();
++                    if (lid < -1 || lid > std::numeric_limits<int32_t>::max()) {
++                        res->error(format_error_response("Question field \"lora_id\" must be >= -1", ERROR_TYPE_INVALID_REQUEST));
++                        return res;
++                    }
++                    qin.lora_id = (int32_t) lid;
++                }
++
++                if (qj.contains("target_token_ids") && !qj.at("target_token_ids").is_null()) {
++                    if (!qj.at("target_token_ids").is_array()) {
++                        res->error(format_error_response("Question field \"target_token_ids\" must be an array of integers", ERROR_TYPE_INVALID_REQUEST));
++                        return res;
++                    }
++                    for (const auto & tv : qj.at("target_token_ids")) {
++                        if (!tv.is_number_integer()) {
++                            res->error(format_error_response("Each target_token_id must be an integer", ERROR_TYPE_INVALID_REQUEST));
++                            return res;
++                        }
++                        const int64_t tid = tv.get<int64_t>();
++                        if (tid < 0 || tid > std::numeric_limits<llama_token>::max()) {
++                            res->error(format_error_response("Each target_token_id must be >= 0", ERROR_TYPE_INVALID_REQUEST));
++                            return res;
++                        }
++                        qin.target_token_ids.push_back((llama_token) tid);
++                    }
++                } else if (qj.contains("target_tokens") && !qj.at("target_tokens").is_null()) {
++                    if (!qj.at("target_tokens").is_array()) {
++                        res->error(format_error_response("Question field \"target_tokens\" must be an array of strings", ERROR_TYPE_INVALID_REQUEST));
++                        return res;
++                    }
++                    for (const auto & sv : qj.at("target_tokens")) {
++                        if (!sv.is_string() || sv.get<std::string>().empty()) {
++                            res->error(format_error_response("Each target_token must be a non-empty string", ERROR_TYPE_INVALID_REQUEST));
++                            return res;
++                        }
++                        qin.target_tokens.push_back(sv.get<std::string>());
++                    }
++                } else {
++                    res->error(format_error_response("Each question must specify \"target_token_ids\" or \"target_tokens\"", ERROR_TYPE_INVALID_REQUEST));
++                    return res;
++                }
++
++                task.decision_params.questions.push_back(std::move(qin));
++            }
++        } catch (const std::exception & e) {
++            res->error(format_error_response(std::string("Invalid decision request schema: ") + e.what(), ERROR_TYPE_INVALID_REQUEST));
++            return res;
++        }
++
++        auto & rd = res->rd;
++        task.id = rd.get_new_id();
++        rd.post_task(std::move(task));
++
++        auto result = rd.next(req.should_stop);
++        if (!result) {
++            GGML_ASSERT(req.should_stop());
++            return res;
++        }
++
++        if (result->is_error()) {
++            res->error(result->to_json());
++            return res;
++        }
++
++        GGML_ASSERT(dynamic_cast<server_task_result_decisions*>(result.get()) != nullptr);
++        res->ok(result->to_json());
++        return res;
++    };
+ }
+ 
+ std::unique_ptr<server_res_generator> server_routes::handle_slots_save(const server_http_req & req, int id_slot) {
+diff --git a/tools/server/server-context.h b/tools/server/server-context.h
+index 25b8e23..1166a79 100644
+--- a/tools/server/server-context.h
++++ b/tools/server/server-context.h
+@@ -143,6 +143,7 @@ struct server_routes {
+     server_http_context::handler_t post_systemone;
+     server_http_context::handler_t get_lora_adapters;
+     server_http_context::handler_t post_lora_adapters;
++    server_http_context::handler_t post_decisions;
+ 
+     // to be used in router mode
+     json get_model_info() const;
+diff --git a/tools/server/server-queue.cpp b/tools/server/server-queue.cpp
+index d5975c8..a836bf7 100644
+--- a/tools/server/server-queue.cpp
++++ b/tools/server/server-queue.cpp
+@@ -90,17 +90,29 @@ int server_queue::get_new_id() {
+ void server_queue::pop_deferred_task(int id_slot) {
+     std::unique_lock<std::mutex> lock(mutex_tasks);
+     if (!queue_tasks_deferred.empty()) {
+-        // try to find a task that uses the specified slot
++        // prioritize deferred /v1/decisions tasks so concurrent CoT/chat traffic never starves them
+         bool found = false;
+         for (auto it = queue_tasks_deferred.begin(); it != queue_tasks_deferred.end(); ++it) {
+-            if (it->id_slot == id_slot) {
+-                QUE_DBG("pop deferred task (use slot %d), id_task = %d\n", id_slot, it->id);
++            if (it->type == SERVER_TASK_TYPE_DECISIONS) {
++                QUE_DBG("pop deferred decisions task, id_task = %d\n", it->id);
+                 queue_tasks.emplace_front(std::move(*it));
+                 queue_tasks_deferred.erase(it);
+                 found = true;
+                 break;
+             }
+         }
++        // try to find a task that uses the specified slot
++        if (!found) {
++            for (auto it = queue_tasks_deferred.begin(); it != queue_tasks_deferred.end(); ++it) {
++                if (it->id_slot == id_slot) {
++                    QUE_DBG("pop deferred task (use slot %d), id_task = %d\n", id_slot, it->id);
++                    queue_tasks.emplace_front(std::move(*it));
++                    queue_tasks_deferred.erase(it);
++                    found = true;
++                    break;
++                }
++            }
++        }
+         // if not tasks found using the slot, just pop the first deferred task (default behavior)
+         if (!found) {
+             QUE_DBG("pop deferred task, id_task = %d\n", queue_tasks_deferred.front().id);
+@@ -112,6 +124,41 @@ void server_queue::pop_deferred_task(int id_slot) {
+     condition_tasks.notify_one();
+ }
+ 
++bool server_queue::has_deferred_task_type(server_task_type type) {
++    std::unique_lock<std::mutex> lock(mutex_tasks);
++    for (const auto & t : queue_tasks_deferred) {
++        if (t.type == type) {
++            return true;
++        }
++    }
++    return false;
++}
++
++void server_queue::pop_deferred_decisions_or_any(size_t max_non_decisions) {
++    std::unique_lock<std::mutex> lock(mutex_tasks);
++    if (queue_tasks_deferred.empty()) {
++        return;
++    }
++    for (auto it = queue_tasks_deferred.begin(); it != queue_tasks_deferred.end(); ++it) {
++        if (it->type == SERVER_TASK_TYPE_DECISIONS) {
++            QUE_DBG("pop deferred decisions task, id_task = %d\n", it->id);
++            queue_tasks.emplace_front(std::move(*it));
++            queue_tasks_deferred.erase(it);
++            time_last_task = ggml_time_ms();
++            condition_tasks.notify_one();
++            return;
++        }
++    }
++    const size_t limit = std::max<size_t>(1, max_non_decisions);
++    for (size_t i = 0; i < limit && !queue_tasks_deferred.empty(); ++i) {
++        QUE_DBG("pop deferred task after decisions, id_task = %d\n", queue_tasks_deferred.front().id);
++        queue_tasks.emplace_back(std::move(queue_tasks_deferred.front()));
++        queue_tasks_deferred.pop_front();
++    }
++    time_last_task = ggml_time_ms();
++    condition_tasks.notify_one();
++}
++
+ void server_queue::wait_until_no_sleep() {
+     std::unique_lock<std::mutex> lock(mutex_tasks);
+     if (sleeping) {
+diff --git a/tools/server/server-queue.h b/tools/server/server-queue.h
+index c788b80..aba5a7f 100644
+--- a/tools/server/server-queue.h
++++ b/tools/server/server-queue.h
+@@ -66,6 +66,13 @@ public:
+     // prioritize tasks that use the specified slot (otherwise, pop the first deferred task)
+     void pop_deferred_task(int id_slot);
+ 
++    // Returns true if any deferred task currently queued matches `type`
++    bool has_deferred_task_type(server_task_type type);
++
++    // Wakes the next deferred /v1/decisions task first (priority drain), or up to
++    // `max_non_decisions` regular deferred tasks once no /v1/decisions task is waiting.
++    void pop_deferred_decisions_or_any(size_t max_non_decisions = 1);
++
+     // if sleeping, request exiting sleep state and wait until it is done
+     // returns immediately if not sleeping
+     // the server then stays awake until the caller calls release_inflight()
+diff --git a/tools/server/server-task.cpp b/tools/server/server-task.cpp
+index 54c4ae5..897533a 100644
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -1743,3 +1743,40 @@ json server_task_result_get_lora::to_json() {
+ json server_task_result_apply_lora::to_json() {
+     return json {{ "success", true }};
+ }
++
++//
++// server_task_result_decisions
++//
++
++json server_task_result_decisions::to_json() {
++    json results_json = json::array();
++    for (const auto & item : results) {
++        json entry = {
++            { "id",               item.id },
++            { "target_token_ids", item.target_token_ids },
++            { "raw_logits",       item.raw_logits },
++            { "probabilities",    item.probabilities },
++            { "suffix_tokens",    item.suffix_tokens },
++            { "output_tokens",    item.output_tokens },
++        };
++        if (!item.target_tokens.empty()) {
++            entry["target_tokens"] = item.target_tokens;
++        }
++        results_json.push_back(std::move(entry));
++    }
++
++    json root = {
++        { "model",         model },
++        { "prompt_tokens", prompt_tokens },
++        { "results",       std::move(results_json) },
++        { "timings", {
++            { "prefix_prefill_ms", prefix_prefill_ms },
++            { "batch_eval_ms",     batch_eval_ms },
++            { "total_ms",          total_ms },
++        } },
++    };
++    if (has_penultimate_embedding) {
++        root["penultimate_embedding"] = penultimate_embedding;
++    }
++    return root;
++}
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index 865b4c9..4df208d 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -32,6 +32,7 @@ enum server_task_type {
+     SERVER_TASK_TYPE_GET_LORA,
+     SERVER_TASK_TYPE_SET_LORA,
+     SERVER_TASK_TYPE_TTS,
++    SERVER_TASK_TYPE_DECISIONS,
+ };
+ 
+ // TODO: change this to more generic "response_format" to replace the "format_response_*" in server-common
+@@ -250,6 +251,28 @@ struct server_task {
+     // used by SERVER_TASK_TYPE_TTS
+     mtmd_helper::gen_audio::inp tts_inp;
+ 
++    // used by SERVER_TASK_TYPE_DECISIONS
++    static constexpr int32_t DECISION_LORA_DEFAULT = -2;
++    struct decision_question_input {
++        std::string id;
++        std::string suffix;
++        std::vector<llama_token> target_token_ids;
++        std::vector<std::string> target_tokens;
++        int32_t lora_id = DECISION_LORA_DEFAULT;
++    };
++    struct decision_request_params {
++        std::string prefix;
++        std::string context_prefix;
++        bool has_context_prefix = false;
++        int64_t context_prefix_length = -1;
++        std::vector<decision_question_input> questions;
++        bool cache_prompt = true;
++        bool return_penultimate_embedding = false;
++        int32_t mid_layer_index = -1;
++        float temperature = 1.0f;
++    };
++    decision_request_params decision_params;
++
+     server_task() = default;
+ 
+     server_task(server_task_type type) : type(type) {}
+@@ -689,6 +712,32 @@ struct server_task_result_apply_lora : server_task_result {
+     virtual json to_json() override;
+ };
+ 
++struct server_task_result_decisions : server_task_result {
++    struct question_result {
++        std::string id;
++        std::vector<llama_token> target_token_ids;
++        std::vector<std::string> target_tokens;
++        std::vector<double> raw_logits;
++        std::vector<double> probabilities;
++        int32_t suffix_tokens = 0;
++        int32_t output_tokens = 0;
++    };
++
++    std::string model;
++    int32_t prompt_tokens = 0;
++    std::vector<question_result> results;
++    std::vector<float> penultimate_embedding;
++    bool has_penultimate_embedding = false;
++    double prefix_prefill_ms = 0.0;
++    double batch_eval_ms = 0.0;
++    double total_ms = 0.0;
++
++    virtual json to_json() override;
++
++    virtual server_task_result * clone() const override {
++        return new server_task_result_decisions(*this);
++    }
++};
+ // used exclusively by router mode
+ struct server_task_result_router : server_task_result {
+     json data;
+diff --git a/tools/server/server.cpp b/tools/server/server.cpp
+index de5bea8..1822d0b 100644
+--- a/tools/server/server.cpp
++++ b/tools/server/server.cpp
+@@ -184,6 +184,7 @@ static void server_register_routes(server_http_context & ctx_http, server_routes
+     ctx_http.post("/v1/completions",           ex_wrapper(routes.post_completions_oai));
+     ctx_http.post("/chat/completions",         ex_wrapper(routes.post_chat_completions));
+     ctx_http.post("/v1/chat/completions",      ex_wrapper(routes.post_chat_completions));
++    ctx_http.post("/v1/decisions",             ex_wrapper(routes.post_decisions));
+     ctx_http.post("/v1/chat/completions/control", ex_wrapper(routes.post_control));
+     ctx_http.post("/v1/responses",             ex_wrapper(routes.post_responses_oai));
+     ctx_http.post("/responses",                ex_wrapper(routes.post_responses_oai));
+@@ -550,6 +551,7 @@ static int server_run_router(common_params & params, int argc, char ** argv, con
+     routes.post_responses_tok_oai      = models_routes->proxy_post;
+     routes.get_lora_adapters           = models_routes->proxy_get;
+     routes.post_lora_adapters          = models_routes->proxy_post;
++    routes.post_decisions              = models_routes->proxy_post;
+     routes.get_slots                   = models_routes->proxy_get;
+     routes.post_slots                  = models_routes->proxy_post;
+ 

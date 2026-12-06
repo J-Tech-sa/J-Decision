@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "corpusName": "J-DecisionBank-AR-EN-150K",
+  "status": "VERIFIED_ZERO_OVERLAP",
+  "seed": 20261125,
+  "promptTemplate": "gemma_turn",
+  "totalRecords": 150000,
+  "targetCount": 150000,
+  "minContextChars": 24,
+  "maxContextChars": 4687,
+  "contrastPairCount": 16487,
+  "radixTwoPassRecordCount": 34002,
+  "countsByTrack": {
+    "track_a_oss_en": 70018,
+    "track_b_gcc_ar": 30012,
+    "track_c_contrast_radix": 49970
+  },
+  "countsByLanguage": {
+    "ar": 54994,
+    "en": 95006
+  },
+  "countsByPrimitive": {
+    "choice": 98711,
+    "noul": 39262,
+    "score": 12027
+  },
+  "countsByTeacherRoute": {
+    "IFM/Jais-3-32B": 54994,
+    "google/gemma-4-31B-it": 95006
+  },
+  "provenanceLicense": "Apache-2.0",
+  "cloudApiDistillationUsed": false,
+  "firewallPreFilterDrops": {
+    "layer1_provenance_license": 14,
+    "layer2_source_family": 0,
+    "eval_exact_raw_sha256": 0,
+    "eval_normalized_sha256": 0,
+    "eval_word_5gram": 12,
+    "eval_char_5gram": 0,
+    "eval_embedding_cosine": 0,
+    "inter_train_duplicate": 20
+  },
+  "firewallAuditOk": true,
+  "evalSuiteCounts": {
+    "j_decision_bench_ar_en_sealed": 1200,
+    "decisionpivot_core": 9027,
+    "jeval_en": 6540,
+    "j_agent_ab": 72,
+    "copilot_ab": 120
+  },
+  "lockfileSha256Before": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+  "lockfileSha256After": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+  "lockfileUnchanged": true,
+  "corpusSha256": "aa343330654d465d538dfbddeb831302bf353ca05673f6136e12bda1e7d87baa",
+  "schemaValidationSummary": {
+    "records": 150000,
+    "uniqueIds": 150000,
+    "splitGroupCount": 64992,
+    "contrastPairCount": 16487,
+    "retrievalTopicsEn": 0,
+    "retrievalTopicsAr": 0,
+    "evalChecked": false
+  }
+}

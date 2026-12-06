@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "status": "PARITY_PASS",
+  "mode": "hf_peft_to_gguf_weights",
+  "loraFileName": "j-decision-e4b-rlcd-f16.gguf",
+  "loraSha256": "e8574eba0927766ca1a415ee206970ffdbe4f0e8b8a241e8b8618eee85a028f3",
+  "matchedTensors": 508,
+  "maxAbsWeightDiff": 7.63e-06
+}

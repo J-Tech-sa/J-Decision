@@ -1,0 +1,7 @@
+# Hash-pinned Python SDK build backend (used with `pip install --require-hashes -r .github/requirements-build.txt`
+# and PEP 517 `setuptools.build_meta.build_sdist` / `setuptools.build_meta.build_wheel`).
+# Both wheel and sdist SHA-256 digests are verified against PyPI simple metadata for setuptools==78.1.1
+# (zero external runtime dependencies; vendors packaging, wheel, and tomli).
+setuptools==78.1.1 \
+    --hash=sha256:c3a9c4211ff4c309edb8b8c4f1cbfa7ae324c4ba9f91ff254e3d305b9fd54561 \
+    --hash=sha256:fcc17fd9cd898242f6b4adfaca46137a9edef687f43e6f78469692a5e70d851d

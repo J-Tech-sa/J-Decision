@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rootDir": ".",
+    "baseUrl": ".",
+    "typeRoots": ["../../node_modules/@types"],
+    "types": ["node"],
+    "paths": {
+      "@j-tech/decision": ["../../packages/core/dist/index.d.ts"],
+      "@j-tech/decision-llama": ["../../packages/llama-cpp/dist/index.d.ts"],
+      "@j-tech/decision-taac": ["../../packages/taac/dist/index.d.ts"]
+    }
+  },
+  "include": [
+    "schema.ts",
+    "seal-lockfile.ts",
+    "run-bench.ts",
+    "extract-embeddings.ts",
+    "run-generative-baseline.ts",
+    "measure-latency-physics.ts",
+    "verify-native-parity.ts",
+    "verify-seam-hardening.ts",
+    "eval-native-ood.ts",
+    "generate-ledger.ts",
+    "test/**/*.ts"
+  ]
+}

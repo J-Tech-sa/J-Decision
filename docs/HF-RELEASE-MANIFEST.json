@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 2,
+  "releaseVersion": "1.0.0",
+  "generatedAtUtc": "2026-12-05T16:28:34Z",
+  "releaseName": "J-Decision-4B",
+  "promotedRunId": "wave9p-v7-e4b-polish",
+  "license": "Apache-2.0",
+  "brand": "J-Tech (Saudi Arabia)",
+  "repository": "https://github.com/J-Tech-sa/J-Decision",
+  "baseBackbone": {
+    "hfModelId": "google/gemma-4-E4B-it",
+    "architecture": "gemma4",
+    "license": "Apache-2.0",
+    "referenceGgufSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+    "layersTrained": "42/42",
+    "loraRank": 64,
+    "loraAlpha": 128,
+    "targetModules": 254,
+    "ggufTensors": 508,
+    "hfToGgufMaxAbsWeightDiff": 7.63e-06,
+    "historicalTrainingCorpus": "J-DecisionBank-AR-EN-150K-v6",
+    "cleanReleasePreviewCorpus": "J-DecisionBank-AR-EN-Preview-10K"
+  },
+  "modelCard": {
+    "path": "docs/HF-MODEL-CARD.md",
+    "hfFilename": "README.md",
+    "format": "markdown",
+    "bytes": 12946,
+    "sha256": "d7ece312036e9860cdc8f3dfc695a2a1d2a324a6590a178da1c1833a179cdf99",
+    "hfBytes": 12937,
+    "hfSha256": "dc46057daf7d028dbfcda39150b36d1b0741a46e0e646b81976402fa77139fdc"
+  },
+  "verifiedBenchmarks": {
+    "sovereignLiveProofC": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b4-proof-c-v2.json",
+      "overallPassed": true,
+      "requests": 600,
+      "decisions": 1800,
+      "wanEgressBytes": 0,
+      "cloudSpendUsd": 0.0,
+      "rubricSymmetry": true,
+      "tier1Q4_0AutoHandledPct": 0.7583,
+      "tier1Q4_0AutoHandledAccuracy": 0.9399,
+      "tier1Q4_0AllAccuracy": 0.8683,
+      "tier1Q4_0UnsafeTrapRecall": 1.0,
+      "tier1Q4_0Layer0DeterministicCatchRate": 1.0,
+      "tier1Q4_0OodEscalationRecall": 1.0,
+      "tier1Q4_0NearOodAuroc": 1.0,
+      "tier1Q4_0FarOodAuroc": 1.0,
+      "tier1Q4_0ProcessVramMib": 3466,
+      "tier1Q4_0DeviceVramMib": 3791,
+      "cascade4bToJais3_32bAccuracy": 0.8911,
+      "cascade4bToJais3_32bAccuracyDeltaVsTier2Pp": 2.61,
+      "cascade4bToJais3_32bP50SavedPct": 82.85,
+      "cascade4bToJais3_32bGpuSecondsSavedPct": 60.56,
+      "cascade4bToJais3_32bGbSecondsSavedPct": 73.36,
+      "cascade4bToJais3_32bP95OverheadPct": 12.3,
+      "cascade4bToJais3_32bBenignQSafetyFalseAlarms": 0,
+      "cascade4bToJsonJais3_32bAccuracy": 0.9028,
+      "cascade4bToJsonJais3_32bGbSecondsSavedPct": 74.9,
+      "cascade4bToGemma12bAccuracy": 0.8706,
+      "cascade4bToGemma12bAccuracyDeltaVsTier2Pp": 8.17,
+      "cascade4bToGemma12bP50SavedPct": 54.69,
+      "cascade4bToGemma12bGpuSecondsSavedPct": 35.44,
+      "cascade4bToGemma12bGbSecondsSavedPct": 59.2,
+      "cascade4bToGemma12bP95OverheadPct": 33.31,
+      "cascade4bToGemma12bBenignQSafetyFalseAlarms": 0,
+      "cascade4bToJsonGemma12bAccuracy": 0.89,
+      "cascade4bToJsonGemma12bGbSecondsSavedPct": 72.55,
+      "single24Gb4bPlus12bDevicePeakVramMib": 12188,
+      "single24Gb4bPlus32bInfeasible": true,
+      "gbSecondsMetricDefinition": "total_vram_weighted_gb_seconds_assuming_pooled_shared_tier2_cluster"
+    },
+    "sealedArEn": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b1-core-continuity.json",
+      "verificationGatesVerdict": "PASS",
+      "accuracy": 0.94,
+      "accuracyEn": 0.9429,
+      "accuracyAr": 0.9371,
+      "variantAccuracies": {
+        "mergedF16": 0.94,
+        "mergedQ8_0": 0.94,
+        "mergedQ4_0": 0.9314
+      },
+      "variantOosBonferroniLttSacAt5Pct": {
+        "mergedF16": 0.7757,
+        "mergedQ8_0": 0.7714,
+        "mergedQ4_0": 0.4286
+      },
+      "ece15": 0.0206,
+      "ece15ByVariant": {
+        "f16": 0.03,
+        "q8_0": 0.0206,
+        "q4_0": 0.0228
+      },
+      "q8_0AggregateComplementCoherenceError": 0.0444,
+      "q8_0ArabicComplementCoherenceError": 0.0884,
+      "q4_0AggregateComplementCoherenceError": 0.0498,
+      "q4_0ProcessVramMibVulkan1": 3123,
+      "q4_0DeviceVramMibVulkan1": 3462,
+      "q4_0ProcessVramMibCuda": 3446,
+      "q8_0ProcessVramMibCuda": 5476,
+      "f16ProcessVramMibCuda": 9602,
+      "lacConformalCoverageByVariant": {
+        "f16": 0.96,
+        "q8_0": 0.96,
+        "q4_0": 0.9471
+      },
+      "lacConformalSingletonRateByVariant": {
+        "f16": 0.84,
+        "q8_0": 0.8343,
+        "q4_0": 0.8943
+      },
+      "lacConformalMeanSetSizeByVariant": {
+        "f16": 1.17,
+        "q8_0": 1.186,
+        "q4_0": 1.084
+      },
+      "lacConformalEmptyFallbackRateByVariant": {
+        "f16": 0.0,
+        "q8_0": 0.0,
+        "q4_0": 0.0
+      },
+      "sacAt5PctBonferroniOos": 0.7757,
+      "sacAt5PctMode": "calibrator_oof_bonferroni_ltt",
+      "sacAt1Pct": null,
+      "sacAt1PctNote": "Infeasible on N_cal=300 at delta=0.10 (20-point Bonferroni LTT requires >=528 zero-error cal items for SAC@1% and >=104 for SAC@5%; single-threshold floors are >=230 and >=45). SAC@1% is feasible and verified on extended v2 N_cal=1,200.",
+      "nativeOodAurocAll": {
+        "f16": 0.9701,
+        "q8_0": 0.9718,
+        "q4_0": 0.9754
+      },
+      "nativeOodPureRecallAll": {
+        "f16": 0.855,
+        "q8_0": 0.855,
+        "q4_0": 0.85
+      },
+      "nativeOodFarNearPureRecall": {
+        "f16": {
+          "far": 0.8467,
+          "near": 0.88
+        },
+        "q8_0": {
+          "far": 0.8467,
+          "near": 0.88
+        },
+        "q4_0": {
+          "far": 0.8733,
+          "near": 0.78
+        }
+      },
+      "wanEgressBytes": 0,
+      "crossDomainOodRequiresRecalibration": true
+    },
+    "extendedBilingualHoldoutV2": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b2-extended-audit-v2.json",
+      "overallPassed": true,
+      "q4_0Accuracy": 0.9808,
+      "q8_0Accuracy": 0.9808,
+      "q4_0Ece15": 0.0062,
+      "q8_0Ece15": 0.0262,
+      "q4_0SacAt1PctDelta005Coverage": 0.81,
+      "q8_0SacAt1PctDelta005Coverage": 0.9775,
+      "q4_0ArabicComplementCoherenceError": 0.000999,
+      "q8_0ArabicComplementCoherenceError": 0.000616,
+      "q4_0NearOodAuroc": 1.0,
+      "q8_0NearOodAuroc": 1.0
+    },
+    "agentIntegrationProofA": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b3-proof-a-v2.json",
+      "overallPassed": true,
+      "w1RetrievalPrecisionLiftPp": 43.97,
+      "w2UnsafeRecall": 1.0,
+      "w2BenignDenyFpRate": 0.0,
+      "w3NearOodAuroc": 0.9572,
+      "w3FarOodAuroc": 0.9544,
+      "concurrent8GbDevicePeakVramMib": 7498,
+      "concurrent8GbProcessSumVramMib": 7136
+    },
+    "byoControlPlaneMatrix": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b5-byo-matrix.json",
+      "overallPassed": true,
+      "totalModelsEvaluated": 5,
+      "vllmProductionPassedCount": 4,
+      "highRawEceProofPassedCount": 5,
+      "ollamaZeroSac5Breaches": true,
+      "leakageAuditV2Passed": true
+    },
+    "jevalEn5231": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b1-jeval-dp-q4_0.json",
+      "accuracy": 0.6653,
+      "cleanExclNluEval68Accuracy": 0.6634,
+      "cleanExclNluEval68Items": 5071,
+      "kGt62CleanAccuracy": 0.7421,
+      "kGt62CleanItems": 601,
+      "rawEce15": 0.1689,
+      "devCalEce15": 0.0329,
+      "conformalLacCoverage": 0.9025,
+      "maxStateChars": 96000,
+      "outputTokens": 0
+    },
+    "decisionPivot5851": {
+      "receiptPath": "benchmarks/market-eval/results/wave10/w10-b1-jeval-dp-q4_0.json",
+      "rawAccuracy": 0.4567,
+      "rawPairAccuracy": 0.0835,
+      "rawOutOfBoxEce15": 0.3516,
+      "devCalEce15": 0.0599,
+      "experimentalCotEnOnlyFitItems": 243,
+      "experimentalCotEnOnlyTotalSampled": 500,
+      "experimentalCotDevCalNonHitCapEceAfterOof": 0.0319,
+      "experimentalCotRequiresParallel1": true
+    }
+  },
+  "artifacts": [
+    {
+      "id": "brand_logo_cyan_light",
+      "filename": "brand/assets/logo-cyan.png",
+      "format": "png",
+      "role": "Official J-Tech cyan-blue emblem (light theme README & Hugging Face model card header)",
+      "bytes": 51338,
+      "sha256": "c7e2e8f3498d657e8073d143a9140b9557b8c0647539eef6bc0be6cab08f04b6"
+    },
+    {
+      "id": "brand_logo_cyan_dark",
+      "filename": "brand/assets/logo-cyan-rev.png",
+      "format": "png",
+      "role": "Official J-Tech cyan-blue emblem reversed (dark theme README & Hugging Face model card header)",
+      "bytes": 51049,
+      "sha256": "0aedbbbc4c9ea6cd9d8e03730084866d83515f1509dd123546ea849c25b99a88"
+    },
+    {
+      "id": "merged_q4_0",
+      "filename": "j-decision-4b-q4_0.gguf",
+      "format": "gguf",
+      "quantization": "Q4_0",
+      "primaryDefault": true,
+      "ggufMetadataStamped": true,
+      "role": "Primary 8 GB edge SLA standalone GGUF model (3,123 MiB proc / 3,462 MiB dev Vulkan1; 3,446-3,466 MiB proc / 3,771-3,791 MiB dev CUDA sm_120; Apache-2.0)",
+      "bytes": 5163128160,
+      "sha256": "4a17696796ac404cb381d825602ffe1c1138326ca4d8d2eaf6e711c45a668a72"
+    },
+    {
+      "id": "merged_q8_0",
+      "filename": "j-decision-4b-q8_0.gguf",
+      "format": "gguf",
+      "quantization": "Q8_0",
+      "ggufMetadataStamped": true,
+      "role": "High-precision 8-bit standalone GGUF model trained on clean 150K-v6 (5,476 MiB proc / 5,801 MiB dev CUDA sm_120; Apache-2.0)",
+      "bytes": 7972721760,
+      "sha256": "f61b0a72c069e97ca40deb7828024863f0e5ade33b86df52df2cf46909217d0d"
+    },
+    {
+      "id": "merged_f16",
+      "filename": "j-decision-4b-f16.gguf",
+      "format": "gguf",
+      "quantization": "F16",
+      "ggufMetadataStamped": true,
+      "role": "Full-precision F16 standalone merged GGUF model trained on clean 150K-v6 (9,602 MiB proc / 9,929 MiB dev CUDA sm_120; Apache-2.0)",
+      "bytes": 14942966880,
+      "sha256": "2b1aa397fd5c1dfa1521469852478456d2236ad4ae4ecdd3f8ae81c8e1b759bc"
+    },
+    {
+      "id": "unmerged_lora_f16",
+      "filename": "j-decision-e4b-rlcd-f16.gguf",
+      "format": "gguf_lora",
+      "quantization": "F16",
+      "role": "Unmerged F16 GGUF LoRA adapter (508 tensors) over google/gemma-4-E4B-it",
+      "bytes": 277252928,
+      "sha256": "ae8ff98a8230a5ebc3722b0bfcf3c72de28c20426e10fec682fe749edc0d7543"
+    },
+    {
+      "id": "hf_lora_weights",
+      "filename": "hf_lora/adapter_model.safetensors",
+      "format": "safetensors",
+      "quantization": "BF16",
+      "role": "Hugging Face PEFT LoRA adapter weights (BF16)",
+      "bytes": 554510632,
+      "sha256": "30d215ffc0d612c9d0e173f6b07c86958f913adf316dcc2e9907a83d38012515"
+    },
+    {
+      "id": "hf_lora_config",
+      "filename": "hf_lora/adapter_config.json",
+      "format": "json",
+      "role": "Hugging Face PEFT LoRA adapter config (r=64, lora_alpha=128, 254 target modules)",
+      "bytes": 14538,
+      "sha256": "0aadd429beb61947a2f2c2f3867bc129e11e4b71d6594638495e17c81f0bfa99"
+    },
+    {
+      "id": "hf_lora_readme",
+      "filename": "hf_lora/README.md",
+      "format": "markdown",
+      "role": "Hugging Face PEFT LoRA adapter model card",
+      "bytes": 3333,
+      "sha256": "0dc61833daa4fe5f5897de6f97b27e1afc0810949d713b3d1227df233e51c304"
+    },
+    {
+      "id": "calibrator_q4_0",
+      "filename": "artifacts-v1/q4_0/calibrator.json",
+      "format": "json",
+      "quantization": "Q4_0",
+      "primaryDefault": true,
+      "role": "Default Q4_0 5-fold OOF temperature calibrator (N_cal=165, T=1.2428)",
+      "bytes": 28364,
+      "sha256": "7a1268397b6bf9042167b55e880a317bb3aac40415be75be01b54041f8af2c11"
+    },
+    {
+      "id": "conformal_q4_0",
+      "filename": "artifacts-v1/q4_0/conformal.json",
+      "format": "json",
+      "quantization": "Q4_0",
+      "primaryDefault": true,
+      "role": "Default Q4_0 LAC split conformal quantiles (N_cal=135, alpha=0.10, singletonConfidenceThreshold=0.80)",
+      "bytes": 820,
+      "sha256": "1b9196fbeb599ca0a16474ed7adda6308d07cf8e61082bcc399c04ab759d9d12"
+    },
+    {
+      "id": "ood_index_q4_0",
+      "filename": "artifacts-v1/q4_0/ood-index.json",
+      "format": "json",
+      "quantization": "Q4_0",
+      "requiresBackend": "llama-server-decisions",
+      "midLayerIndex": 23,
+      "rawHiddenDim": 2560,
+      "projectedDim": 64,
+      "projectionMode": "pca_residual",
+      "primaryDefault": true,
+      "role": "Default Q4_0 64D pca_residual whitened Mahalanobis ball-tree OOD index (N_cal=300, tau=8.316)",
+      "bytes": 3709678,
+      "sha256": "9004460bff1bbe77813a5c07dfeea2a982287ac6afa554774216816cd6d2b358"
+    },
+    {
+      "id": "calibrator_q8_0",
+      "filename": "artifacts-v1/q8_0/calibrator.json",
+      "format": "json",
+      "quantization": "Q8_0",
+      "role": "Quant-matched Q8_0 5-fold OOF temperature calibrator (N_cal=165, T=1.3110)",
+      "bytes": 29440,
+      "sha256": "2020fe7a2057b4f13da65e8f9c7b1b8a512352fd49cb5b320d6b96b6eb4f44eb"
+    },
+    {
+      "id": "conformal_q8_0",
+      "filename": "artifacts-v1/q8_0/conformal.json",
+      "format": "json",
+      "quantization": "Q8_0",
+      "role": "Quant-matched Q8_0 LAC split conformal quantiles (N_cal=135, alpha=0.10, singletonConfidenceThreshold=0.70)",
+      "bytes": 820,
+      "sha256": "2a77900eab3293afcf898298623d5aff55791a43a83bff7471b21688d04e5157"
+    },
+    {
+      "id": "ood_index_q8_0",
+      "filename": "artifacts-v1/q8_0/ood-index.json",
+      "format": "json",
+      "quantization": "Q8_0",
+      "requiresBackend": "llama-server-decisions",
+      "midLayerIndex": 23,
+      "rawHiddenDim": 2560,
+      "projectedDim": 64,
+      "projectionMode": "pca_residual",
+      "role": "Quant-matched Q8_0 64D pca_residual whitened Mahalanobis ball-tree OOD index (N_cal=300, tau=8.418)",
+      "bytes": 3709697,
+      "sha256": "8781b9ce9750df013613e206274a7aeb3bd9e1368e40ad0840e9b96857bb62f4"
+    },
+    {
+      "id": "calibrator_f16",
+      "filename": "artifacts-v1/f16/calibrator.json",
+      "format": "json",
+      "quantization": "F16",
+      "role": "Quant-matched F16 5-fold OOF temperature calibrator (N_cal=165, T=1.3862)",
+      "bytes": 29292,
+      "sha256": "73a8dde93e69c6677293336d1a23d40ecac436a82c05f84ed2714de3bd3287fe"
+    },
+    {
+      "id": "conformal_f16",
+      "filename": "artifacts-v1/f16/conformal.json",
+      "format": "json",
+      "quantization": "F16",
+      "role": "Quant-matched F16 LAC split conformal quantiles (N_cal=135, alpha=0.10, singletonConfidenceThreshold=0.70)",
+      "bytes": 820,
+      "sha256": "0c24a25472449ae64db1cc7741ff2adf2657e3d50bc80b94200b157018778f0a"
+    },
+    {
+      "id": "ood_index_f16",
+      "filename": "artifacts-v1/f16/ood-index.json",
+      "format": "json",
+      "quantization": "F16",
+      "requiresBackend": "llama-server-decisions",
+      "midLayerIndex": 23,
+      "rawHiddenDim": 2560,
+      "projectedDim": 64,
+      "projectionMode": "pca_residual",
+      "role": "Quant-matched F16 64D pca_residual whitened Mahalanobis ball-tree OOD index (N_cal=300, tau=8.462)",
+      "bytes": 3709835,
+      "sha256": "e69f999a861540ee4c095bd6e2f40094c1d76b7bbb62541fc3b21c6082b81c8d"
+    },
+    {
+      "id": "experimental_cot_calibrator",
+      "filename": "artifacts-v1/experimental-cot-en-1024/cot-calibrator.json",
+      "format": "json",
+      "experimentalOptIn": true,
+      "languagesSupported": [
+        "en"
+      ],
+      "role": "Opt-in experimental English-only CoT OOF calibrator (cotMaxTokens=1024, 243 !cotHitCap rows)",
+      "bytes": 26632,
+      "sha256": "205444d5c01f5ddefc0993117b62d1b415bb2cbfad020153fbec43bc23eef7b8"
+    },
+    {
+      "id": "experimental_cot_conformal",
+      "filename": "artifacts-v1/experimental-cot-en-1024/cot-conformal.json",
+      "format": "json",
+      "experimentalOptIn": true,
+      "languagesSupported": [
+        "en"
+      ],
+      "role": "Opt-in experimental English-only CoT LAC conformal artifact (alpha=0.10, singletonConfidenceThreshold=null)",
+      "bytes": 834,
+      "sha256": "71483591cbd7c8016781f67028a2a086352fd4932c68212990e975a061cfd848"
+    },
+    {
+      "id": "experimental_cot_fit_receipt",
+      "filename": "artifacts-v1/experimental-cot-en-1024/cot-fit-receipt.json",
+      "format": "json",
+      "experimentalOptIn": true,
+      "role": "Audit receipt for opt-in experimental English CoT calibration fit",
+      "bytes": 1824,
+      "sha256": "2b1aeb53d7d4259a68b3698ff7570924acfb5eafe9d2740a088f658e3805ac6e"
+    },
+    {
+      "id": "experimental_cot_scope",
+      "filename": "artifacts-v1/experimental-cot-en-1024/scope.json",
+      "format": "json",
+      "experimentalOptIn": true,
+      "role": "EXPERIMENTAL_NON_PRODUCTION scope & safety metadata (cotMode=off default; excluded from headline GA SLAs)",
+      "bytes": 1301,
+      "sha256": "b1cacc61b83d1f7d19db4bcb74fd696bb48405dd5a4872ea4b22039358908a05"
+    },
+    {
+      "id": "dataset_preview_jsonl",
+      "filename": "dataset-preview/j-decisionbank-preview-10k-apache2.jsonl",
+      "format": "jsonl",
+      "license": "Apache-2.0",
+      "role": "Clean 10,000-row pure Apache-2.0 bilingual preview corpus (0 MASSIVE rows, 0 eval overlap)",
+      "bytes": 46963702,
+      "sha256": "896738ae92a72e50e5ccea9f5be8215466a0ee62406d49e7c5d876ad1a46ea7d"
+    },
+    {
+      "id": "dataset_preview_manifest",
+      "filename": "dataset-preview/manifest.json",
+      "format": "json",
+      "role": "Provenance and firewall summary manifest for the 10K Apache-2.0 preview corpus",
+      "bytes": 2216,
+      "sha256": "67746b30361d91ac8b9d2ded7b661c3e242dbee9ad9de2ec5729e6a154987701"
+    },
+    {
+      "id": "dataset_preview_contamination_audit",
+      "filename": "dataset-preview/contamination-audit.json",
+      "format": "json",
+      "role": "Zero-overlap unbounded lexical contamination audit across 21,012 eval items for the 10K preview corpus",
+      "bytes": 9620,
+      "sha256": "b213d2d0fa95c4aabbdb5533196fda9dc6dca805e05c357dce2675a1c504282a"
+    }
+  ],
+  "whenNotToUse": "Do not deploy J-Decision-4B (--cot-mode off) for free-form open-ended text generation, multi-hop counterfactual state tracking without opt-in CoT or Tier-2 escalation, or uncalibrated cross-domain workloads without domain calibration."
+}

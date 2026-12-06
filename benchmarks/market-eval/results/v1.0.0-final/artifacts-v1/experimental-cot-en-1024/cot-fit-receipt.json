@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-30T18:08:13.598Z",
+  "sourceSplit": "decisionpivot_core/dev_cal (stratified N=500 sample, filtered to !cotHitCap)",
+  "modelId": "google/gemma-4-E4B-it",
+  "loraAdapterPath": "training/checkpoints/wave33c-e4b-full/j-decision-e4b-rlcd-f16.gguf",
+  "loraSha256": "15ab5cc02d5042dc528a8781a971ede1bff1ed4882fbb0b2ae47f9555f007f0d",
+  "enableGemmaThink": true,
+  "cotMaxTokens": 1024,
+  "devCalTotalCotEvaluated": 500,
+  "nonHitCapFittedCount": 243,
+  "hitCapExcludedCount": 257,
+  "devCalRawAccuracyAll": 0.726,
+  "devCalRawAccuracyNonHitCap": 0.893,
+  "wanEgressBytes": 0,
+  "cotCalibrator": {
+    "artifactSha256": "72f3e54e8c33de0549cfd5fa4f05261948f3292bb6d25b7fa5c6d07dc6fc5d64",
+    "selectionMode": "stratified_oof",
+    "l2Lambda": 0.01,
+    "hierarchicalPriorStrength": 4,
+    "sampleEceBefore": 0.10520845331968898,
+    "sampleEceAfterOof": 0.03193489526319174,
+    "rawMistakeAuroc": 0.4498404820985466,
+    "oofMistakeAuroc": 0.6012052463665367,
+    "devCalEceAfterOof": 0.03193489526319174
+  },
+  "cotConformal": {
+    "artifactSha256": "75be9dc0286ed053cecec7f03fcd06f4cf5e198bbde2f5ce6f99b83f17f126d6",
+    "method": "lac",
+    "alpha": 0.1,
+    "globalQuantile": 0.7921343070508904,
+    "singletonConfidenceThreshold": 0.8970375304492089,
+    "cardinalityQuantiles": {
+      "k2": 0.8589567578011034,
+      "k3_8": 0.18633847658490366
+    }
+  },
+  "heldOutNonHitCapTestEvaluation": {
+    "datasetSplit": "decisionpivot_core/phase0_pilot (!cotHitCap subset)",
+    "count": 715,
+    "accuracy": 0.8881,
+    "ece15ZeroShot": 0.11005718469796133,
+    "ece15CalibratedOos": 0.03515720472952723,
+    "conformalCoverageOos": 0.9175,
+    "singletonRateOos": 0.7874,
+    "singletonAccuracyOos": 0.897,
+    "meanSetSizeOos": 1.1832,
+    "emptyFallbackCount": 21
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-29T07:34:29.285Z",
+  "sourceCalibratorPath": "benchmarks/j-decision-bench-ar-en/results/wave-3.3c-full/artifacts-opt-a/calibrator.json",
+  "sourceCalLogitsPath": "benchmarks/j-decision-bench-ar-en/results/wave-3.3c-full/artifacts/cal-logits.jsonl",
+  "evaluatedOnPath": "benchmarks/j-decision-bench-ar-en/results/wave-3.3c-full/run-041-gemma-4-e4b-stage3-lora-wave33c-opt-a-raw/bench-runs.jsonl",
+  "calibratorMetadataAdded": {
+    "promptTemplateFormat": "gemma_turn",
+    "modelId": "google/gemma-4-E4B-it",
+    "calibratorSha256": "c712debc033c447f7d937b5f39ab4730ff9413a2600b4626c214b6350eb13e7d",
+    "recommendedUsePriorDebiasing": false
+  },
+  "legacyConformalRaps": {
+    "method": "raps",
+    "artifactSha256": "3a362c352fb4a576fd14fe88450423cd6752ce137e73b3aedd312066f65c4fce",
+    "totalIdRows": 700,
+    "empiricalCoverage": 0.9714285714285714,
+    "singletonRate": 0.7528571428571429,
+    "meanSetSize": 1.6285714285714286,
+    "emptyFallbackCount": 50
+  },
+  "v1ConformalLac": {
+    "method": "lac",
+    "stratifyByCardinality": true,
+    "singletonConfidenceThreshold": 0.4672836780634197,
+    "cardinalityQuantiles": {
+      "k2": 0.08835953318455236,
+      "k3_8": 0.34690537553061795
+    },
+    "artifactSha256": "f5f4493a1c66664c4858d8bad761099f7a042cc1a2d77e82ba1d91257b8fc6e0",
+    "totalIdRows": 700,
+    "empiricalCoverage": 0.94,
+    "singletonRate": 0.9357142857142857,
+    "meanSetSize": 1.02,
+    "emptyFallbackCount": 34
+  }
+}

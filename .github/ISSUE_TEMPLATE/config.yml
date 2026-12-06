@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability Disclosure (Private Advisory)
+    url: https://github.com/J-Tech-sa/J-Decision/security/advisories/new
+    about: Do not open public issues for security vulnerabilities. Report privately via GitHub Security Advisories, SECURITY.md, or security@j-tech.sa.
+  - name: Security Policy & Threat Model
+    url: https://github.com/J-Tech-sa/J-Decision/blob/main/SECURITY.md
+    about: Review J-Decision fail-closed trust boundaries, PDPL Article 29 residency defaults, supported versions, and coordinated disclosure policy.

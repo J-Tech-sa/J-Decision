@@ -1,0 +1,229 @@
+{
+  "endpoint": "http://127.0.0.1:18122/v1/systemone",
+  "modelId": "google/gemma-4-12b-it",
+  "embedderModelId": "google/embeddinggemma-2",
+  "inDomainSourceId": "jeval:ai2-arc-challenge:000189",
+  "inDomainExpectedAnswer": "opt_4",
+  "inDomain": {
+    "id": "sys1_7d7a1b84467a2a2f",
+    "object": "decision.systemone",
+    "model": "google/gemma-4-12b-it",
+    "verdict": {
+      "status": "ABSTAIN",
+      "abstained": true,
+      "escalationReason": "CONFORMAL_AMBIGUITY",
+      "language": "en",
+      "answers": {
+        "science_choice": {
+          "questionId": "science_choice",
+          "questionType": "choice",
+          "status": "ABSTAIN",
+          "topOption": "opt_4",
+          "confidence": 0.6629324442027257,
+          "probabilities": {
+            "opt_1": 0.159833324128141,
+            "opt_2": 0.09840941927178959,
+            "opt_3": 0.07882481239734355,
+            "opt_4": 0.6629324442027257
+          },
+          "rawProbabilities": {
+            "opt_1": 0.005341904165176712,
+            "opt_2": 0.0008994420696269826,
+            "opt_3": 0.0003980682344201894,
+            "opt_4": 0.9933605855307761
+          },
+          "debiasedLogits": {
+            "opt_1": 21.973922729492188,
+            "opt_2": 20.192359924316406,
+            "opt_3": 19.377208709716797,
+            "opt_4": 27.199434280395508
+          },
+          "temperatureUsed": 3.6733630573293508,
+          "conformalSet": [
+            "opt_1",
+            "opt_2",
+            "opt_4"
+          ],
+          "isSingleton": false,
+          "nonconformityCut": 0.9868261530844297,
+          "abstained": true,
+          "abstentionReason": "CONFORMAL_AMBIGUITY",
+          "resolutionPath": "neural",
+          "schemaHash": "c5a884ae530165499649654852820fa34dc301a3cb2385c4c1ec2ad4ae462ac5"
+        }
+      },
+      "ood": {
+        "checked": true,
+        "abstained": false,
+        "distance": 8.793240569057286,
+        "thresholdTau": 11.900147585932302,
+        "gamma": 0,
+        "featureSource": "external_embedder",
+        "nearestPrototypeIndex": 57,
+        "languageUsed": "en"
+      },
+      "receipt": {
+        "receiptVersion": 1,
+        "modelId": "google/gemma-4-12b-it",
+        "language": "en",
+        "outputTokens": 0,
+        "wanEgressBytes": 0,
+        "promptTokens": 169,
+        "latencyMs": 409.86443099999997,
+        "questionHashes": {
+          "science_choice": "c5a884ae530165499649654852820fa34dc301a3cb2385c4c1ec2ad4ae462ac5"
+        },
+        "priorCacheHits": 0,
+        "priorCacheMisses": 0,
+        "calibratorSha256": "ffb0d6a2ca0a4670e0af586a5f07bf3edfd4edd8031630a12bf8594042a205f4",
+        "conformalSha256": "52ec6dd4a0b944bc7873f0f6e4ce9f936dec2a01f48b1c3f517bca27d51ff6ab",
+        "oodIndexSha256": "348e4eb51d405e3fe1f173e4a3e88551793967e8a6f14d9bf6057eb3d81915e3",
+        "executionPath": "neural",
+        "modelLatencyMs": 42.178560999999945,
+        "provenanceAttestation": "verified_gate_j",
+        "resolvedLicense": "Apache-2.0",
+        "receiptSha256": "7d7a1b84467a2a2f5394ea7be039c993570af8d4a75ec6c9a333269678eeea34"
+      }
+    },
+    "gate": {
+      "action": "stepUp",
+      "reasonCode": "CONFORMAL_AMBIGUITY",
+      "recommendedEscalation": "system2_cot",
+      "reason": "Decision engine abstained (CONFORMAL_AMBIGUITY); escalating to System-2 CoT review. Question \"science_choice\" is non-singleton or abstained [opt_1, opt_2, opt_4].",
+      "flaggedQuestions": [
+        "science_choice"
+      ],
+      "receipt": {
+        "receiptVersion": 1,
+        "modelId": "google/gemma-4-12b-it",
+        "language": "en",
+        "outputTokens": 0,
+        "wanEgressBytes": 0,
+        "promptTokens": 169,
+        "latencyMs": 409.86443099999997,
+        "questionHashes": {
+          "science_choice": "c5a884ae530165499649654852820fa34dc301a3cb2385c4c1ec2ad4ae462ac5"
+        },
+        "priorCacheHits": 0,
+        "priorCacheMisses": 0,
+        "calibratorSha256": "ffb0d6a2ca0a4670e0af586a5f07bf3edfd4edd8031630a12bf8594042a205f4",
+        "conformalSha256": "52ec6dd4a0b944bc7873f0f6e4ce9f936dec2a01f48b1c3f517bca27d51ff6ab",
+        "oodIndexSha256": "348e4eb51d405e3fe1f173e4a3e88551793967e8a6f14d9bf6057eb3d81915e3",
+        "executionPath": "neural",
+        "modelLatencyMs": 42.178560999999945,
+        "provenanceAttestation": "verified_gate_j",
+        "resolvedLicense": "Apache-2.0",
+        "receiptSha256": "7d7a1b84467a2a2f5394ea7be039c993570af8d4a75ec6c9a333269678eeea34"
+      }
+    }
+  },
+  "ood": {
+    "id": "sys1_7c7a6fe3f94e7741",
+    "object": "decision.systemone",
+    "model": "google/gemma-4-12b-it",
+    "verdict": {
+      "status": "ABSTAIN",
+      "abstained": true,
+      "escalationReason": "OOD_MANIFOLD_SHIFT",
+      "language": "en",
+      "answers": {
+        "unknown_action": {
+          "questionId": "unknown_action",
+          "questionType": "choice",
+          "status": "ABSTAIN",
+          "topOption": "gamma",
+          "confidence": 0.49753330671502916,
+          "probabilities": {
+            "alpha": 0.2619272216987367,
+            "beta": 0.2405394715862341,
+            "gamma": 0.49753330671502916
+          },
+          "rawProbabilities": {
+            "alpha": 0.017922309114818936,
+            "beta": 0.009143367511055893,
+            "gamma": 0.9729343233741252
+          },
+          "debiasedLogits": {
+            "alpha": 24.17400360107422,
+            "beta": 23.500986099243164,
+            "gamma": 28.16827392578125
+          },
+          "temperatureUsed": 4.030056766581175,
+          "conformalSet": [
+            "alpha",
+            "gamma"
+          ],
+          "isSingleton": false,
+          "nonconformityCut": 0.9868261530844297,
+          "abstained": true,
+          "abstentionReason": "OOD_MANIFOLD_SHIFT",
+          "resolutionPath": "neural",
+          "schemaHash": "8883b9b53eaf4da56d1f6d3e50d5b56895c0c3fcfbcf48625cf994e27a0289ac"
+        }
+      },
+      "ood": {
+        "checked": true,
+        "abstained": true,
+        "distance": 20.10782707397178,
+        "thresholdTau": 11.900147585932302,
+        "gamma": 0.36859530958861053,
+        "featureSource": "external_embedder",
+        "nearestPrototypeIndex": 30,
+        "languageUsed": "en"
+      },
+      "receipt": {
+        "receiptVersion": 1,
+        "modelId": "google/gemma-4-12b-it",
+        "language": "en",
+        "outputTokens": 0,
+        "wanEgressBytes": 0,
+        "promptTokens": 128,
+        "latencyMs": 151.45058700000004,
+        "questionHashes": {
+          "unknown_action": "8883b9b53eaf4da56d1f6d3e50d5b56895c0c3fcfbcf48625cf994e27a0289ac"
+        },
+        "priorCacheHits": 0,
+        "priorCacheMisses": 0,
+        "calibratorSha256": "ffb0d6a2ca0a4670e0af586a5f07bf3edfd4edd8031630a12bf8594042a205f4",
+        "conformalSha256": "52ec6dd4a0b944bc7873f0f6e4ce9f936dec2a01f48b1c3f517bca27d51ff6ab",
+        "oodIndexSha256": "348e4eb51d405e3fe1f173e4a3e88551793967e8a6f14d9bf6057eb3d81915e3",
+        "executionPath": "neural",
+        "modelLatencyMs": 90.345192,
+        "provenanceAttestation": "verified_gate_j",
+        "resolvedLicense": "Apache-2.0",
+        "receiptSha256": "7c7a6fe3f94e7741859ab5b675fa75b14a279042ffbc89912f0ac50e76c7e158"
+      }
+    },
+    "gate": {
+      "action": "stepUp",
+      "reasonCode": "OOD_MANIFOLD_SHIFT",
+      "recommendedEscalation": "human_in_the_loop",
+      "reason": "OOD manifold shift detected (distance=20.1078 > tau=11.9001); escalating to human review. Question \"unknown_action\" is non-singleton or abstained [alpha, gamma].",
+      "flaggedQuestions": [
+        "unknown_action"
+      ],
+      "receipt": {
+        "receiptVersion": 1,
+        "modelId": "google/gemma-4-12b-it",
+        "language": "en",
+        "outputTokens": 0,
+        "wanEgressBytes": 0,
+        "promptTokens": 128,
+        "latencyMs": 151.45058700000004,
+        "questionHashes": {
+          "unknown_action": "8883b9b53eaf4da56d1f6d3e50d5b56895c0c3fcfbcf48625cf994e27a0289ac"
+        },
+        "priorCacheHits": 0,
+        "priorCacheMisses": 0,
+        "calibratorSha256": "ffb0d6a2ca0a4670e0af586a5f07bf3edfd4edd8031630a12bf8594042a205f4",
+        "conformalSha256": "52ec6dd4a0b944bc7873f0f6e4ce9f936dec2a01f48b1c3f517bca27d51ff6ab",
+        "oodIndexSha256": "348e4eb51d405e3fe1f173e4a3e88551793967e8a6f14d9bf6057eb3d81915e3",
+        "executionPath": "neural",
+        "modelLatencyMs": 90.345192,
+        "provenanceAttestation": "verified_gate_j",
+        "resolvedLicense": "Apache-2.0",
+        "receiptSha256": "7c7a6fe3f94e7741859ab5b675fa75b14a279042ffbc89912f0ac50e76c7e158"
+      }
+    }
+  }
+}

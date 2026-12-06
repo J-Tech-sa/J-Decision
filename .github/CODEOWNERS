@@ -1,0 +1,9 @@
+# Default ownership across the J-Decision repository
+* @J-Tech-sa/j-decision-maintainers
+
+# Security policy, CI/CD workflows, provenance gate, and compliance packs
+/SECURITY.md @J-Tech-sa/j-decision-maintainers @J-Tech-sa/security
+/.github/ @J-Tech-sa/j-decision-maintainers @J-Tech-sa/security
+/packages/core/src/provenance.ts @J-Tech-sa/j-decision-maintainers @J-Tech-sa/security
+/packages/taac/ @J-Tech-sa/j-decision-maintainers @J-Tech-sa/security
+/scripts/verify-gates.mjs @J-Tech-sa/j-decision-maintainers @J-Tech-sa/security

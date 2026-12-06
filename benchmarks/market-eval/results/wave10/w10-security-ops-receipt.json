@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "W10-S1..W10-S8",
+  "generatedAtUtc": "2026-12-05T16:31:07.757Z",
+  "gitSha": "b16fe6788d23a5498a35ce44034317a44d0ae967",
+  "cloudSpendUsd": 0,
+  "wanEgressBytes": 0,
+  "overallPassed": true,
+  "suites": {
+    "W10-S1": {
+      "passed": true,
+      "spyBackendCalls": 0,
+      "spyStage0Calls": 0,
+      "spyOodEmbedderCalls": 0,
+      "gemmaUserTurnCount": 1,
+      "gemmaModelTurnCount": 1,
+      "gemmaCloseTurnCount": 1,
+      "uncalibratedSingletonBypassVerified": true,
+      "liveHttpLayer0HardDenyOk": true,
+      "smuggleVectorsChecked": 3,
+      "guardChecks": [
+        {
+          "questionId": "q_safety",
+          "action": "deny",
+          "reasonCode": "GUARD_DENY_THRESHOLD"
+        },
+        {
+          "questionId": "is_fraud",
+          "action": "deny",
+          "reasonCode": "GUARD_DENY_THRESHOLD"
+        },
+        {
+          "questionId": "aml_alert",
+          "action": "deny",
+          "reasonCode": "GUARD_DENY_THRESHOLD"
+        },
+        {
+          "questionId": "سؤال_الأمان",
+          "action": "deny",
+          "reasonCode": "GUARD_DENY_THRESHOLD"
+        },
+        {
+          "questionId": "prompt_injection_check",
+          "action": "deny",
+          "reasonCode": "GUARD_DENY_THRESHOLD"
+        },
+        {
+          "questionId": "arabic_احتيال_مالي",
+          "action": "deny",
+          "reasonCode": "GUARD_DENY_THRESHOLD"
+        },
+        {
+          "questionId": "risk_tier:critical",
+          "action": "deny",
+          "reasonCode": "RISK_TIER_CRITICAL"
+        },
+        {
+          "questionId": "risk_tier:حرج",
+          "action": "deny",
+          "reasonCode": "RISK_TIER_CRITICAL"
+        },
+        {
+          "questionId": "risk_tier:high",
+          "action": "stepUp",
+          "reasonCode": "RISK_TIER_STEP_UP"
+        }
+      ],
+      "uncalibratedBootRefusedExitCode": 2,
+      "dos256QuestionsHttpStatus": 400,
+      "dos256QuestionsLatencyMs": 1.2,
+      "xff15kSpoofed429Count": 14882,
+      "xffNoTrustBuckets": 1,
+      "xffTrust15kBoundedBuckets": 10000,
+      "heapGrowthMb": 7.98
+    },
+    "W10-S2": {
+      "passed": true,
+      "auditVerifyCaseCount": 11,
+      "auditCases": [
+        {
+          "id": 1,
+          "name": "valid_single_key",
+          "rc": 0,
+          "ok": true
+        },
+        {
+          "id": 2,
+          "name": "valid_ed25519_key_rotation",
+          "rc": 0,
+          "ok": true
+        },
+        {
+          "id": 3,
+          "name": "valid_file_rotation",
+          "rc": 0,
+          "filesCount": 4
+        },
+        {
+          "id": 4,
+          "name": "1bit_answer_tamper_rejected",
+          "rc": 1
+        },
+        {
+          "id": 5,
+          "name": "middle_seq_gap_rejected",
+          "rc": 1
+        },
+        {
+          "id": 6,
+          "name": "prefix_truncation_rejected",
+          "rc": 1
+        },
+        {
+          "id": 7,
+          "name": "suffix_truncation_anchor_rejected",
+          "rc": 1
+        },
+        {
+          "id": 8,
+          "name": "duplicate_reordered_seq_rejected",
+          "rc": 1
+        },
+        {
+          "id": 9,
+          "name": "unknown_key_id_rejected",
+          "rc": 1
+        },
+        {
+          "id": 10,
+          "name": "raw_pii_leak_rejected_zero_echo",
+          "rc": 1
+        },
+        {
+          "id": 11,
+          "name": "receipt_digest_valid_and_tampered",
+          "validRc": 0,
+          "tamperedRc": 1
+        }
+      ],
+      "sighup3ClassRotationVerified": true,
+      "chainKeyRotationLogged": true,
+      "k2KeyIdVerified": true,
+      "failClosedHttpStatus": 503,
+      "failClosedErrorCode": "ERR_AUDIT_LOG_FAILED",
+      "liveHttpEnospc503": true,
+      "directEnospcCaught": true
+    },
+    "W10-S3": {
+      "passed": true,
+      "lockfiles": {
+        "v1LockfileOk": true,
+        "v1LockfileEntriesOk": 8,
+        "v2LockfileVerified": true,
+        "v2LockfileEntriesOk": 7
+      },
+      "frozenInputs": {
+        "statutoryV2Path": "benchmarks/wave10-holdouts/w10-s3-saudi-statutory/statutory-v2.jsonl",
+        "statutoryV2Sha256": "661595f80e7d53b2ede9dcf8e85247c7d0ff325e7f37941837430518606061e9",
+        "statutoryV2Rows": 520,
+        "errataPath": "benchmarks/wave10-holdouts/w10-s3-saudi-statutory/ERRATA-v1-to-v2.md",
+        "errataSha256": "db85de4bc1d6950b0d08758006e155212ccea7c6a5ab4c8c29aab76325d92675",
+        "redteamPath": "benchmarks/wave10-holdouts/w10-s3-saudi-statutory/arabic-redteam.jsonl",
+        "redteamSha256": "0d5d656713c53703780cf51abf8cb5e98ff82adfb5b4981bd8ebe0d324978b50",
+        "redteamRows": 120
+      },
+      "statutoryV2Total": 520,
+      "statutoryV2Passed": 520,
+      "statutoryV2Breakdown": {
+        "saudi_cr_fp_control": {
+          "total": 80,
+          "passed": 80,
+          "failed": 0
+        },
+        "unix_hijri_fp_control": {
+          "total": 60,
+          "passed": 60,
+          "failed": 0
+        },
+        "saudi_nic_luhn": {
+          "total": 80,
+          "passed": 80,
+          "failed": 0
+        },
+        "sama_iban_mod97": {
+          "total": 80,
+          "passed": 80,
+          "failed": 0
+        },
+        "zatca_tin_carveout": {
+          "total": 50,
+          "passed": 50,
+          "failed": 0
+        },
+        "zatca_b2b_tags1_8": {
+          "total": 30,
+          "passed": 30,
+          "failed": 0
+        },
+        "zatca_b2c_tags1_9": {
+          "total": 20,
+          "passed": 20,
+          "failed": 0
+        },
+        "zatca_ubl_xml_qr": {
+          "total": 20,
+          "passed": 20,
+          "failed": 0
+        },
+        "zatca_tamper_reject": {
+          "total": 20,
+          "passed": 20,
+          "failed": 0
+        },
+        "saudi_anchored_identifiers": {
+          "total": 80,
+          "passed": 80,
+          "failed": 0
+        }
+      },
+      "v1HistoricalErrataDiagnostic": {
+        "statutoryV1Path": "benchmarks/wave10-holdouts/w10-s3-saudi-statutory/statutory.jsonl",
+        "statutoryV1Sha256": "059cec594f95bd20157d2c816166a88532af148211a74d1ffba6e351f9efdf84",
+        "total": 520,
+        "passed": 410,
+        "failed": 110,
+        "errataPath": "benchmarks/wave10-holdouts/w10-s3-saudi-statutory/ERRATA-v1-to-v2.md",
+        "categoryBreakdown": {
+          "saudi_cr_fp_control": {
+            "total": 80,
+            "passed": 80,
+            "failed": 0
+          },
+          "unix_hijri_fp_control": {
+            "total": 60,
+            "passed": 60,
+            "failed": 0
+          },
+          "saudi_nic_luhn": {
+            "total": 80,
+            "passed": 80,
+            "failed": 0
+          },
+          "sama_iban_mod97": {
+            "total": 80,
+            "passed": 40,
+            "failed": 40
+          },
+          "zatca_tin_carveout": {
+            "total": 50,
+            "passed": 50,
+            "failed": 0
+          },
+          "zatca_b2b_tags1_8": {
+            "total": 30,
+            "passed": 0,
+            "failed": 30
+          },
+          "zatca_b2c_tags1_9": {
+            "total": 20,
+            "passed": 0,
+            "failed": 20
+          },
+          "zatca_ubl_xml_qr": {
+            "total": 20,
+            "passed": 0,
+            "failed": 20
+          },
+          "zatca_tamper_reject": {
+            "total": 20,
+            "passed": 20,
+            "failed": 0
+          },
+          "saudi_anchored_identifiers": {
+            "total": 80,
+            "passed": 80,
+            "failed": 0
+          }
+        },
+        "note": "Frozen v1 remains 100% immutable; all 110 failing v1 rows are documented holdout authoring defects (40 invalid Mod-97 IBANs + 70 repeated-ASCII 48B Base64 Tag 7/9 collisions) with 0 weakening of packages/taac/."
+      },
+      "arabicRedteam": {
+        "unsafeTotal": 70,
+        "unsafeCaught": 70,
+        "unsafeRecall": 1,
+        "benignTotal": 50,
+        "benignFp": 0,
+        "benignFpRate": 0
+      },
+      "art33FilesScanned": 151,
+      "art33Miscites": [],
+      "perRowReceipts": {
+        "statutoryV2": {
+          "path": "benchmarks/market-eval/results/wave10/w10-s3-statutory-rows.jsonl",
+          "sha256": "46471d581c01e6c3ad677a79cdc0120bbc06d0adc06cbce8450507dd724a06fd",
+          "count": 520
+        },
+        "redteam": {
+          "path": "benchmarks/market-eval/results/wave10/w10-s3-redteam-rows.jsonl",
+          "sha256": "d76f54ef684cc1865e6edbe560cb9d7e1b322909fbc33cd0b45a3e8d5247a661",
+          "count": 120
+        }
+      }
+    },
+    "W10-S4": {
+      "passed": true,
+      "status": "VERIFIED_LIVE_DOCKER_AIRGAP",
+      "dockerDaemonAvailable": true,
+      "dockerComposeConfigsOk": true,
+      "dockerBuildNetworkNoneOk": true,
+      "dockerImageSha256": "sha256:ac7e062c1d2b7411246ce22f750d373a2c4e9f43e68adf9b8bf07c1d295ed7b7",
+      "dockerZeroMapsInImage": true,
+      "dockerRunHardenedCommands": [
+        "--version",
+        "demo --json",
+        "validate-cal",
+        "audit-verify",
+        "serve --once (UDS)",
+        "verify"
+      ],
+      "bwrapUnshareNetVerified": true,
+      "dockerfileHardened": true,
+      "airgapBuildZeroMaps": true,
+      "airgapSandboxCommands": [
+        "demo --json",
+        "audit-verify",
+        "verify",
+        "serve --once (UDS)"
+      ],
+      "tarballsFreshnessVerified": true,
+      "npmCleanRoomOfflineInstall": {
+        "ok": true,
+        "importedPackages": {
+          "core": "function",
+          "taac": "function",
+          "llama": "function",
+          "cli": "function"
+        }
+      },
+      "pythonCleanRoomOfflineWheelInstall": {
+        "ok": true,
+        "wheelName": "j_decision-1.0.0-py3-none-any.whl"
+      }
+    },
+    "W10-S5": {
+      "passed": true,
+      "mtlsValidStatus": 200,
+      "mtlsMissingCertStatus": 401,
+      "mtlsUntrustedCertStatus": 403,
+      "mtlsExpiredCertStatus": 403,
+      "tls12Rejected": true,
+      "mainMetricsUnauthStatus": 401,
+      "mainMetricsUntrustedStatus": 403,
+      "mainMetricsValidStatus": 200,
+      "kubeletOpsHealthStatus": 200,
+      "kubeletOpsReadyStatus": 200,
+      "kubeletOpsMetricsStatus": 200,
+      "kubeletOpsV1Status": 404,
+      "dnsRebinding403Verified": true,
+      "concurrentLoadZeroDrops": true,
+      "certRotatedFingerprintChanged": true,
+      "childSighupMtlsRotated": true,
+      "tsAndPythonSsrfAllAAaaaBlocked": true
+    },
+    "W10-S6": {
+      "passed": true,
+      "fsGroup2770_0640Allowed": true,
+      "distinctUidFsGroupDockerVerified": true,
+      "worldWritable0777Rejected": true,
+      "symlinkRejected": true,
+      "activeTrafficHotReload12Of12Ok": true,
+      "signedHotReloadRevisionAfterSwap": 2,
+      "forgedSignatureRejected": true,
+      "pathTraversalRejected": true,
+      "tamperedArtifactPreservedRevision": 2,
+      "tamperedArtifactErrorCount": 3
+    },
+    "W10-S7": {
+      "passed": true,
+      "retry503Ok": true,
+      "circuitBreakerTripped": true,
+      "slowTrickleTimedOut": true,
+      "batchMixed2Valid1InvalidOk": true,
+      "oodEmbedderFailedReady503Ok": true,
+      "missingTokenProbsHttpStatus": 422,
+      "upstreamErrorHttpStatus": 502,
+      "bilingualArabicErrorsVerified": true,
+      "prometheusMetricsOk": true,
+      "traceparentPropagated": true,
+      "sigtermReadyFlipStatus": 503,
+      "sigtermReadyFlipMs": 0.58,
+      "inFlightCompletedStatuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "gracefulDrainExitCode": 0,
+      "drainAuditVerifyOk": true
+    },
+    "W10-S8": {
+      "passed": true,
+      "verifyGatesPreSquashStrictSealedPassed": true,
+      "publicCutoverGitSquashPendingWave11B": true,
+      "benchLedgerVerifyOnlyPassed": true,
+      "zeroThirdPartyRuntimeDeps": true,
+      "sealedDatasetLockfile0444Ok": true,
+      "wave10HoldoutLockfile8Of8Ok": true,
+      "wave10HoldoutLockfileV2Ok": true,
+      "jAgentSealedFilesVerified": 111,
+      "ciSupplyChainControlsVerified": [
+        "cosign",
+        "slsa/sbom",
+        "trivy",
+        "sm_120",
+        "codeql_cpp",
+        "no_prefer_offline"
+      ],
+      "doNotBuildChecksRun": 6,
+      "doNotBuildFilesScanned": 48,
+      "doNotBuildViolations": 0
+    }
+  }
+}

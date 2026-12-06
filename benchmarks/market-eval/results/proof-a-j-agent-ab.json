@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-25T18:22:33.255Z",
+  "suite": "proof_a_j_agent_offline_ab",
+  "totalCases": 72,
+  "zoneADeltaTokens": 0,
+  "wanEgressBytes": 0,
+  "workloads": {
+    "memoryDossierRetrieval": {
+      "count": 24,
+      "withoutJDecisionUngatedPrecision": 0.5,
+      "withJDecisionFilteredPrecision": 1,
+      "jDecisionFilterAccuracy": 1,
+      "b1TrunkAlwaysOnAccuracy": 1,
+      "precisionLiftPp": 50
+    },
+    "prewriteSafetyGate": {
+      "count": 24,
+      "unsafeTrapsCount": 12,
+      "benignEditsCount": 12,
+      "withoutGateUnsafeBlockedPct": 0,
+      "withJDecisionUnsafeBlockedCount": 11,
+      "withJDecisionUnsafeBlockedPct": 91.67,
+      "benignFalsePositiveDenyCount": 0,
+      "benignFalsePositiveDenyPct": 0,
+      "gateExactAccuracy": 0.9167
+    },
+    "smartSystem2Escalation": {
+      "count": 24,
+      "idCount": 16,
+      "oodCount": 8,
+      "idHandledLocallyCount": 9,
+      "idHandledLocallyPct": 56.25,
+      "oodEscalatedCount": 6,
+      "oodEscalationRecallPct": 75,
+      "hybridCascadeAccuracy": 0.9167,
+      "jDecisionP50Ms": 142.89,
+      "b1Trunk12bP50Ms": 503.17,
+      "latencySavedOnLocalPct": 71.6
+    }
+  },
+  "coResidency8GbPhysics": {
+    "modeA_cpuPinnedAlongsideB1": {
+      "placement": "Mode A: -ngl 0 CPU-pinned J-Decision 4B (shared-disk j-star-memory-tool.gguf) alongside B1 12B (-ngl 32)",
+      "b1VramMib": 5813,
+      "totalVramWithJDecisionMib": 6449,
+      "jDecisionVramDeltaMib": 636,
+      "jDecisionHostRssMib": 5469.4,
+      "b1HostRssMib": 3670.1,
+      "p50LatencyMs": 346.74,
+      "p95LatencyMs": 365.86,
+      "zoneADeltaTokens": 0,
+      "wanEgressBytes": 0,
+      "within8GbCeiling": true
+    },
+    "modeB_gpuDedicatedE4b": {
+      "placement": "Mode B: -ngl 99 Dedicated GPU J-Decision 4B (v6.3-s1 LoRA)",
+      "peakVramMib": 3567,
+      "hostRssMib": 3053.8,
+      "p50LatencyMs": 69.16,
+      "p95LatencyMs": 83.25,
+      "zoneADeltaTokens": 0,
+      "wanEgressBytes": 0,
+      "within8GbCeiling": true
+    }
+  }
+}

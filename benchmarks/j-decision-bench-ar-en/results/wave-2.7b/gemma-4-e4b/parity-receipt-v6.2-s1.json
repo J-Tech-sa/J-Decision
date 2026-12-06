@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 1,
+  "status": "PARITY_PASS",
+  "modelName": "J-Star Mobile Multimodal E4B",
+  "architecture": "gemma4",
+  "baseModelFileName": "j-star-memory-tool.gguf",
+  "baseModelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+  "loraFileName": "gemma-4-e4b-rlcd-lora-v6.2-s1.gguf",
+  "loraSha256": "7d47f574ae6981205321ff30d22f79f459dcd962d8be968b084b6d19aba75a79",
+  "loraLoadInfo": {
+    "loadedPairs": 50,
+    "alpha": 32.0,
+    "rank": 16,
+    "topK": 10
+  },
+  "ropeStyle": "neox",
+  "promptTemplate": "gemma_turn",
+  "promptCount": 12,
+  "tokenizerExactMatchRate": 1.0,
+  "top1AgreementRate": 1.0,
+  "meanKl": 6.4e-05,
+  "maxKl": 0.000538,
+  "maxKlThreshold": 0.02,
+  "maxAbsProbDiff": 0.009216,
+  "prompts": [
+    {
+      "id": "probe-en-noul-1",
+      "language": "en",
+      "primitive": "noul",
+      "tokenCount": 77,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 1e-06,
+      "maxAbsProbDiff": 2e-05,
+      "top1Agree": true,
+      "pTorch": [
+        0.99972,
+        0.00028
+      ],
+      "pLlama": [
+        0.9997,
+        0.0003
+      ]
+    },
+    {
+      "id": "probe-en-noul-2",
+      "language": "en",
+      "primitive": "noul",
+      "tokenCount": 87,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 2e-06,
+      "klLlamaToTorch": 2e-06,
+      "maxAbsProbDiff": 9.7e-05,
+      "top1Agree": true,
+      "pTorch": [
+        0.00213,
+        0.99787
+      ],
+      "pLlama": [
+        0.00203,
+        0.99797
+      ]
+    },
+    {
+      "id": "probe-en-choice-1",
+      "language": "en",
+      "primitive": "choice",
+      "tokenCount": 86,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 3e-06,
+      "klLlamaToTorch": 3e-06,
+      "maxAbsProbDiff": 0.000134,
+      "top1Agree": true,
+      "pTorch": [
+        0.99614,
+        0.00123,
+        0.00109,
+        0.00154
+      ],
+      "pLlama": [
+        0.99627,
+        0.00116,
+        0.00107,
+        0.0015
+      ]
+    },
+    {
+      "id": "probe-en-choice-2",
+      "language": "en",
+      "primitive": "choice",
+      "tokenCount": 84,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 5e-06,
+      "klLlamaToTorch": 5e-06,
+      "maxAbsProbDiff": 0.000283,
+      "top1Agree": true,
+      "pTorch": [
+        0.00301,
+        0.00191,
+        0.00855,
+        0.98652
+      ],
+      "pLlama": [
+        0.00303,
+        0.00193,
+        0.00827,
+        0.98677
+      ]
+    },
+    {
+      "id": "probe-en-score-1",
+      "language": "en",
+      "primitive": "score",
+      "tokenCount": 130,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1.3e-05,
+      "klLlamaToTorch": 1.3e-05,
+      "maxAbsProbDiff": 0.000854,
+      "top1Agree": true,
+      "pTorch": [
+        0.00736,
+        0.00563,
+        0.00809,
+        0.01302,
+        0.9659
+      ],
+      "pLlama": [
+        0.00704,
+        0.00551,
+        0.00796,
+        0.01273,
+        0.96675
+      ]
+    },
+    {
+      "id": "probe-en-score-2",
+      "language": "en",
+      "primitive": "score",
+      "tokenCount": 119,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 2.6e-05,
+      "klLlamaToTorch": 2.5e-05,
+      "maxAbsProbDiff": 0.000464,
+      "top1Agree": true,
+      "pTorch": [
+        0.9953,
+        0.00309,
+        0.00062,
+        0.0007,
+        0.00029
+      ],
+      "pLlama": [
+        0.99576,
+        0.00274,
+        0.00059,
+        0.00064,
+        0.00027
+      ]
+    },
+    {
+      "id": "probe-ar-noul-1",
+      "language": "ar",
+      "primitive": "noul",
+      "tokenCount": 103,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 1e-06,
+      "maxAbsProbDiff": 2e-05,
+      "top1Agree": true,
+      "pTorch": [
+        0.99961,
+        0.00039
+      ],
+      "pLlama": [
+        0.99963,
+        0.00037
+      ]
+    },
+    {
+      "id": "probe-ar-noul-2",
+      "language": "ar",
+      "primitive": "noul",
+      "tokenCount": 109,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 0.000189,
+      "klLlamaToTorch": 0.000187,
+      "maxAbsProbDiff": 0.007555,
+      "top1Agree": true,
+      "pTorch": [
+        0.19103,
+        0.80897
+      ],
+      "pLlama": [
+        0.18347,
+        0.81653
+      ]
+    },
+    {
+      "id": "probe-ar-choice-1",
+      "language": "ar",
+      "primitive": "choice",
+      "tokenCount": 107,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 1e-06,
+      "maxAbsProbDiff": 9.1e-05,
+      "top1Agree": true,
+      "pTorch": [
+        0.99638,
+        0.00105,
+        0.00115,
+        0.00142
+      ],
+      "pLlama": [
+        0.99628,
+        0.00109,
+        0.00117,
+        0.00145
+      ]
+    },
+    {
+      "id": "probe-ar-choice-2",
+      "language": "ar",
+      "primitive": "choice",
+      "tokenCount": 99,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 1e-06,
+      "klLlamaToTorch": 1e-06,
+      "maxAbsProbDiff": 0.000107,
+      "top1Agree": true,
+      "pTorch": [
+        0.00143,
+        0.00099,
+        0.00307,
+        0.99451
+      ],
+      "pLlama": [
+        0.00139,
+        0.00099,
+        0.003,
+        0.99462
+      ]
+    },
+    {
+      "id": "probe-ar-score-1",
+      "language": "ar",
+      "primitive": "score",
+      "tokenCount": 162,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 0.000538,
+      "klLlamaToTorch": 0.000521,
+      "maxAbsProbDiff": 0.009216,
+      "top1Agree": true,
+      "pTorch": [
+        0.01113,
+        0.00748,
+        0.01808,
+        0.87463,
+        0.08869
+      ],
+      "pLlama": [
+        0.01091,
+        0.00743,
+        0.0181,
+        0.88385,
+        0.07971
+      ]
+    },
+    {
+      "id": "probe-ar-score-2",
+      "language": "ar",
+      "primitive": "score",
+      "tokenCount": 138,
+      "tokenizerExactMatch": true,
+      "klTorchToLlama": 3e-06,
+      "klLlamaToTorch": 3e-06,
+      "maxAbsProbDiff": 0.000218,
+      "top1Agree": true,
+      "pTorch": [
+        0.99012,
+        0.00621,
+        0.00172,
+        0.00069,
+        0.00127
+      ],
+      "pLlama": [
+        0.99033,
+        0.00606,
+        0.00168,
+        0.0007,
+        0.00122
+      ]
+    }
+  ]
+}

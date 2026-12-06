@@ -1,0 +1,63 @@
+{
+  "name": "@j-tech/decision-taac",
+  "version": "1.0.0",
+  "description": "Fail-closed RiskGate middleware, GCC & Global deterministic Layer-0 technical guardrails (PDPL Article 29, structural ZATCA Phase-2 Tags 1..9, NCA ECC-2:2024, OWASP), HMAC-salted ShadowOverrideLogger, and OodDriftMonitor.",
+  "author": "J-Tech (Saudi Arabia)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist .tsbuildinfo && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm typecheck && pnpm build"
+  },
+  "dependencies": {
+    "@j-tech/decision": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-Decision/tree/main/packages/taac#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-Decision.git",
+    "directory": "packages/taac"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-Decision/issues"
+  },
+  "keywords": [
+    "j-decision",
+    "j-taac",
+    "risk-gate",
+    "pdpl",
+    "zatca",
+    "nca",
+    "compliance",
+    "ood",
+    "j-tech"
+  ]
+}

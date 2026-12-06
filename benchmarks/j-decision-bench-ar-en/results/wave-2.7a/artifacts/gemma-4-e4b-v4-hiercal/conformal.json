@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "method": "lac",
+  "alpha": 0.1,
+  "rapsLambda": 0.01,
+  "rapsKReg": 1,
+  "minLanguageSamples": 20,
+  "globalQuantile": 0.6681739862166156,
+  "languageQuantiles": {
+    "ar": 0.6216490864662565,
+    "en": 0.7175951845478883
+  },
+  "languageCounts": {
+    "ar": 150,
+    "en": 150
+  },
+  "totalSamples": 300,
+  "empiricalCoverageOob": 0.9066666666666666,
+  "artifactSha256": "cc1ad1193f5bb677d367f9a19998e29f069f851132628468aab23c01be25e32d"
+}

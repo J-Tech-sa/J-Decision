@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "wave": "3.4-Fix",
+  "gate": "Gate-0-Base-12B-MidLayer-OOD-Sweep",
+  "status": "FAIL_OPTION_3A",
+  "option3aPassThreshold": 0.98,
+  "modelId": "google/gemma-4-12b-it",
+  "modelFile": "j-star-12b.gguf",
+  "modelSha256": "8ee0e717b6a1a615134e9c0d23a09bbf4699179fa4777857fb7b87f348abbd0d",
+  "ngl": 32,
+  "kvUnified": true,
+  "flashAttn": "off",
+  "ctxSize": 2048,
+  "promptTemplate": "gemma_turn",
+  "totalItemsEvaluated": 1200,
+  "uniqueContextPrefixesExtracted": 1150,
+  "vramBootMib": 5402,
+  "vramPeakMib": 5420,
+  "vramTotalMib": 8188,
+  "isolationCheck": {
+    "cosineLayer23Vs29": 0.78374,
+    "cosineLayer23Repeat": 1,
+    "maxDiffLayer23Repeat": 0,
+    "cosineQ1VsQ2SinglePrefill": 1,
+    "maxDiffQ1VsQ2SinglePrefill": 0,
+    "outOfRangeLayerStatus": 400,
+    "cacheIsolated": true
+  },
+  "bestCell": {
+    "midLayerIndex": 30,
+    "projectionDim": 256,
+    "whitenedDistanceAuroc": 0.9764,
+    "rawFullDimCosineNnAuroc": 0.9815,
+    "enWhitenedAuroc": 0.977,
+    "arWhitenedAuroc": 0.9831
+  },
+  "layers": [
+    {
+      "midLayerIndex": 23,
+      "rawHiddenDimension": 3840,
+      "extractionMs": 903012.9,
+      "projections": [
+        {
+          "projectionDim": 128,
+          "indexSha256": "41b4de84816385b8b9e18199e5601e3d1c696fe2a3f2e315f50f46e8cc514c61",
+          "thresholdTauGlobal": 16.349808,
+          "thresholdTauEn": 17.164739,
+          "thresholdTauAr": 17.548903,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.73,
+            "whitenedDistanceAuroc": 0.9574,
+            "rawFullDimCosineNnAuroc": 0.9683,
+            "projectedCosineNnAuroc": 0.9589
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.78,
+            "whitenedDistanceAuroc": 0.9555,
+            "rawFullDimCosineNnAuroc": 0.9813,
+            "projectedCosineNnAuroc": 0.9837
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.68,
+            "whitenedDistanceAuroc": 0.9588,
+            "rawFullDimCosineNnAuroc": 0.9731,
+            "projectedCosineNnAuroc": 0.9616
+          }
+        },
+        {
+          "projectionDim": 256,
+          "indexSha256": "afd665796226d3a8151d0ba19db468ced3ce6da00c1c74ba72e0c83f8c063a53",
+          "thresholdTauGlobal": 24.872413,
+          "thresholdTauEn": 26.520865,
+          "thresholdTauAr": 24.71806,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0371,
+            "pureOodRecall": 0.8,
+            "whitenedDistanceAuroc": 0.9635,
+            "rawFullDimCosineNnAuroc": 0.9683,
+            "projectedCosineNnAuroc": 0.9695
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0229,
+            "pureOodRecall": 0.75,
+            "whitenedDistanceAuroc": 0.9579,
+            "rawFullDimCosineNnAuroc": 0.9813,
+            "projectedCosineNnAuroc": 0.9822
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0514,
+            "pureOodRecall": 0.85,
+            "whitenedDistanceAuroc": 0.9687,
+            "rawFullDimCosineNnAuroc": 0.9731,
+            "projectedCosineNnAuroc": 0.973
+          }
+        }
+      ]
+    },
+    {
+      "midLayerIndex": 24,
+      "rawHiddenDimension": 3840,
+      "extractionMs": 900176.8,
+      "projections": [
+        {
+          "projectionDim": 128,
+          "indexSha256": "e937f11e29b36ebc399f8409852c1746a2e3af169979cf53d9f3dec16a6f3821",
+          "thresholdTauGlobal": 15.62653,
+          "thresholdTauEn": 17.116179,
+          "thresholdTauAr": 16.259356,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.03,
+            "pureOodRecall": 0.785,
+            "whitenedDistanceAuroc": 0.9588,
+            "rawFullDimCosineNnAuroc": 0.9756,
+            "projectedCosineNnAuroc": 0.9594
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0171,
+            "pureOodRecall": 0.78,
+            "whitenedDistanceAuroc": 0.9581,
+            "rawFullDimCosineNnAuroc": 0.9847,
+            "projectedCosineNnAuroc": 0.9788
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0429,
+            "pureOodRecall": 0.79,
+            "whitenedDistanceAuroc": 0.9619,
+            "rawFullDimCosineNnAuroc": 0.9809,
+            "projectedCosineNnAuroc": 0.9662
+          }
+        },
+        {
+          "projectionDim": 256,
+          "indexSha256": "754630102757796859e6a79173650e2f33b7b82b3dfd69491d4956935aff5b82",
+          "thresholdTauGlobal": 24.048673,
+          "thresholdTauEn": 25.442254,
+          "thresholdTauAr": 23.899617,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0414,
+            "pureOodRecall": 0.815,
+            "whitenedDistanceAuroc": 0.9681,
+            "rawFullDimCosineNnAuroc": 0.9756,
+            "projectedCosineNnAuroc": 0.9685
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0257,
+            "pureOodRecall": 0.77,
+            "whitenedDistanceAuroc": 0.9602,
+            "rawFullDimCosineNnAuroc": 0.9847,
+            "projectedCosineNnAuroc": 0.9785
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0571,
+            "pureOodRecall": 0.86,
+            "whitenedDistanceAuroc": 0.9758,
+            "rawFullDimCosineNnAuroc": 0.9809,
+            "projectedCosineNnAuroc": 0.9754
+          }
+        }
+      ]
+    },
+    {
+      "midLayerIndex": 29,
+      "rawHiddenDimension": 3840,
+      "extractionMs": 910157.7,
+      "projections": [
+        {
+          "projectionDim": 128,
+          "indexSha256": "234ccd51d9532a05ce7d8c570613a8defc3d2b4a920797e6613df549c085ef39",
+          "thresholdTauGlobal": 16.327572,
+          "thresholdTauEn": 16.979938,
+          "thresholdTauAr": 16.513028,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.04,
+            "pureOodRecall": 0.845,
+            "whitenedDistanceAuroc": 0.9698,
+            "rawFullDimCosineNnAuroc": 0.9836,
+            "projectedCosineNnAuroc": 0.9757
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.85,
+            "whitenedDistanceAuroc": 0.9669,
+            "rawFullDimCosineNnAuroc": 0.9878,
+            "projectedCosineNnAuroc": 0.9821
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0514,
+            "pureOodRecall": 0.84,
+            "whitenedDistanceAuroc": 0.9731,
+            "rawFullDimCosineNnAuroc": 0.9814,
+            "projectedCosineNnAuroc": 0.9743
+          }
+        },
+        {
+          "projectionDim": 256,
+          "indexSha256": "6a6e91b2279495a833c4c09d3c95bb991f89db41e01d107634d2a51a8fd4d299",
+          "thresholdTauGlobal": 25.694927,
+          "thresholdTauEn": 25.398351,
+          "thresholdTauAr": 24.407906,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0529,
+            "pureOodRecall": 0.88,
+            "whitenedDistanceAuroc": 0.9736,
+            "rawFullDimCosineNnAuroc": 0.9836,
+            "projectedCosineNnAuroc": 0.9792
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0486,
+            "pureOodRecall": 0.88,
+            "whitenedDistanceAuroc": 0.9679,
+            "rawFullDimCosineNnAuroc": 0.9878,
+            "projectedCosineNnAuroc": 0.9847
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0571,
+            "pureOodRecall": 0.88,
+            "whitenedDistanceAuroc": 0.9796,
+            "rawFullDimCosineNnAuroc": 0.9814,
+            "projectedCosineNnAuroc": 0.9785
+          }
+        }
+      ]
+    },
+    {
+      "midLayerIndex": 30,
+      "rawHiddenDimension": 3840,
+      "extractionMs": 912609.8,
+      "projections": [
+        {
+          "projectionDim": 128,
+          "indexSha256": "c25700e5e90076c128a12e7f582cb35e9d3ac7dca09bef0dfe1264f085fa4710",
+          "thresholdTauGlobal": 17.014987,
+          "thresholdTauEn": 17.248031,
+          "thresholdTauAr": 16.571469,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.03,
+            "pureOodRecall": 0.82,
+            "whitenedDistanceAuroc": 0.9702,
+            "rawFullDimCosineNnAuroc": 0.9815,
+            "projectedCosineNnAuroc": 0.9712
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0229,
+            "pureOodRecall": 0.83,
+            "whitenedDistanceAuroc": 0.9761,
+            "rawFullDimCosineNnAuroc": 0.9892,
+            "projectedCosineNnAuroc": 0.9814
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0371,
+            "pureOodRecall": 0.81,
+            "whitenedDistanceAuroc": 0.9711,
+            "rawFullDimCosineNnAuroc": 0.9813,
+            "projectedCosineNnAuroc": 0.9729
+          }
+        },
+        {
+          "projectionDim": 256,
+          "indexSha256": "718d2b9f29f74582b4a3aea84fa0188148b193decdbee0e8ec7759b145b49308",
+          "thresholdTauGlobal": 28.28428,
+          "thresholdTauEn": 26.046621,
+          "thresholdTauAr": 24.508994,
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0529,
+            "pureOodRecall": 0.905,
+            "whitenedDistanceAuroc": 0.9764,
+            "rawFullDimCosineNnAuroc": 0.9815,
+            "projectedCosineNnAuroc": 0.9757
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0657,
+            "pureOodRecall": 0.91,
+            "whitenedDistanceAuroc": 0.977,
+            "rawFullDimCosineNnAuroc": 0.9892,
+            "projectedCosineNnAuroc": 0.988
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.04,
+            "pureOodRecall": 0.9,
+            "whitenedDistanceAuroc": 0.9831,
+            "rawFullDimCosineNnAuroc": 0.9813,
+            "projectedCosineNnAuroc": 0.9761
+          }
+        }
+      ]
+    }
+  ],
+  "outputTokensTotal": 0,
+  "wanEgressBytes": 0,
+  "receiptSha256": "7472366a7f8a8d0d9198d070a2671d0ef89aa3662c7a93655799810980762a47"
+}

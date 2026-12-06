@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "executionMode": "OFFLINE_APACHE2_TEACHER_DISTILLATION",
+  "backend": "hf_transformers",
+  "teachers": {
+    "en": {
+      "modelId": "google/gemma-4-31B-it",
+      "license": "Apache-2.0",
+      "count": 95006
+    },
+    "ar": {
+      "modelId": "IFM/Jais-3-32B",
+      "license": "Apache-2.0",
+      "count": 54994
+    }
+  },
+  "cloudApiCalls": 0,
+  "wanEgressBytes": 0,
+  "outputTokensTotal": 0,
+  "rationaleOutputTokensTotal": 0,
+  "totalRecords": 150000,
+  "teacherAccuracy": 0.77892,
+  "teacherAccuracyEn": 0.783719,
+  "teacherAccuracyAr": 0.77063,
+  "teacherEce15": 0.129332,
+  "teacherEce15En": 0.175145,
+  "teacherEce15Ar": 0.052914,
+  "teacherBrier": 0.349571,
+  "teacherMeanEntropy": 0.235093,
+  "recommendedTeacherTemperature": 3.486937,
+  "contrastPairCount": 16487,
+  "contrastFlipConsistencyRate": 0.885971,
+  "inputCorpusSha256": "aa343330654d465d538dfbddeb831302bf353ca05673f6136e12bda1e7d87baa",
+  "distilledCorpusSha256": "131688d27db10016675124f812627a6db90535f75120951214c5cddbdb49d59c",
+  "receiptSha256": "ad77d1bdad0902f34c4d447c0822e8c3cab3747ce6aee17c685a688bb177a4ab"
+}

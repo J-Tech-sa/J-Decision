@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 2,
+  "status": "COMPLETE",
+  "modelId": "google/gemma-4-E4B-it",
+  "modelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+  "ngl": 99,
+  "featureSource": "native_hidden_state",
+  "promptNeutralized": true,
+  "promptTemplate": "gemma_turn",
+  "rawHiddenDimension": 2560,
+  "projectedDimension": 128,
+  "projectionSeed": 1245988163,
+  "cvFolds": 5,
+  "pythonParityVerified": true,
+  "extractionTotalMs": 192949,
+  "extractionMeanPerItemMs": 160.79,
+  "indexSha256": "052bbc2f633d8aa16c69b97e2291df7ee650264752306d487ff9274517dbcaef",
+  "calibratorSha256": "294ee5561cdd57f1bfa0d09bad76e51bd4b719d198337e7fb862cbf93fac407a",
+  "conformalSha256": "717feac65d0d0533bb7653718e6919b2f77a6be5a0dc9c9be5cf721be79b327c",
+  "subIndices": {
+    "global": {
+      "shrinkageBeta": 0.047513,
+      "thresholdTau": 16.609939
+    },
+    "en": {
+      "shrinkageBeta": 0.113153,
+      "thresholdTau": 16.950279
+    },
+    "ar": {
+      "shrinkageBeta": 0.142915,
+      "thresholdTau": 16.89098
+    }
+  },
+  "metrics": {
+    "aggregate": {
+      "idItems": 700,
+      "oodItems": 200,
+      "idFalseAbstentionRate": 0.0643,
+      "pureOodRecall": 0.955,
+      "combinedIdFalseAbstentionRate": 0.1057,
+      "combinedOodAbstentionRate": 0.96,
+      "conformalCoverage": 0.91,
+      "conformalSingletonRate": 0.9557,
+      "whitenedDistanceAuroc": 0.9861,
+      "rawFullDimCosineNnAuroc": 0.9747,
+      "projected128dCosineNnAuroc": 0.9679,
+      "normalizedEntropyAuroc": 0.7035,
+      "freeEnergyAuroc": 0.7258
+    },
+    "en": {
+      "idItems": 350,
+      "oodItems": 100,
+      "idFalseAbstentionRate": 0.0829,
+      "pureOodRecall": 0.99,
+      "combinedIdFalseAbstentionRate": 0.1143,
+      "combinedOodAbstentionRate": 0.99,
+      "conformalCoverage": 0.9143,
+      "conformalSingletonRate": 0.9629,
+      "whitenedDistanceAuroc": 0.9878,
+      "rawFullDimCosineNnAuroc": 0.9857,
+      "projected128dCosineNnAuroc": 0.9755,
+      "normalizedEntropyAuroc": 0.7127,
+      "freeEnergyAuroc": 0.7317
+    },
+    "ar": {
+      "idItems": 350,
+      "oodItems": 100,
+      "idFalseAbstentionRate": 0.0457,
+      "pureOodRecall": 0.92,
+      "combinedIdFalseAbstentionRate": 0.0971,
+      "combinedOodAbstentionRate": 0.93,
+      "conformalCoverage": 0.9057,
+      "conformalSingletonRate": 0.9486,
+      "whitenedDistanceAuroc": 0.9888,
+      "rawFullDimCosineNnAuroc": 0.9909,
+      "projected128dCosineNnAuroc": 0.9859,
+      "normalizedEntropyAuroc": 0.6934,
+      "freeEnergyAuroc": 0.7298
+    }
+  },
+  "wave21BaselineComparison": {
+    "baselineModel": "google/embeddinggemma-2 (271M Q8_0)",
+    "baselineFeatureSource": "external_embedder",
+    "baselineIdFalseAbstentionRate": 0.0543,
+    "baselinePureOodRecall": 0.13,
+    "baselineDistanceAuroc": 0.6382
+  },
+  "liveDecisionEngineSmokeVerified": true,
+  "outputTokensTotal": 0,
+  "wanEgressBytes": 0,
+  "receiptSha256": "2c1460319505cab5b1a2412b7e8bd3862180fac24f3b4e4eaeb18acca60f3748"
+}

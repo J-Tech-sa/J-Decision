@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "j-decision"
+version = "1.0.0"
+description = "Zero-dependency Python client SDK for the J-Decision Sovereign Control Plane (/v1/systemone)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+  { name = "J-Tech (Saudi Arabia)" }
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+keywords = ["j-decision", "decision-engine", "conformal-prediction", "ood", "pdpl", "j-tech"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/J-Tech-sa/J-Decision"
+Repository = "https://github.com/J-Tech-sa/J-Decision.git"
+Issues = "https://github.com/J-Tech-sa/J-Decision/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["j_decision*"]
+
+[tool.setuptools.package-data]
+j_decision = ["py.typed"]

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "method": "raps",
+  "alpha": 0.1,
+  "rapsLambda": 0.01,
+  "rapsKReg": 1,
+  "minLanguageSamples": 20,
+  "globalQuantile": 1.01,
+  "languageQuantiles": {
+    "en": 1.01
+  },
+  "languageCounts": {
+    "en": 120
+  },
+  "cardinalityQuantiles": {
+    "k2": 1.01,
+    "k3_8": 0.9868261530844297,
+    "k9_plus": 1.0441910535149452
+  },
+  "cardinalityCounts": {
+    "k2": 35,
+    "k3_8": 60,
+    "k9_plus": 25
+  },
+  "languageCardinalityQuantiles": {
+    "en": {
+      "k2": 1.01,
+      "k3_8": 0.9868261530844297,
+      "k9_plus": 1.0441910535149452
+    }
+  },
+  "languageCardinalityCounts": {
+    "en": {
+      "k2": 35,
+      "k3_8": 60,
+      "k9_plus": 25
+    }
+  },
+  "totalSamples": 120,
+  "empiricalCoverageOob": 0.95,
+  "artifactSha256": "52ec6dd4a0b944bc7873f0f6e4ce9f936dec2a01f48b1c3f517bca27d51ff6ab"
+}

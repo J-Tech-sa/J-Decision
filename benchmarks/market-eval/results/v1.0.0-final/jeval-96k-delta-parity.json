@@ -1,0 +1,98 @@
+{
+  "checkedCount": 10,
+  "top1Matches": 10,
+  "top1MatchRate": 1,
+  "maxAbsProbDiff": 0.026252,
+  "items": [
+    {
+      "id": "jeval:ai2-arc-challenge:000139",
+      "family": "ai2-arc-challenge",
+      "k": 4,
+      "freshPred": "opt_3",
+      "cachedPred": "opt_3",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.026252
+    },
+    {
+      "id": "jeval:ai2-arc-easy:000020",
+      "family": "ai2-arc-easy",
+      "k": 4,
+      "freshPred": "opt_1",
+      "cachedPred": "opt_1",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.004519
+    },
+    {
+      "id": "jeval:bbq:000198",
+      "family": "bbq",
+      "k": 3,
+      "freshPred": "opt_2",
+      "cachedPred": "opt_2",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.003098
+    },
+    {
+      "id": "jeval:commonsense-qa:000167",
+      "family": "commonsense-qa",
+      "k": 5,
+      "freshPred": "B",
+      "cachedPred": "B",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.009042
+    },
+    {
+      "id": "jeval:decider:000106",
+      "family": "decider",
+      "k": 4,
+      "freshPred": "not_applicable",
+      "cachedPred": "not_applicable",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.009608
+    },
+    {
+      "id": "jeval:global-opinions:000145",
+      "family": "global-opinions",
+      "k": 6,
+      "freshPred": "Might do",
+      "cachedPred": "Might do",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.0166
+    },
+    {
+      "id": "jeval:go-emotions:000027",
+      "family": "go-emotions",
+      "k": 28,
+      "freshPred": "surprise",
+      "cachedPred": "surprise",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.010486
+    },
+    {
+      "id": "jeval:gpqa:000064",
+      "family": "gpqa",
+      "k": 4,
+      "freshPred": "opt_3",
+      "cachedPred": "opt_3",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.002673
+    },
+    {
+      "id": "jeval:halueval-dialogue:000050",
+      "family": "halueval-dialogue",
+      "k": 2,
+      "freshPred": "opt_2",
+      "cachedPred": "opt_2",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.005197
+    },
+    {
+      "id": "jeval:nlu-eval-68:000038",
+      "family": "nlu-eval-68",
+      "k": 68,
+      "freshPred": "datetime_query",
+      "cachedPred": "datetime_query",
+      "top1Match": true,
+      "rowMaxProbDiff": 0.002276
+    }
+  ]
+}

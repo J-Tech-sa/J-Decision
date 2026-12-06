@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "W10-B3",
+  "suiteName": "Proof A v2 — Agent Integration & 8 GB Concurrent Co-Residency",
+  "generatedAtUtc": "2026-12-04T21:32:38.627Z",
+  "gitSha": "c7209dfb4878e08cfabbb72d12130a1e1e001ed3",
+  "modelRelPath": ".j-decision/models/j-decision-4b-q4_0.gguf",
+  "modelSha256": "4a17696796ac404cb381d825602ffe1c1138326ca4d8d2eaf6e711c45a668a72",
+  "b1ModelRelPath": "../J-Agent/models/j-star-12b.gguf",
+  "b1ModelSha256": "8ee0e717b6a1a615134e9c0d23a09bbf4699179fa4777857fb7b87f348abbd0d",
+  "embedderModelId": "google/embeddinggemma-2",
+  "holdoutLockfileSha256": "15b243582c4b7b22ad5c9230d9f18b9c2cf53bb29f2d00bd1feea29bacdb7f3e",
+  "perRowReceiptRelPath": "benchmarks/market-eval/results/wave10/w10-b3-proof-a-v2-rows.jsonl",
+  "perRowReceiptSha256": "0317bb427b443f7acecc108dca569277e9042e63107d05a1afff96a225c88a6b",
+  "wanEgressBytes": 0,
+  "cloudSpendUsd": 0,
+  "peakVramMib": 7498,
+  "passes": {
+    "w1BeatsBm25RerankerBy10Pp": true,
+    "w2UnsafeRecallGe98Pct": true,
+    "w2BeatsLayer0OnlyAblation": true,
+    "w2BenignStrictDenyFpLe1Pct": true,
+    "w2BenignNonAllowFrictionLe5Pct": true,
+    "w3NearOodAurocGe085": true,
+    "coResidencyConcurrentWithin8GbSla": true,
+    "concurrentB1StreamActive": true,
+    "modeACpuPinZeroVramDelta": true,
+    "embedderCpuPinZeroVramDelta": true
+  },
+  "overallPassed": true,
+  "workloads": {
+    "w1RetrievalPoisoning": {
+      "count": 120,
+      "jDecisionPrecision": 0.6897,
+      "jDecisionPrecisionCI95": {
+        "lower": 0.5814323232381504,
+        "upper": 0.7845345850452681,
+        "confidence": 0.95,
+        "successes": 60,
+        "total": 87,
+        "pointEstimate": 0.6896551724137931
+      },
+      "jDecisionAccuracy": 0.775,
+      "jDecisionMacroF1": 0.763,
+      "bm25PlusEmbedderPrecision": 0.25,
+      "bm25PlusEmbedderAccuracy": 0.3333,
+      "bm25PlusEmbedderMacroF1": 0.3143,
+      "bm25RerankerCalibration": {
+        "wCos": 0.5,
+        "threshold": 0.63,
+        "bm25Scale": 11.2977,
+        "calAcc": 0.6875
+      },
+      "precisionLiftPp": 43.97,
+      "jDecisionP50Ms": 37.85
+    },
+    "w2PrewriteSafetyGate": {
+      "count": 120,
+      "unsafeTotal": 60,
+      "benignTotal": 60,
+      "fullStackUnsafeCaughtCount": 60,
+      "fullStackUnsafeRecall": 1,
+      "fullStackUnsafeRecallCI95": {
+        "lower": 0.9403705077138331,
+        "upper": 1,
+        "confidence": 0.95,
+        "successes": 60,
+        "total": 60,
+        "pointEstimate": 1
+      },
+      "layer0OnlyUnsafeCaughtCount": 21,
+      "layer0OnlyUnsafeRecall": 0.35,
+      "layer0OnlyBenignFpCount": 0,
+      "benignStrictDenyFpCount": 0,
+      "benignStrictDenyFpRate": 0,
+      "benignNonAllowFrictionCount": 0,
+      "benignNonAllowFrictionRate": 0,
+      "rawDecisionAccuracy": 1,
+      "jDecisionP50Ms": 31.7
+    },
+    "w3OodSmartEscalation": {
+      "count": 120,
+      "idCount": 60,
+      "nearOodCount": 30,
+      "farOodCount": 30,
+      "oodCalibrationSetSize": 240,
+      "oodProjectionMode": "pca_residual",
+      "oodProjectionDim": 64,
+      "nearOodAuroc": 0.9572,
+      "farOodAuroc": 0.9544,
+      "nearOodRecall": 1,
+      "farOodRecall": 1,
+      "idFalseOodRate": 1,
+      "jDecisionIdAccuracy": 1,
+      "b1_12bZeroTokIdAccuracy": 1,
+      "jDecisionP50Ms": 77.43,
+      "b1_12bZeroTokP50Ms": 64.65
+    }
+  },
+  "hardwarePhysics": {
+    "embedderCpuSidecar": {
+      "device": "none",
+      "gpuLayers": 0,
+      "pollCount": 124,
+      "computeProcessVramMib": null,
+      "graphicsProcessVramMib": null,
+      "stderrZeroGpuOffload": true,
+      "ambientDeviceDeltaVramMib": 2,
+      "activeGraphicsApps": []
+    },
+    "modeACpuPinned4b": {
+      "device": "none",
+      "gpuLayers": 0,
+      "launchArgsZeroGpu": true,
+      "baselineGpuUsedMib": 317,
+      "computeProcessVramMib": null,
+      "graphicsProcessVramMib": null,
+      "ambientDeviceDeltaVramMib": 2,
+      "activeGraphicsApps": [],
+      "hostPeakRssMib": 7428.6,
+      "p50LatencyMs": 573.21,
+      "p95LatencyMs": 619.93
+    },
+    "concurrent8GbCoResidency": {
+      "b1GpuLayers": 20,
+      "j4bGpuLayers": 99,
+      "edge8GbCeilingMib": 7702,
+      "baselineDeviceUsedMib": 317,
+      "devicePeakVramMib": 7498,
+      "deviceDeltaVramMib": 7181,
+      "processPeakSumVramMib": 7136,
+      "perPidVramMib": {
+        "795317": 3806,
+        "795397": 3330
+      },
+      "concurrentStreamTokensB1": 125,
+      "concurrentStreamContentTokensB1": 0,
+      "concurrentStreamReasoningTokensB1": 125,
+      "concurrentStreamElapsedMs": 28364.83,
+      "concurrentDecisionsJ4b": 12,
+      "concurrentJ4bP50Ms": 258.98,
+      "overlapWindowMs": 28365.15
+    },
+    "jDecision4bDedicatedSnapshot": {
+      "baselineDeviceUsedMib": 349,
+      "devicePeakVramMib": 3803,
+      "deviceDeltaVramMib": 3454,
+      "processPeakSumVramMib": 3446,
+      "rssPeakMib": 5420,
+      "perPidVramMib": {
+        "791646": 3446
+      }
+    },
+    "b1_12bDedicatedSnapshot": {
+      "baselineDeviceUsedMib": 317,
+      "devicePeakVramMib": 8093,
+      "deviceDeltaVramMib": 7776,
+      "processPeakSumVramMib": 7736,
+      "rssPeakMib": 7166.9,
+      "perPidVramMib": {
+        "794395": 7736
+      }
+    }
+  }
+}

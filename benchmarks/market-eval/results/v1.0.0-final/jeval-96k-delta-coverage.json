@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "totalItems": 5231,
+  "refreshedCount": 389,
+  "carriedForwardCount": 4842,
+  "remainingTruncatedCount": 22,
+  "disableCudaGraphsUsed": false,
+  "refreshedAccuracy": 0.8046,
+  "overallAccuracy": 0.6861,
+  "deltaFamilies": [
+    "helmet",
+    "lex-glue-ecthr-a",
+    "lex-glue-ecthr-b",
+    "lex-glue-scotus",
+    "longbench-retrieval-en",
+    "longbench-retrieval-en-e",
+    "longbench-trec",
+    "longbench-trec-e"
+  ],
+  "parityReference": "jeval-96k-delta-parity.json"
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "mode": "audit",
+  "ok": true,
+  "sealedTextLogged": false,
+  "cosineThreshold": 0.85,
+  "charThreshold": 0.65,
+  "inputCount": 150000,
+  "keptCount": 150000,
+  "droppedCount": 0,
+  "evalIndexedCount": 16959,
+  "evalSuiteCounts": {
+    "j_decision_bench_ar_en_sealed": 1200,
+    "decisionpivot_core": 9027,
+    "jeval_en": 6540,
+    "j_agent_ab": 72,
+    "copilot_ab": 120
+  },
+  "lockfileSha256Before": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+  "lockfileSha256After": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+  "lockfileUnchanged": true,
+  "dropCounts": {
+    "layer1_provenance_license": 0,
+    "layer2_source_family": 0,
+    "eval_exact_raw_sha256": 0,
+    "eval_normalized_sha256": 0,
+    "eval_word_5gram": 0,
+    "eval_char_5gram": 0,
+    "eval_embedding_cosine": 0,
+    "inter_train_duplicate": 0
+  },
+  "sampleViolations": []
+}

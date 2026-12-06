@@ -1,0 +1,62 @@
+{
+  "name": "@j-tech/decision-llama",
+  "version": "1.0.0",
+  "description": "Zero-dependency local runtime adapters (llama.cpp, vLLM, Ollama), Mode 0660 UDS / loopback HTTP /v1/systemone server, /v1/decisions batching, embedder client, and LlamaDecisionSupervisor for J-Decision.",
+  "author": "J-Tech (Saudi Arabia)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist .tsbuildinfo && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm typecheck && pnpm build"
+  },
+  "dependencies": {
+    "@j-tech/decision": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-Decision/tree/main/packages/llama-cpp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-Decision.git",
+    "directory": "packages/llama-cpp"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-Decision/issues"
+  },
+  "keywords": [
+    "j-decision",
+    "llama-cpp",
+    "vllm",
+    "ollama",
+    "systemone",
+    "gbnf",
+    "uds",
+    "j-tech"
+  ]
+}

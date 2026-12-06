@@ -1,0 +1,45 @@
+name: Feature Request
+description: Propose a new capability, backend adapter, compliance pack, or calibration enhancement for J-Decision
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `J-Decision` preserves strict `0` third-party runtime dependencies, `Apache-2.0` / Gate-J permissive licensing, and `0.0 B` default WAN egress.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: Describe the operational decision, calibration, or compliance gap you are trying to solve.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the desired API, CLI flag, or control-plane behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - "Core Engine / Calibration / Conformal / OOD"
+        - "Backend Adapters (llama.cpp / vLLM / Ollama)"
+        - "TypeScript Client / AbortSignal / Transport"
+        - "Python SDK (JDecisionClient / AsyncJDecisionClient)"
+        - "Compliance Packs / RiskGate / MRM Lifecycle"
+        - "Documentation & Examples"
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Sovereignty & Dependency Alignment
+      options:
+        - label: Compatible with 0 third-party runtime dependencies and 0.0 B default WAN egress
+          required: true
+        - label: Compatible with Gate-J permissive licensing (Apache-2.0 / MIT / BSD-3-Clause)
+          required: true

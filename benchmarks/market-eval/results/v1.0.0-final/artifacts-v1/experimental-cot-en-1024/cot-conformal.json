@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "method": "lac",
+  "alpha": 0.1,
+  "rapsLambda": 0.01,
+  "rapsKReg": 1,
+  "minLanguageSamples": 20,
+  "globalQuantile": 0.7921343070508904,
+  "languageQuantiles": {
+    "en": 0.7921343070508904
+  },
+  "languageCounts": {
+    "en": 243
+  },
+  "cardinalityQuantiles": {
+    "k2": 0.8589567578011034,
+    "k3_8": 0.18633847658490366
+  },
+  "cardinalityCounts": {
+    "k2": 163,
+    "k3_8": 80
+  },
+  "languageCardinalityQuantiles": {
+    "en": {
+      "k2": 0.8589567578011034,
+      "k3_8": 0.18633847658490366
+    }
+  },
+  "languageCardinalityCounts": {
+    "en": {
+      "k2": 163,
+      "k3_8": 80
+    }
+  },
+  "singletonConfidenceThreshold": null,
+  "totalSamples": 243,
+  "empiricalCoverageOob": 0.9012345679012346,
+  "artifactSha256": "d7d35d7cc30b63bcf9a340c6749e9e03543276879225392d094dddbbd6a3457e"
+}

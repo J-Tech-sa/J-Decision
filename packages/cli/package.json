@@ -1,0 +1,68 @@
+{
+  "name": "@j-tech/decision-cli",
+  "version": "1.0.0",
+  "description": "J-Decision CLI (j-decision verify | probe | calibrate | eval | serve) for Gate J provenance checks, <30s OOF calibration & OOD fitting, and serving /v1/systemone across llama.cpp, vLLM, and Ollama.",
+  "author": "J-Tech (Saudi Arabia)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "j-decision": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist .tsbuildinfo && tsc -p tsconfig.json && node -e \"import('node:fs').then(fs=>fs.chmodSync('dist/bin.js',0o755))\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm typecheck && pnpm build"
+  },
+  "dependencies": {
+    "@j-tech/decision": "workspace:*",
+    "@j-tech/decision-llama": "workspace:*",
+    "@j-tech/decision-taac": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-Decision/tree/main/packages/cli#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-Decision.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-Decision/issues"
+  },
+  "keywords": [
+    "j-decision",
+    "cli",
+    "vllm",
+    "ollama",
+    "byo",
+    "serve",
+    "calibration",
+    "evaluation",
+    "j-tech"
+  ]
+}

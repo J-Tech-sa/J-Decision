@@ -1,0 +1,615 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11.9.0
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run Gate J & constitutional hygiene checks
+        run: pnpm verify:gates
+
+      - name: Build all workspaces
+        run: pnpm build
+
+      - name: Typecheck all workspaces
+        run: pnpm typecheck
+
+      - name: Typecheck and run CLI demo + offline examples
+        run: |
+          set -euo pipefail
+          test "$(node packages/cli/dist/bin.js --version)" = "1.0.0"
+          test "$(node packages/cli/dist/bin.js -V)" = "1.0.0"
+          test "$(node packages/cli/dist/bin.js -v)" = "1.0.0"
+          node packages/cli/dist/bin.js demo --json | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.ok, true);
+            assert.equal(d.offline, true);
+            assert.equal(d.outputTokens, 0);
+            assert.equal(d.wanEgressBytes, 0);
+            assert.equal(d.scenarios[0].gateAction, "allow");
+            assert.equal(d.scenarios[1].gateAction, "deny");
+            assert.equal(d.scenarios[1].zatcaPhase2Complete, true);
+            assert.equal(d.scenarios[2].gateAction, "stepUp");
+            assert.equal(d.scenarios[2].reasonCode, "OOD_MANIFOLD_SHIFT");
+          '
+          ./node_modules/.bin/tsc --noEmit --strict --target ES2023 --module NodeNext --moduleResolution NodeNext --erasableSyntaxOnly --types node --typeRoots ./node_modules/@types examples/ts-sdk-quickstart.ts examples/saudi-pdpl-zatca-riskgate.ts
+          node examples/ts-sdk-quickstart.ts --mock | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.mode, "mock_offline");
+            assert.equal(d.gateAction, "allow");
+            assert.equal(d.wanEgressBytes, 0);
+          '
+          node examples/saudi-pdpl-zatca-riskgate.ts | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.gateAction, "deny");
+            assert.equal(d.zatcaPhase2Complete, true);
+            assert.equal(d.wanEgressBytes, 0);
+          '
+          bash -n examples/cli-byo-workflow.sh
+          python3 -m py_compile examples/python-sdk-quickstart.py examples/integrations/fastapi_middleware.py
+
+      - name: Pack release tarballs
+        run: pnpm pack:release
+
+      - name: Clean-room tarball consumer check
+        run: |
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          REPO_ROOT="$REPO_ROOT" TMP_DIR="$TMP_DIR" node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const repoRoot = process.env.REPO_ROOT;
+          const tmpDir = process.env.TMP_DIR;
+          const manifestRaw = fs.readFileSync(path.join(repoRoot, '.tarballs', 'manifest.json'), 'utf8');
+          assert.equal(manifestRaw.includes('../'), false, 'manifest.json must not embed relative sibling paths');
+          const manifest = JSON.parse(manifestRaw);
+          assert.equal(manifest.schemaVersion, 2);
+          const extCfg = manifest.externalPnpmConfig;
+          assert.equal('rootPackageJson' in extCfg, false);
+          const rewrite = (val) => val.replaceAll('file:./.tarballs/', `file:${repoRoot}/.tarballs/`);
+          fs.writeFileSync(path.join(tmpDir, 'pnpm-workspace.yaml'), rewrite(extCfg.pnpmWorkspaceYamlText), 'utf8');
+          const deps = Object.fromEntries(
+            Object.entries(extCfg.packageJsonDependencies).map(([k, v]) => [k, rewrite(v)])
+          );
+          fs.writeFileSync(
+            path.join(tmpDir, 'package.json'),
+            JSON.stringify({ name: 'ci-tarball-smoke', version: '0.0.0', private: true, type: 'module', dependencies: deps }, null, 2) + '\n',
+            'utf8'
+          );
+          EOF
+          STORE_DIR="$(pnpm store path)"
+          pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"
+          (cd "$TMP_DIR" && node --input-type=module -e '
+            import assert from "node:assert/strict";
+            const core = await import("@j-tech/decision");
+            const llama = await import("@j-tech/decision-llama");
+            const taac = await import("@j-tech/decision-taac");
+            const cli = await import("@j-tech/decision-cli");
+            assert.equal(typeof core.createDecisionEngine, "function");
+            assert.equal(typeof llama.createLlamaServerBackend, "function");
+            assert.equal(typeof llama.createSystemOneClient, "function");
+            assert.equal(typeof taac.createDecisionRiskGate, "function");
+            assert.equal(typeof cli.runCli, "function");
+          ')
+          cat > "$TMP_DIR/consumer.ts" <<'TS'
+          import {
+            createDecisionEngine,
+            fitSplitConformalQuantiles,
+            validateCotPolicy,
+            type DecisionBackend,
+          } from "@j-tech/decision";
+          import { createSystemOneClient, createSystemOneServer, createVllmBackend } from "@j-tech/decision-llama";
+          import { createDecisionRiskGate, ShadowOverrideLogger } from "@j-tech/decision-taac";
+
+          const policy = validateCotPolicy({ mode: "selective", maxThoughtTokens: 128 });
+          const conf = fitSplitConformalQuantiles(
+            [
+              { probabilities: [0.9, 0.1], labelIndex: 0, language: "en" },
+              { probabilities: [0.8, 0.2], labelIndex: 0, language: "ar" },
+            ],
+            { stratifyByCardinality: true },
+          );
+          const backend: DecisionBackend = {
+            scorePass: async (req) => ({
+              tokenLogits: Object.fromEntries(req.candidateTokens.map((t, i) => [t, i === 0 ? 1 : -1])),
+            }),
+          };
+          const engine = createDecisionEngine({ backend, conformalQuantiles: conf, cotPolicy: policy });
+          async function checkBooleanSchema(): Promise<void> {
+            await engine.evaluate({
+              context: { text: "Staging deployment check passed.", domain: "operations" },
+              questions: { ok: { type: "boolean", instructions: "Is deployment ready?" } },
+            });
+          }
+          const gate = createDecisionRiskGate();
+          const logger = new ShadowOverrideLogger({ filePath: "./shadow-ci-typecheck.jsonl", hashSalt: "ci-typecheck-shadow-salt-32-bytes" });
+          const server = createSystemOneServer({
+            engine,
+            evaluateGate: (v) => gate.evaluate(v),
+          });
+          const client = createSystemOneClient({ baseUrl: "http://127.0.0.1:4460" });
+          void checkBooleanSchema;
+          void createVllmBackend;
+          void logger;
+          void server;
+          void client;
+          TS
+          (cd "$TMP_DIR" && "$REPO_ROOT/node_modules/.bin/tsc" --noEmit --strict --target ES2023 --module NodeNext --moduleResolution NodeNext --types node --typeRoots "$REPO_ROOT/node_modules/@types" consumer.ts)
+          cp "$REPO_ROOT/examples/integrations/express_hono_middleware.ts" "$REPO_ROOT/examples/integrations/openai_vercel_langgraph_gate.ts" "$TMP_DIR/"
+          (cd "$TMP_DIR" && "$REPO_ROOT/node_modules/.bin/tsc" --noEmit --strict --target ES2023 --module NodeNext --moduleResolution NodeNext --erasableSyntaxOnly --types node --typeRoots "$REPO_ROOT/node_modules/@types" express_hono_middleware.ts openai_vercel_langgraph_gate.ts)
+          # Extract and strict-typecheck TypeScript code fences from README files
+          REPO_ROOT="$REPO_ROOT" TMP_DIR="$TMP_DIR" node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const repoRoot = process.env.REPO_ROOT;
+          const tmpDir = process.env.TMP_DIR;
+          const mdFiles = [
+            'packages/core/README.md',
+            'packages/llama-cpp/README.md',
+            'packages/taac/README.md',
+          ];
+          const tsFiles = [];
+          for (const rel of mdFiles) {
+            const raw = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+            const matches = [...raw.matchAll(/```ts\n([\s\S]*?)```/g)];
+            assert.ok(matches.length >= 1, `Expected at least one ts snippet in ${rel}`);
+            matches.forEach((m, idx) => {
+              const outName = `snippet-${rel.replace(/[^a-z0-9]/gi, '_')}-${idx}.ts`;
+              const preamble =
+                rel === 'packages/core/README.md'
+                  ? 'import type { DecisionBackend } from "@j-tech/decision";\ndeclare const yourDecisionBackend: DecisionBackend;\n'
+                  : '';
+              fs.writeFileSync(path.join(tmpDir, outName), `${preamble}${m[1]}\n`, 'utf8');
+              tsFiles.push(outName);
+            });
+          }
+          const tsconfig = {
+            compilerOptions: {
+              noEmit: true,
+              strict: true,
+              target: 'ES2023',
+              module: 'NodeNext',
+              moduleResolution: 'NodeNext',
+              types: ['node'],
+              typeRoots: [path.join(repoRoot, 'node_modules/@types')],
+            },
+            include: tsFiles,
+          };
+          fs.writeFileSync(path.join(tmpDir, 'tsconfig.snippets.json'), JSON.stringify(tsconfig, null, 2));
+          EOF
+          (cd "$TMP_DIR" && "$REPO_ROOT/node_modules/.bin/tsc" -p tsconfig.snippets.json)
+
+      - name: Run all workspace and benchmark tests
+        env:
+          J_DECISION_SKIP_LIVE_SMOKE: "1"
+        run: pnpm test
+
+      - name: Verify sealed benchmark ledger
+        run: pnpm bench:ledger --verify-only
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.12']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Setup Node.js 22 (for TS/Python OOD parity build)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Build workspace dist offline (zero-network stripTypeScriptTypes)
+        run: node scripts/build-airgap.mjs
+
+      - name: Run Python SDK & training unit tests and example syntax check
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s sdks/python/tests -v
+          python3 -m unittest discover -s training/tests -v
+          python3 -m py_compile examples/python-sdk-quickstart.py examples/integrations/fastapi_middleware.py
+
+      - name: Build and install Python SDK wheel smoke (hash-pinned toolchain)
+        run: |
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          python3 -m pip install --require-hashes -r .github/requirements-build.txt
+          python3 - "$REPO_ROOT/sdks/python" "$TMP_DIR" <<'EOF'
+          import os
+          import shutil
+          import sys
+          from setuptools import build_meta
+
+          src_orig, out_dir = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+          src_copy = os.path.join(out_dir, "src-copy")
+          shutil.copytree(
+              src_orig,
+              src_copy,
+              ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", "*.pyc"),
+          )
+          os.chdir(src_copy)
+          build_meta.build_sdist(out_dir)
+          build_meta.build_wheel(out_dir)
+          EOF
+          SDIST_PATH="$(find "$TMP_DIR" -maxdepth 1 -name 'j_decision-*.tar.gz' | head -n 1)"
+          test -n "$SDIST_PATH"
+          WHL_PATH="$(find "$TMP_DIR" -maxdepth 1 -name 'j_decision-*.whl' | head -n 1)"
+          test -n "$WHL_PATH"
+          python3 - "$WHL_PATH" <<'EOF'
+          import sys
+          import zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              names = zf.namelist()
+              assert any(n.endswith("/licenses/LICENSE") or n.endswith("/LICENSE") for n in names), (
+                  f"Missing LICENSE in wheel: {names}"
+              )
+              assert any(n.endswith("/licenses/NOTICE") or n.endswith("/NOTICE") for n in names), (
+                  f"Missing NOTICE in wheel: {names}"
+              )
+          EOF
+          python3 -m venv "$TMP_DIR/venv"
+          "$TMP_DIR/venv/bin/python" -m pip install --no-deps --no-index "$WHL_PATH"
+          "$TMP_DIR/venv/bin/python" -c "import j_decision; assert j_decision.JDecisionClient is not None; assert 'site-packages' in j_decision.__file__"
+          (cd "$TMP_DIR" && "$TMP_DIR/venv/bin/python" -m unittest discover -s "$REPO_ROOT/sdks/python/tests" -v)
+          # Execute extracted Python quickstart snippets from README & HF model card against offline mock server
+          "$TMP_DIR/venv/bin/python" - "$REPO_ROOT" <<'EOF'
+          import json
+          import re
+          import sys
+          import threading
+          from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+          from pathlib import Path
+
+          repo_root = Path(sys.argv[1])
+
+          class MockHandler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path == "/health":
+                      body = json.dumps({"status": "ok"}).encode("utf-8")
+                      self.send_response(200)
+                      self.send_header("Content-Type", "application/json")
+                      self.send_header("Content-Length", str(len(body)))
+                      self.end_headers()
+                      self.wfile.write(body)
+                      return
+                  self.send_response(404)
+                  self.end_headers()
+
+              def do_POST(self):
+                  length = int(self.headers.get("Content-Length", "0"))
+                  _ = self.rfile.read(length)
+                  payload = {
+                      "id": "dec-ci-1",
+                      "object": "decision.systemone",
+                      "model": "google/gemma-4-E4B-it",
+                      "verdict": {
+                          "status": "DECIDED",
+                          "answers": {
+                              "pdpl_guard": {"questionId": "pdpl_guard", "questionType": "noul", "topOption": "no", "confidence": 0.99, "probabilities": {"no": 0.99, "yes": 0.01}, "conformalSet": ["no"], "abstained": False, "entropy": 0.05},
+                              "route": {"questionId": "route", "questionType": "choice", "topOption": "auto_approve", "confidence": 0.98, "probabilities": {"auto_approve": 0.98, "compliance_review": 0.02}, "conformalSet": ["auto_approve"], "abstained": False, "entropy": 0.09},
+                          },
+                          "ood": {"abstained": False, "distance": 5.0, "threshold": 17.0, "featureSource": "native_llama_cpp", "dimension": 128},
+                          "receipt": {"executionPath": "neural", "outputTokens": 0, "wanEgressBytes": 0},
+                      },
+                      "riskGate": {"action": "allow", "reasonCode": "CLEAR_ALLOW", "recommendedEscalation": "none"},
+                  }
+                  body = json.dumps(payload).encode("utf-8")
+                  self.send_response(200)
+                  self.send_header("Content-Type", "application/json")
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+
+              def log_message(self, *args):
+                  return
+
+          srv = ThreadingHTTPServer(("127.0.0.1", 0), MockHandler)
+          port = srv.server_address[1]
+          th = threading.Thread(target=srv.serve_forever, daemon=True)
+          th.start()
+          try:
+              for rel in ("sdks/python/README.md", "docs/HF-MODEL-CARD.md"):
+                  raw = (repo_root / rel).read_text(encoding="utf-8")
+                  blocks = re.findall(r"```python\n(.*?)```", raw, flags=re.S)
+                  found = False
+                  for code in blocks:
+                      if "client.evaluate(" not in code:
+                          continue
+                      found = True
+                      patched = code.replace("http://127.0.0.1:4460", f"http://127.0.0.1:{port}")
+                      exec(compile(patched, f"<{rel}>", "exec"), {})
+                  assert found, f"No runnable client.evaluate snippet found in {rel}"
+          finally:
+              srv.shutdown()
+              srv.server_close()
+          EOF
+
+  cpp-patch-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Verify C++ patch SHA-256 digests
+        run: |
+          set -euo pipefail
+          (cd cpp-patch && sha256sum -c 0001-server-add-v1-decisions-tree-batch.patch.sha256)
+
+      - name: Install pinned build toolchain (Ubuntu 24.04)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            'cmake=3.28.*' \
+            'ninja-build=1.11.*' \
+            'libcurl4-openssl-dev=8.5.*'
+          cmake --version
+          ninja --version
+
+      - name: Apply cpp-patch and compile llama-server-decisions CPU smoke
+        run: |
+          set -euo pipefail
+          WORK_DIR="$RUNNER_TEMP/llama-ci-smoke"
+          rm -rf "$WORK_DIR" && mkdir -p "$WORK_DIR"
+          git clone https://github.com/ggml-org/llama.cpp.git "$WORK_DIR/src"
+          git -C "$WORK_DIR/src" checkout --detach 08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d
+          git -C "$WORK_DIR/src" apply "$PWD/cpp-patch/0001-server-add-v1-decisions-tree-batch.patch"
+          cmake -S "$WORK_DIR/src" -B "$WORK_DIR/build" -G Ninja \
+            -DGGML_VULKAN=OFF \
+            -DGGML_CUDA=OFF \
+            -DLLAMA_BUILD_UI=OFF \
+            -DLLAMA_USE_PREBUILT_UI=OFF \
+            -DLLAMA_BUILD_TESTS=OFF \
+            -DLLAMA_BUILD_EXAMPLES=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$WORK_DIR/build" --target llama-server -j "$(nproc)"
+          "$WORK_DIR/build/bin/llama-server" --version
+          "$WORK_DIR/build/bin/llama-server" --help | grep -q -- "--kv-unified"
+          rm -rf "$WORK_DIR"
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Validate Compose stack configs (BYO + Air-Gap UDS)
+        env:
+          J_DECISION_SHADOW_HASH_SALT: ci-dummy-shadow-salt-0123456789abcdef
+          J_DECISION_LISTEN_API_KEY: ci-dummy-listen-api-key-0123456789abcd
+        run: |
+          set -euo pipefail
+          docker compose -f docker-compose.byo.yml config --quiet
+          docker compose -f docker-compose.airgap-uds.yml config --quiet
+
+      - name: Build air-gap production Docker image (--network=none) and run hardened E2E
+        run: |
+          set -euo pipefail
+          BASE_IMAGE="$(awk '/^FROM /{print $2; exit}' Dockerfile)"
+          docker pull "$BASE_IMAGE"
+          docker build --network=none -t j-decision:ci .
+          HARDENED_FLAGS=(
+            --rm
+            --network=none
+            --read-only
+            --tmpfs /tmp:noexec,nosuid,size=64m
+            --cap-drop=ALL
+            --security-opt=no-new-privileges:true
+            --user 10001:10001
+          )
+          test "$(docker run "${HARDENED_FLAGS[@]}" j-decision:ci --version)" = "1.0.0"
+          docker run "${HARDENED_FLAGS[@]}" j-decision:ci --help | grep -q "J-Decision CLI"
+          docker run "${HARDENED_FLAGS[@]}" j-decision:ci demo --json | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.ok, true);
+            assert.equal(d.wanEgressBytes, 0);
+            assert.equal(d.scenarios[0].gateAction, "allow");
+          '
+          docker run "${HARDENED_FLAGS[@]}" -v "$PWD/examples/sample-cal.jsonl:/tmp/cal.jsonl:ro" \
+            j-decision:ci validate-cal --input /tmp/cal.jsonl --min-samples 2 --min-language-samples 1 --json | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.ok, true);
+            assert.equal(d.wanEgressBytes, 0);
+          '
+          # Live air-gap serve E2E inside --network=none --read-only container (mock loopback llama + /health + /ready + /metrics + /v1/systemone + audit-verify)
+          docker run "${HARDENED_FLAGS[@]}" --entrypoint node j-decision:ci --input-type=module -e '
+            import assert from "node:assert/strict";
+            import http from "node:http";
+            import fs from "node:fs";
+            import { execFileSync, spawn } from "node:child_process";
+
+            const mock = http.createServer((req, res) => {
+              if (req.url === "/health") {
+                res.writeHead(200, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ status: "ok" }));
+                return;
+              }
+              if (req.url === "/v1/models") {
+                res.writeHead(200, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ data: [{ id: "google/gemma-4-12b-it" }] }));
+                return;
+              }
+              if (req.url === "/v1/decisions") {
+                res.writeHead(404, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ error: { message: "not_found" } }));
+                return;
+              }
+              let body = "";
+              req.on("data", (c) => { body += c; });
+              req.on("end", () => {
+                res.writeHead(200, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({
+                  content: "Y",
+                  completion_probabilities: [{
+                    content: "Y",
+                    top_probs: [{ token: "Y", prob: 0.92 }, { token: "N", prob: 0.08 }],
+                  }],
+                  timings: { prompt_n: 12, predicted_n: 1 },
+                }));
+              });
+            });
+            await new Promise((resolve) => mock.listen(0, "127.0.0.1", resolve));
+            const mockPort = mock.address().port;
+            const servePort = 14460;
+            fs.mkdirSync("/tmp/jdec-audit", { recursive: true, mode: 0o700 });
+            fs.chmodSync("/tmp/jdec-audit", 0o700);
+            const auditPath = "/tmp/jdec-audit/ci-audit.jsonl";
+            const receiptPath = "/tmp/jdec-audit/ci-receipt.json";
+            const apiKey = "ci-airgap-e2e-listen-api-key-0123456789abcdef";
+            const hmacKey = "ci-airgap-e2e-audit-hmac-key-0123456789abcdef";
+            const child = spawn("node", [
+              "/app/packages/cli/dist/bin.js", "serve",
+              "--url", `http://127.0.0.1:${mockPort}`,
+              "--model-id", "google/gemma-4-12b-it",
+              "--listen-host", "127.0.0.1",
+              "--listen-port", String(servePort),
+              "--listen-api-key-env", "J_DECISION_LISTEN_API_KEY",
+              "--allow-uncalibrated",
+              "--shadow-log", auditPath,
+              "--shadow-hash-salt-env", "J_DECISION_SHADOW_HASH_SALT",
+              "--audit-signing-key-id", "k1",
+              "--audit-signing-key-env", "J_DECISION_AUDIT_HMAC_KEY",
+              "--audit-all-verdicts",
+            ], {
+              env: {
+                ...process.env,
+                J_DECISION_LISTEN_API_KEY: apiKey,
+                J_DECISION_SHADOW_HASH_SALT: "v1:ci-airgap-e2e-pii-salt-0123456789abcdef",
+                J_DECISION_AUDIT_HMAC_KEY: hmacKey,
+              },
+              stdio: ["ignore", "pipe", "pipe"],
+            });
+            try {
+              for (let i = 0; i < 60; i++) {
+                try {
+                  const r = await fetch(`http://127.0.0.1:${servePort}/ready`);
+                  if (r.ok) break;
+                } catch {}
+                await new Promise((r) => setTimeout(r, 100));
+              }
+              const healthRes = await fetch(`http://127.0.0.1:${servePort}/health`);
+              assert.equal(healthRes.status, 200);
+              const metricsRes = await fetch(`http://127.0.0.1:${servePort}/metrics`, {
+                headers: { Authorization: `Bearer ${apiKey}` },
+              });
+              assert.equal(metricsRes.status, 200);
+              assert.match(await metricsRes.text(), /j_decision_/);
+              const evalRes = await fetch(`http://127.0.0.1:${servePort}/v1/systemone`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+                body: JSON.stringify({
+                  context: { text: "Approve internal staging deploy after CI tests pass." },
+                  questions: { allow_deploy: { type: "noul", instructions: "Approve?" } },
+                }),
+              });
+              assert.equal(evalRes.status, 200);
+              const payload = await evalRes.json();
+              assert.equal(payload.verdict.receipt.wanEgressBytes, 0);
+              fs.writeFileSync(receiptPath, JSON.stringify(payload));
+              assert.ok(fs.existsSync(auditPath));
+              const verifyOut = execFileSync("node", [
+                "/app/packages/cli/dist/bin.js", "audit-verify",
+                "--log", auditPath,
+                "--receipt", receiptPath,
+                "--hmac-keys-env", "J_DECISION_AUDIT_HMAC_KEYS",
+                "--verify-pii-clean",
+                "--json",
+              ], {
+                env: { ...process.env, J_DECISION_AUDIT_HMAC_KEYS: `k1:${hmacKey}` },
+                encoding: "utf8",
+              });
+              const verified = JSON.parse(verifyOut);
+              assert.equal(verified.ok, true);
+              assert.ok(verified.totalLogEntries >= 1);
+            } finally {
+              child.kill("SIGTERM");
+              await new Promise((resolve) => child.once("exit", resolve));
+              mock.close();
+            }
+          '
+
+      - name: Trivy container vulnerability scan (CRITICAL/HIGH gate)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: 'j-decision:ci'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'

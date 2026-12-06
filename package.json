@@ -1,0 +1,49 @@
+{
+  "name": "@j-tech/j-decision-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "J-Decision — Sovereign Calibrated Decision Control Plane for llama.cpp, vLLM, and Ollama with Conformal Uncertainty, Semantic OOD, Opt-In System-2 CoT, and Saudi PDPL/ZATCA/NCA Technical Guardrails",
+  "author": "J-Tech (Saudi Arabia)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @j-tech/decision build && pnpm --filter @j-tech/decision-llama build && pnpm --filter @j-tech/decision-taac build && pnpm --filter @j-tech/decision-cli build",
+    "typecheck": "pnpm run build && pnpm --workspace-concurrency=1 -r typecheck",
+    "test": "pnpm run build && pnpm --workspace-concurrency=1 -r test && node --test --test-concurrency=1 'benchmarks/j-decision-bench-ar-en/test/**/*.test.ts' 'scripts/test/**/*.test.ts'",
+    "pack:release": "node scripts/pack-release.mjs",
+    "verify:gates": "node scripts/verify-gates.mjs",
+    "bench:ledger": "node benchmarks/j-decision-bench-ar-en/generate-ledger.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-Decision#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-Decision.git"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-Decision/issues"
+  },
+  "keywords": [
+    "j-decision",
+    "decision-engine",
+    "llama-cpp",
+    "vllm",
+    "ollama",
+    "calibration",
+    "conformal-prediction",
+    "ood-detection",
+    "system2-cot",
+    "arabic",
+    "pdpl",
+    "zatca",
+    "typescript",
+    "j-tech"
+  ]
+}

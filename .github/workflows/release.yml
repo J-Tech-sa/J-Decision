@@ -1,0 +1,732 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11.9.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Enforce Gate J, public cutover & cryptographic sealed-dataset integrity
+        run: pnpm verify:gates --public-cutover
+
+      - name: Build and typecheck workspaces
+        run: pnpm typecheck
+
+      - name: Verify CLI version and offline demo
+        run: |
+          set -euo pipefail
+          test "$(node packages/cli/dist/bin.js --version)" = "1.0.0"
+          node packages/cli/dist/bin.js demo --json | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.ok, true);
+            assert.equal(d.offline, true);
+            assert.equal(d.outputTokens, 0);
+            assert.equal(d.wanEgressBytes, 0);
+            assert.equal(d.scenarios[0].gateAction, "allow");
+          '
+
+      - name: Run full TypeScript workspace and sealed ledger tests
+        env:
+          J_DECISION_SKIP_LIVE_SMOKE: '1'
+        run: pnpm test
+
+      - name: Run Python SDK tests
+        run: python3 -m unittest discover -s sdks/python/tests -v
+
+      - name: Verify sealed benchmark ledger integrity
+        run: pnpm bench:ledger --verify-only
+
+      - name: Verify release manifests and sidecar SHA-256 digests
+        run: |
+          set -euo pipefail
+          test -f docs/BENCHMARKS.md
+          (cd docs && sha256sum -c HF-RELEASE-MANIFEST.json.sha256)
+          (cd benchmarks/market-eval/results/v1.0.0-final && sha256sum -c *.sha256)
+          while IFS= read -r -d '' sha_file; do
+            (cd "$(dirname "$sha_file")" && sha256sum -c "$(basename "$sha_file")")
+          done < <(find benchmarks/market-eval/results/v1.0.0-final/artifacts-v1 -type f -name '*.sha256' -print0)
+          node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const manifest = JSON.parse(fs.readFileSync('docs/HF-RELEASE-MANIFEST.json', 'utf8'));
+          assert.equal(manifest.license, 'Apache-2.0');
+          assert.equal(manifest.releaseVersion, '1.0.0');
+
+          const cardPath = manifest.modelCard?.path;
+          assert.equal(cardPath, 'docs/HF-MODEL-CARD.md');
+          const cardBuf = fs.readFileSync(cardPath);
+          const cardSha = crypto.createHash('sha256').update(cardBuf).digest('hex');
+          assert.equal(cardBuf.byteLength, manifest.modelCard.bytes, 'HF-MODEL-CARD.md byte size mismatch');
+          assert.equal(cardSha, manifest.modelCard.sha256, 'HF-MODEL-CARD.md SHA-256 mismatch');
+
+          const repoCommittedRoots = {
+            'artifacts-v1/': 'benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/',
+            'brand/assets/logo-cyan.png': 'brand/assets/logo-cyan.png',
+            'brand/assets/logo-cyan-rev.png': 'brand/assets/logo-cyan-rev.png',
+          };
+          const localOptionalCheckpointRoots = {
+            'hf_lora/README.md': 'training/checkpoints/wave9-e4b-v6/hf_lora/README.md',
+            'hf_lora/adapter_config.json': 'training/checkpoints/wave9-e4b-v6/hf_lora/adapter_config.json',
+          };
+
+          for (const entry of manifest.artifacts ?? []) {
+            let localPath = null;
+            let isOptionalLocal = false;
+            if (repoCommittedRoots[entry.filename]) {
+              localPath = repoCommittedRoots[entry.filename];
+            } else if (localOptionalCheckpointRoots[entry.filename]) {
+              localPath = localOptionalCheckpointRoots[entry.filename];
+              isOptionalLocal = true;
+            } else if (entry.filename.startsWith('artifacts-v1/')) {
+              localPath = path.join(repoCommittedRoots['artifacts-v1/'], entry.filename.slice('artifacts-v1/'.length));
+            }
+            if (localPath) {
+              if (!fs.existsSync(localPath)) {
+                assert.ok(isOptionalLocal, `Missing repo-tracked manifest artifact: ${localPath} (for ${entry.filename})`);
+                continue;
+              }
+              const buf = fs.readFileSync(localPath);
+              const sha = crypto.createHash('sha256').update(buf).digest('hex');
+              assert.equal(buf.byteLength, entry.bytes, `${entry.filename} byte size mismatch against ${localPath}`);
+              assert.equal(sha, entry.sha256, `${entry.filename} SHA-256 mismatch against ${localPath}`);
+            }
+          }
+          EOF
+
+      - name: Pack npm release tarballs and verify clean-room consumer install
+        run: |
+          set -euo pipefail
+          pnpm pack:release
+          REPO_ROOT="$PWD"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          REPO_ROOT="$REPO_ROOT" TMP_DIR="$TMP_DIR" node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const repoRoot = process.env.REPO_ROOT;
+          const tmpDir = process.env.TMP_DIR;
+          const manifestRaw = fs.readFileSync(path.join(repoRoot, '.tarballs', 'manifest.json'), 'utf8');
+          assert.equal(manifestRaw.includes('../'), false, 'manifest.json must not embed relative sibling paths');
+          const manifest = JSON.parse(manifestRaw);
+          assert.equal(manifest.schemaVersion, 2);
+          const extCfg = manifest.externalPnpmConfig;
+          assert.equal('rootPackageJson' in extCfg, false);
+          const rewrite = (val) => val.replaceAll('file:./.tarballs/', `file:${repoRoot}/.tarballs/`);
+          fs.writeFileSync(path.join(tmpDir, 'pnpm-workspace.yaml'), rewrite(extCfg.pnpmWorkspaceYamlText), 'utf8');
+          const deps = Object.fromEntries(
+            Object.entries(extCfg.packageJsonDependencies).map(([k, v]) => [k, rewrite(v)])
+          );
+          fs.writeFileSync(
+            path.join(tmpDir, 'package.json'),
+            JSON.stringify({ name: 'release-tarball-smoke', version: '0.0.0', private: true, type: 'module', dependencies: deps }, null, 2) + '\n',
+            'utf8'
+          );
+          EOF
+          STORE_DIR="$(pnpm store path)"
+          pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"
+          (cd "$TMP_DIR" && node --input-type=module -e '
+            import assert from "node:assert/strict";
+            const core = await import("@j-tech/decision");
+            const llama = await import("@j-tech/decision-llama");
+            const taac = await import("@j-tech/decision-taac");
+            const cli = await import("@j-tech/decision-cli");
+            assert.equal(typeof core.createDecisionEngine, "function");
+            assert.equal(typeof llama.createLlamaServerBackend, "function");
+            assert.equal(typeof llama.createSystemOneClient, "function");
+            assert.equal(typeof taac.createDecisionRiskGate, "function");
+            assert.equal(typeof cli.runCli, "function");
+          ')
+
+      - name: Build and verify Python SDK sdist and wheel (hash-pinned toolchain)
+        run: |
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          python3 -m pip install --require-hashes -r .github/requirements-build.txt
+          python3 - "$REPO_ROOT/sdks/python" "$TMP_DIR" <<'EOF'
+          import os
+          import shutil
+          import sys
+          from setuptools import build_meta
+
+          src_orig, out_dir = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+          src_copy = os.path.join(out_dir, "src-copy")
+          shutil.copytree(
+              src_orig,
+              src_copy,
+              ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", "*.pyc"),
+          )
+          os.chdir(src_copy)
+          build_meta.build_sdist(out_dir)
+          build_meta.build_wheel(out_dir)
+          EOF
+          SDIST_PATH="$(find "$TMP_DIR" -maxdepth 1 -name 'j_decision-*.tar.gz' | head -n 1)"
+          WHL_PATH="$(find "$TMP_DIR" -maxdepth 1 -name 'j_decision-*.whl' | head -n 1)"
+          test -n "$SDIST_PATH" && test -n "$WHL_PATH"
+          python3 -m venv "$TMP_DIR/venv"
+          "$TMP_DIR/venv/bin/python" -m pip install --no-deps --no-index "$WHL_PATH"
+          "$TMP_DIR/venv/bin/python" -c "import j_decision; assert j_decision.JDecisionClient is not None"
+          (cd "$TMP_DIR" && "$TMP_DIR/venv/bin/python" -m unittest discover -s "$REPO_ROOT/sdks/python/tests" -v)
+
+      - name: Validate Compose configuration (BYO + Air-Gap UDS)
+        env:
+          J_DECISION_SHADOW_HASH_SALT: ci-dummy-shadow-salt-0123456789abcdef
+          J_DECISION_LISTEN_API_KEY: ci-dummy-listen-api-key-0123456789abcd
+        run: |
+          set -euo pipefail
+          docker compose -f docker-compose.byo.yml config --quiet
+          docker compose -f docker-compose.airgap-uds.yml config --quiet
+
+  build-llama-server-decisions:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [cpu, vulkan, cuda]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Verify C++ patch SHA-256 digests and release tag version
+        run: |
+          set -euo pipefail
+          (cd cpp-patch && sha256sum -c 0001-server-add-v1-decisions-tree-batch.patch.sha256)
+          VERSION="$(node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version)")"
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            test "$VERSION" = "$TAG_VER"
+          fi
+
+      - name: Install Linux build toolchain (Ubuntu 24.04 + CUDA 12.8 for Blackwell sm_120)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          if [ "${{ matrix.backend }}" = "vulkan" ]; then
+            sudo apt-get install -y --no-install-recommends \
+              'cmake=3.28.*' \
+              'ninja-build=1.11.*' \
+              'libcurl4-openssl-dev=8.5.*' \
+              'libvulkan-dev=1.3.*' \
+              'glslc=2023.8-*' \
+              'vulkan-tools=1.3.*'
+          elif [ "${{ matrix.backend }}" = "cuda" ]; then
+            sudo apt-get install -y --no-install-recommends \
+              'cmake=3.28.*' \
+              'ninja-build=1.11.*' \
+              'libcurl4-openssl-dev=8.5.*' \
+              'ca-certificates=202*' \
+              'curl=8.5.*' \
+              'gnupg=2.4.*'
+            curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb -o /tmp/cuda-keyring.deb
+            echo "d2a6b11c096396d868758b86dab1823b25e14d70333f1dfa74da5ddaf6a06dba  /tmp/cuda-keyring.deb" | sha256sum -c -
+            sudo dpkg -i /tmp/cuda-keyring.deb
+            rm -f /tmp/cuda-keyring.deb
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends 'cuda-toolkit-12-8=12.8.*'
+            echo "/usr/local/cuda-12.8/bin" >> "$GITHUB_PATH"
+            /usr/local/cuda-12.8/bin/nvcc --version
+          else
+            sudo apt-get install -y --no-install-recommends \
+              'cmake=3.28.*' \
+              'ninja-build=1.11.*' \
+              'libcurl4-openssl-dev=8.5.*'
+          fi
+
+      - name: Build patched llama-server-decisions (${{ matrix.backend }})
+        run: |
+          set -euo pipefail
+          WORK_DIR="$RUNNER_TEMP/llama-build"
+          rm -rf "$WORK_DIR" && mkdir -p "$WORK_DIR"
+          git clone https://github.com/ggml-org/llama.cpp.git "$WORK_DIR/src"
+          git -C "$WORK_DIR/src" checkout --detach 08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d
+          git -C "$WORK_DIR/src" apply "$PWD/cpp-patch/0001-server-add-v1-decisions-tree-batch.patch"
+
+          CMAKE_BACKEND_ARGS=(-DGGML_VULKAN=OFF -DGGML_CUDA=OFF)
+          if [ "${{ matrix.backend }}" = "vulkan" ]; then
+            CMAKE_BACKEND_ARGS=(-DGGML_VULKAN=ON -DGGML_CUDA=OFF)
+          elif [ "${{ matrix.backend }}" = "cuda" ]; then
+            # CUDA 12.8+ covers Turing (75) through Blackwell (120 / sm_120).
+            # -DGGML_BACKEND_DL=ON allows the dynamic backend loader to compile/link cleanly on driverless CPU runners.
+            export PATH="/usr/local/cuda-12.8/bin:${PATH}"
+            CMAKE_BACKEND_ARGS=(
+              -DGGML_VULKAN=OFF
+              -DGGML_CUDA=ON
+              -DGGML_BACKEND_DL=ON
+              -DCMAKE_CUDA_COMPILER=/usr/local/cuda-12.8/bin/nvcc
+              -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89;90;120"
+            )
+          fi
+
+          cmake -S "$WORK_DIR/src" -B "$WORK_DIR/build" -G Ninja \
+            "${CMAKE_BACKEND_ARGS[@]}" \
+            -DLLAMA_BUILD_UI=OFF \
+            -DLLAMA_USE_PREBUILT_UI=OFF \
+            -DLLAMA_BUILD_TESTS=OFF \
+            -DLLAMA_BUILD_EXAMPLES=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_BUILD_RPATH='$ORIGIN/lib:$ORIGIN' \
+            -DCMAKE_C_FLAGS="-ffile-prefix-map=$WORK_DIR/src=llama.cpp" \
+            -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$WORK_DIR/src=llama.cpp"
+          cmake --build "$WORK_DIR/build" --target llama-server -j "$(nproc)"
+
+          VERSION="$(node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version)")"
+          STAGE_NAME="llama-server-decisions-${VERSION}-linux-x86_64-${{ matrix.backend }}"
+          STAGE_DIR="$RUNNER_TEMP/stage/$STAGE_NAME"
+          rm -rf "$RUNNER_TEMP/stage" && mkdir -p "$STAGE_DIR/lib" dist-bin
+          cp "$WORK_DIR/build/bin/llama-server" "$STAGE_DIR/llama-server-decisions"
+          chmod 0755 "$STAGE_DIR/llama-server-decisions"
+          cp -a "$WORK_DIR/build/bin/"*.so* "$STAGE_DIR/lib/" 2>/dev/null || true
+          cp LICENSE NOTICE "$STAGE_DIR/"
+
+          if [ "${{ matrix.backend }}" = "cuda" ]; then
+            readelf -d "$STAGE_DIR/llama-server-decisions" | grep -E 'libllama|libggml'
+            find "$STAGE_DIR" -maxdepth 2 -name '*cuda*' | grep -q .
+            (env -u LD_LIBRARY_PATH "$STAGE_DIR/llama-server-decisions" --version && env -u LD_LIBRARY_PATH "$STAGE_DIR/llama-server-decisions" --help | grep -q -- "--kv-unified") || echo "CUDA binary built on driverless CPU runner; ELF linkage verified."
+          else
+            env -u LD_LIBRARY_PATH "$STAGE_DIR/llama-server-decisions" --version
+            env -u LD_LIBRARY_PATH "$STAGE_DIR/llama-server-decisions" --help | grep -q -- "--kv-unified"
+          fi
+
+          ARCHIVE_NAME="${STAGE_NAME}.tar.gz"
+          tar --sort=name --mtime='@1735689600' --owner=0 --group=0 --numeric-owner \
+            -cf - -C "$RUNNER_TEMP/stage" "$STAGE_NAME" | gzip -n -9 > "dist-bin/${ARCHIVE_NAME}"
+          (cd dist-bin && sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256" && sha256sum -c "${ARCHIVE_NAME}.sha256")
+          rm -rf "$WORK_DIR" "$RUNNER_TEMP/stage"
+
+      - name: Generate CycloneDX SBOM for llama-server-decisions (${{ matrix.backend }})
+        uses: anchore/sbom-action@61119d458adab75f756bc0b9e4bde25725f86a7a # v0.20.0
+        with:
+          path: dist-bin
+          format: cyclonedx-json
+          output-file: dist-bin/llama-server-decisions-${{ matrix.backend }}.cdx.json
+
+      - name: Install cosign for keyless archive signing
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
+
+      - name: Sign binary archive with cosign keyless bundle
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          for tar_file in dist-bin/*.tar.gz; do
+            cosign sign-blob --yes --bundle "${tar_file}.sigstore.json" "${tar_file}"
+          done
+
+      - name: Attest SLSA build provenance for binary archive
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: 'dist-bin/*.tar.gz'
+
+      - name: Upload built binary archive workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: llama-server-decisions-${{ matrix.backend }}
+          path: dist-bin/*
+
+  publish-github-release:
+    needs: [verify, build-llama-server-decisions]
+    if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+    environment: github-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download built llama-server-decisions artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: llama-server-decisions-*
+          merge-multiple: true
+          path: dist-bin
+
+      - name: Verify artifact digests and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for sha_file in dist-bin/*.sha256; do
+            (cd dist-bin && sha256sum -c "$(basename "$sha_file")")
+          done
+          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
+          gh release upload "${GITHUB_REF_NAME}" dist-bin/*.tar.gz dist-bin/*.tar.gz.sha256 dist-bin/*.cdx.json dist-bin/*.sigstore.json --clobber
+
+  docker-ghcr:
+    needs: [verify, build-llama-server-decisions]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download built llama-server-decisions CPU & CUDA archives
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: llama-server-decisions-*
+          merge-multiple: true
+          path: dist-bin
+
+      - name: Build and smoke dual GHCR container images (j-decision control plane + llama-decisions)
+        run: |
+          set -euo pipefail
+          VERSION="$(node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version)")"
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            test "$VERSION" = "$TAG_VER"
+          fi
+          echo "RELEASE_VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+          # 1. Zero-dep air-gapped control-plane image (ghcr.io/j-tech-sa/j-decision)
+          BASE_IMAGE="$(awk '/^FROM /{print $2; exit}' Dockerfile)"
+          docker pull "$BASE_IMAGE"
+          CTRL_IMAGE="ghcr.io/j-tech-sa/j-decision:${VERSION}"
+          docker build --network=none -t "$CTRL_IMAGE" .
+          test "$(docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 "$CTRL_IMAGE" --version)" = "$VERSION"
+          docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 "$CTRL_IMAGE" --help | grep -q "J-Decision CLI"
+          docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 "$CTRL_IMAGE" demo --json | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            const d = JSON.parse(fs.readFileSync(0, "utf8"));
+            assert.equal(d.ok, true);
+            assert.equal(d.wanEgressBytes, 0);
+            assert.equal(d.scenarios[0].gateAction, "allow");
+          '
+
+          # 2. Patched inference server images (ghcr.io/j-tech-sa/llama-decisions:{version}-{cpu,cuda})
+          for sha_file in dist-bin/*.sha256; do
+            (cd dist-bin && sha256sum -c "$(basename "$sha_file")")
+          done
+          for variant in cpu cuda; do
+            STAGE_CTX="$RUNNER_TEMP/llama-img-${variant}"
+            rm -rf "$STAGE_CTX" && mkdir -p "$STAGE_CTX"
+            tar -xzf "dist-bin/llama-server-decisions-${VERSION}-linux-x86_64-${variant}.tar.gz" -C "$STAGE_CTX" --strip-components=1
+            if [ "$variant" = "cuda" ]; then
+              BASE_RUNTIME="nvidia/cuda:12.8.1-runtime-ubuntu24.04@sha256:ebef3c171eeef0298e4eb2e4be843105edf3b8b0ac45e0b43acee358e8046867"
+            else
+              BASE_RUNTIME="ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac"
+            fi
+            cat > "$STAGE_CTX/Dockerfile" <<DOCKERFILE
+          FROM ${BASE_RUNTIME}
+          RUN apt-get update && apt-get install -y --no-install-recommends 'libgomp1=14*' 'libcurl4t64=8.5.*' 'ca-certificates=202*' \
+           && rm -rf /var/lib/apt/lists/* \
+           && groupadd --system --gid 10001 jdecision \
+           && useradd --system --uid 10001 --gid 10001 --home-dir /opt/llama-decisions --shell /sbin/nologin jdecision
+          WORKDIR /opt/llama-decisions
+          COPY --chown=root:root llama-server-decisions LICENSE NOTICE ./
+          COPY --chown=root:root lib ./lib
+          ENV NO_PROXY=* no_proxy=*
+          USER jdecision
+          EXPOSE 8080
+          ENTRYPOINT ["/opt/llama-decisions/llama-server-decisions"]
+          CMD ["--help"]
+          DOCKERFILE
+            LLAMA_IMAGE="ghcr.io/j-tech-sa/llama-decisions:${VERSION}-${variant}"
+            docker build -t "$LLAMA_IMAGE" "$STAGE_CTX"
+            if [ "$variant" = "cpu" ]; then
+              docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 "$LLAMA_IMAGE" --help | grep -q -- "--kv-unified"
+            fi
+            rm -rf "$STAGE_CTX"
+          done
+
+      - name: Trivy vulnerability gate on j-decision control-plane image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: 'ghcr.io/j-tech-sa/j-decision:${{ env.RELEASE_VERSION }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Trivy vulnerability gate on llama-decisions CPU image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: 'ghcr.io/j-tech-sa/llama-decisions:${{ env.RELEASE_VERSION }}-cpu'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Trivy vulnerability gate on llama-decisions CUDA image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: 'ghcr.io/j-tech-sa/llama-decisions:${{ env.RELEASE_VERSION }}-cuda'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Generate CycloneDX SBOM for j-decision container image
+        uses: anchore/sbom-action@61119d458adab75f756bc0b9e4bde25725f86a7a # v0.20.0
+        with:
+          image: 'ghcr.io/j-tech-sa/j-decision:${{ env.RELEASE_VERSION }}'
+          format: cyclonedx-json
+          output-file: j-decision-image.cdx.json
+
+      - name: Install cosign for keyless container image signing
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
+
+      - name: Push dual container images to GHCR and sign immutable digests with cosign
+        id: push_images
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_VERSION}"
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+
+          CTRL_BASE="ghcr.io/j-tech-sa/j-decision"
+          docker tag "${CTRL_BASE}:${VERSION}" "${CTRL_BASE}:latest"
+          docker push "${CTRL_BASE}:${VERSION}"
+          docker push "${CTRL_BASE}:latest"
+          CTRL_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${CTRL_BASE}:${VERSION}" | cut -d'@' -f2)"
+          cosign sign --yes "${CTRL_BASE}@${CTRL_DIGEST}"
+          echo "ctrl_digest=${CTRL_DIGEST}" >> "$GITHUB_OUTPUT"
+
+          LLAMA_BASE="ghcr.io/j-tech-sa/llama-decisions"
+          for variant in cpu cuda; do
+            docker push "${LLAMA_BASE}:${VERSION}-${variant}"
+            IMG_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${LLAMA_BASE}:${VERSION}-${variant}" | cut -d'@' -f2)"
+            cosign sign --yes "${LLAMA_BASE}@${IMG_DIGEST}"
+            echo "llama_${variant}_digest=${IMG_DIGEST}" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Attest SLSA provenance for j-decision GHCR image
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-name: 'ghcr.io/j-tech-sa/j-decision'
+          subject-digest: '${{ steps.push_images.outputs.ctrl_digest }}'
+          push-to-registry: true
+
+      - name: Attest SLSA provenance for llama-decisions CPU GHCR image
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-name: 'ghcr.io/j-tech-sa/llama-decisions'
+          subject-digest: '${{ steps.push_images.outputs.llama_cpu_digest }}'
+          push-to-registry: true
+
+      - name: Attest SLSA provenance for llama-decisions CUDA GHCR image
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-name: 'ghcr.io/j-tech-sa/llama-decisions'
+          subject-digest: '${{ steps.push_images.outputs.llama_cuda_digest }}'
+          push-to-registry: true
+
+  publish-npm:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+    environment: npm-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Verify git tag matches all workspace package versions
+        run: |
+          node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const tag = process.env.GITHUB_REF_NAME ?? '';
+          const expectedVersion = tag.startsWith('v') ? tag.slice(1) : tag;
+          assert.ok(expectedVersion.length > 0, `Invalid tag name "${tag}"`);
+          for (const rel of ['packages/core/package.json', 'packages/llama-cpp/package.json', 'packages/taac/package.json', 'packages/cli/package.json']) {
+            const pkg = JSON.parse(fs.readFileSync(rel, 'utf8'));
+            assert.equal(pkg.version, expectedVersion, `Version mismatch in ${rel}: ${pkg.version} !== ${expectedVersion} (tag ${tag})`);
+          }
+          EOF
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11.9.0
+
+      - name: Setup Node.js 22 with npm registry auth
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+          cache: pnpm
+
+      - name: Install, pack, verify, and publish verified tarballs with provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm pack:release
+          pnpm verify:gates --public-cutover
+          node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { execFileSync } from 'node:child_process';
+          const manifest = JSON.parse(fs.readFileSync('.tarballs/manifest.json', 'utf8'));
+          assert.equal(manifest.packages.length, 4);
+          const order = ['@j-tech/decision', '@j-tech/decision-llama', '@j-tech/decision-taac', '@j-tech/decision-cli'];
+          for (const pkgName of order) {
+            const entry = manifest.packages.find((p) => p.name === pkgName);
+            assert.ok(entry, `Missing ${pkgName} in .tarballs/manifest.json`);
+            const tgzPath = path.join('.tarballs', entry.stableFilename);
+            const buf = fs.readFileSync(tgzPath);
+            assert.equal(buf.byteLength, entry.sizeBytes, `Byte length mismatch for ${tgzPath}`);
+            assert.equal(crypto.createHash('sha256').update(buf).digest('hex'), entry.sha256, `SHA-256 mismatch for ${tgzPath}`);
+            execFileSync('npm', ['publish', tgzPath, '--access', 'public', '--provenance'], { stdio: 'inherit' });
+          }
+          EOF
+
+  publish-pypi:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+    environment: pypi-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Verify git tag matches Python SDK versions
+        run: |
+          python3 - <<'EOF'
+          import os, re, tomllib
+          tag = os.environ.get("GITHUB_REF_NAME", "")
+          expected = tag[1:] if tag.startswith("v") else tag
+          assert expected, f"Invalid tag: {tag!r}"
+          with open("sdks/python/pyproject.toml", "rb") as f:
+              py_ver = tomllib.load(f)["project"]["version"]
+          assert py_ver == expected, f"pyproject.toml version {py_ver!r} != {expected!r}"
+          init_txt = open("sdks/python/j_decision/__init__.py", encoding="utf-8").read()
+          m = re.search(r'^__version__\s*=\s*"([^"]+)"', init_txt, re.M)
+          assert m and m.group(1) == expected, f"__init__.py version != {expected!r}"
+          EOF
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+
+      - name: Build and check Python SDK sdist and wheel (hash-pinned toolchain)
+        run: |
+          set -euo pipefail
+          TMP_SRC="$(mktemp -d)"
+          trap 'rm -rf "$TMP_SRC"' EXIT
+          rm -rf dist-py && mkdir -p dist-py
+          python3 -m pip install --require-hashes -r .github/requirements-build.txt
+          python3 - "$PWD/sdks/python" "$TMP_SRC/sdks-python" "$PWD/dist-py" <<'EOF'
+          import os
+          import shutil
+          import sys
+          from setuptools import build_meta
+
+          src_orig, src_copy, out_dir = (
+              os.path.abspath(sys.argv[1]),
+              os.path.abspath(sys.argv[2]),
+              os.path.abspath(sys.argv[3]),
+          )
+          shutil.copytree(
+              src_orig,
+              src_copy,
+              ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", "*.pyc"),
+          )
+          os.chdir(src_copy)
+          build_meta.build_sdist(out_dir)
+          build_meta.build_wheel(out_dir)
+          EOF
+          python3 - <<'EOF'
+          import email.parser, glob, tarfile, zipfile
+          whls = glob.glob("dist-py/*.whl")
+          sdists = glob.glob("dist-py/*.tar.gz")
+          assert len(whls) == 1 and len(sdists) == 1, f"Unexpected dist-py contents: {whls} / {sdists}"
+          with zipfile.ZipFile(whls[0]) as zf:
+              names = zf.namelist()
+              meta_name = next(n for n in names if n.endswith(".dist-info/METADATA"))
+              meta = email.parser.Parser().parsestr(zf.read(meta_name).decode("utf-8"))
+              assert meta.get("Name") == "j-decision"
+              assert not meta.get_all("Requires-Dist"), f"Wheel must have 0 runtime deps: {meta.get_all('Requires-Dist')}"
+              assert any(n.endswith("/LICENSE") for n in names), "Missing LICENSE in wheel"
+              assert any(n.endswith("/NOTICE") for n in names), "Missing NOTICE in wheel"
+          with tarfile.open(sdists[0], "r:gz") as tf:
+              names = tf.getnames()
+              assert any(n.endswith("/PKG-INFO") for n in names), "Missing PKG-INFO in sdist"
+              assert any(n.endswith("/LICENSE") for n in names), "Missing LICENSE in sdist"
+              assert any(n.endswith("/NOTICE") for n in names), "Missing NOTICE in sdist"
+          EOF
+
+      - name: Publish Python SDK via OIDC Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        with:
+          packages-dir: dist-py/

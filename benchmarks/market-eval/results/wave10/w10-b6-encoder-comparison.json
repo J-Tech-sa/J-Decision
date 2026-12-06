@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "W10-B6",
+  "generatedAtUtc": "2026-12-05T02:00:32.407101+00:00",
+  "gitSha": "c7209dfb4878e08cfabbb72d12130a1e1e001ed3",
+  "modelSha256": "4a17696796ac404cb381d825602ffe1c1138326ca4d8d2eaf6e711c45a668a72",
+  "holdoutLockfileSha256": "15b243582c4b7b22ad5c9230d9f18b9c2cf53bb29f2d00bd1feea29bacdb7f3e",
+  "wanEgressBytes": 0,
+  "cloudSpendUsd": 0,
+  "peakVramMib": 4149,
+  "jDecision4bQ4_0Reference": {
+    "b1Receipt": "benchmarks/market-eval/results/wave10/w10-b1-core-continuity.json",
+    "b2Receipt": "benchmarks/market-eval/results/wave10/w10-b2-extended-audit.json",
+    "overallAccuracy": 0.9917,
+    "enAccuracy": 0.9883,
+    "arAccuracy": 0.995,
+    "ece15": 0.0218
+  },
+  "track1FixedStaticCpuEncoders": {
+    "ar": {
+      "language": "ar",
+      "slice": "extended_choice_k4",
+      "modelId": "UBC-NLP/MARBERTv2",
+      "license": "Apache-2.0 / MIT (non-PRC)",
+      "trainCount": 84,
+      "calCount": 36,
+      "testCount": 87,
+      "oodCount": 200,
+      "bestEarlyStopEpoch": 10,
+      "bestCalNll": 0.0378,
+      "trainGpuWallClockMs": 7466.59,
+      "fittedTemperature": 1.0,
+      "encoderFp32Accuracy": 1.0,
+      "encoderInt8Accuracy": 1.0,
+      "encoderEce15": 0.1284,
+      "mapieConformityScore": "aps",
+      "mapieConformalCoverage": 1.0,
+      "mapieSingletonRate": 0.9885,
+      "mapieEmptySetRate": 0.0,
+      "clsMahalanobisOod": {
+        "pcaDim": 34,
+        "nearOodAuroc": 0.7479,
+        "farOodAuroc": 0.832
+      },
+      "cpuServingPhysics": {
+        "gpuVramMibAtServe": 0.0,
+        "runtime": "onnxruntime_cpu",
+        "quantizerBackend": "onnx_pure_dynamic_uint8_per_channel",
+        "intraOpNumThreads": 6,
+        "interOpNumThreads": 1,
+        "excludedFp32NodesCount": 26,
+        "fp32P50Ms": 14.999,
+        "fp32P95Ms": 15.595,
+        "int8DynamicP50Ms": 6.428,
+        "int8DynamicP95Ms": 7.302,
+        "sub10msCpuAchieved": true
+      },
+      "jDecision4bQ4_0MatchedSlice": {
+        "matchedCount": 87,
+        "accuracy": 1.0,
+        "conformalCoverage": 1.0,
+        "gpuP50LatencyMs": 43.09
+      }
+    },
+    "en": {
+      "language": "en",
+      "slice": "extended_choice_k4",
+      "modelId": "answerdotai/ModernBERT-base",
+      "license": "Apache-2.0",
+      "trainCount": 60,
+      "calCount": 26,
+      "testCount": 79,
+      "oodCount": 200,
+      "bestEarlyStopEpoch": 2,
+      "bestCalNll": 0.0185,
+      "trainGpuWallClockMs": 2636.88,
+      "fittedTemperature": 1.0,
+      "encoderFp32Accuracy": 0.443,
+      "encoderInt8Accuracy": 0.4937,
+      "encoderEce15": 0.1725,
+      "mapieConformityScore": "aps",
+      "mapieConformalCoverage": 0.962,
+      "mapieSingletonRate": 0.0,
+      "mapieEmptySetRate": 0.0,
+      "clsMahalanobisOod": {
+        "pcaDim": 24,
+        "nearOodAuroc": 0.6004,
+        "farOodAuroc": 0.9599
+      },
+      "cpuServingPhysics": {
+        "gpuVramMibAtServe": 0.0,
+        "runtime": "onnxruntime_cpu",
+        "quantizerBackend": "onnx_pure_dynamic_uint8_per_channel",
+        "intraOpNumThreads": 6,
+        "interOpNumThreads": 1,
+        "excludedFp32NodesCount": 58,
+        "fp32P50Ms": 24.706,
+        "fp32P95Ms": 26.26,
+        "int8DynamicP50Ms": 11.874,
+        "int8DynamicP95Ms": 13.077,
+        "sub10msCpuAchieved": false
+      },
+      "jDecision4bQ4_0MatchedSlice": {
+        "matchedCount": 79,
+        "accuracy": 1.0,
+        "conformalCoverage": 1.0,
+        "gpuP50LatencyMs": 38.49
+      }
+    }
+  },
+  "track2ZeroShotAndStructuralLimits": {
+    "zeroShotBaselines": {
+      "xlm_roberta_large_xnli": {
+        "key": "xlm_roberta_large_xnli",
+        "modelId": "joeddav/xlm-roberta-large-xnli",
+        "license": "MIT",
+        "kind": "nli",
+        "evalTarget": "bilingual_ar_en",
+        "count": 1200,
+        "totalForwardPairs": 6400,
+        "gpuEvalWallClockMs": 10360.67,
+        "zeroShotAccuracy": 0.5317,
+        "zeroShotEce15": 0.3001,
+        "byLanguageAccuracy": {
+          "ar": 0.48,
+          "en": 0.5833
+        },
+        "bySliceAccuracy": {
+          "dialects_code_switch": 0.5909,
+          "extended_choice_k12": 0.5259,
+          "extended_choice_k4": 0.6566,
+          "extended_choice_k8": 0.6689,
+          "extended_enterprise_noul": 0.625,
+          "extended_score_k5": 0.1958
+        },
+        "matchedJDecision4bQ4_0Scope": "test_bilingual_1200",
+        "matchedJDecision4bQ4_0Accuracy": 0.9917,
+        "jDecision4bAdvantagePp": 46.0,
+        "beatsByAtLeast15Pp": true
+      },
+      "mmarco_mminilmv2": {
+        "key": "mmarco_mminilmv2",
+        "modelId": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+        "license": "Apache-2.0",
+        "kind": "cross_encoder",
+        "evalTarget": "bilingual_ar_en",
+        "count": 1200,
+        "totalForwardPairs": 6400,
+        "gpuEvalWallClockMs": 1520.31,
+        "zeroShotAccuracy": 0.2667,
+        "zeroShotEce15": 0.094,
+        "byLanguageAccuracy": {
+          "ar": 0.2717,
+          "en": 0.2617
+        },
+        "bySliceAccuracy": {
+          "dialects_code_switch": 0.2955,
+          "extended_choice_k12": 0.1185,
+          "extended_choice_k4": 0.2651,
+          "extended_choice_k8": 0.1788,
+          "extended_enterprise_noul": 0.4757,
+          "extended_score_k5": 0.1292
+        },
+        "matchedJDecision4bQ4_0Scope": "test_bilingual_1200",
+        "matchedJDecision4bQ4_0Accuracy": 0.9917,
+        "jDecision4bAdvantagePp": 72.5,
+        "beatsByAtLeast15Pp": true
+      },
+      "deberta_v3_large_nli": {
+        "key": "deberta_v3_large_nli",
+        "modelId": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+        "license": "MIT",
+        "kind": "nli",
+        "evalTarget": "en",
+        "count": 600,
+        "totalForwardPairs": 3200,
+        "gpuEvalWallClockMs": 7034.53,
+        "zeroShotAccuracy": 0.4633,
+        "zeroShotEce15": 0.1723,
+        "byLanguageAccuracy": {
+          "en": 0.4633
+        },
+        "bySliceAccuracy": {
+          "dialects_code_switch": 0.482,
+          "extended_choice_k12": 0.3818,
+          "extended_choice_k4": 0.4937,
+          "extended_choice_k8": 0.3016,
+          "extended_enterprise_noul": 0.75,
+          "extended_score_k5": 0.2
+        },
+        "matchedJDecision4bQ4_0Scope": "test_en_600",
+        "matchedJDecision4bQ4_0Accuracy": 0.9883,
+        "jDecision4bAdvantagePp": 52.5,
+        "beatsByAtLeast15Pp": true
+      },
+      "bart_large_mnli": {
+        "key": "bart_large_mnli",
+        "modelId": "facebook/bart-large-mnli",
+        "license": "MIT",
+        "kind": "nli",
+        "evalTarget": "en",
+        "count": 600,
+        "totalForwardPairs": 3200,
+        "gpuEvalWallClockMs": 5223.47,
+        "zeroShotAccuracy": 0.6233,
+        "zeroShotEce15": 0.2659,
+        "byLanguageAccuracy": {
+          "en": 0.6233
+        },
+        "bySliceAccuracy": {
+          "dialects_code_switch": 0.6906,
+          "extended_choice_k12": 0.8,
+          "extended_choice_k4": 0.9241,
+          "extended_choice_k8": 0.6508,
+          "extended_enterprise_noul": 0.5,
+          "extended_score_k5": 0.4
+        },
+        "matchedJDecision4bQ4_0Scope": "test_en_600",
+        "matchedJDecision4bQ4_0Accuracy": 0.9883,
+        "jDecision4bAdvantagePp": 36.5,
+        "beatsByAtLeast15Pp": true
+      }
+    },
+    "minJDecision4bAdvantagePp": 36.5,
+    "structuralKAndLongContext": {
+      "jevalEnTotalRows": 5231,
+      "cleanKgt62": {
+        "count": 601,
+        "familiesMaxK": {
+          "aida-testc": 255,
+          "clinc150": 151,
+          "helmet": 220,
+          "lex-glue-ledgar": 100
+        },
+        "encoderStaticHeadApplicable": false,
+        "encoderReason": "Fixed C-way classifier head cannot emit unseen dynamic K=100..255 labels without full schema re-labeling + retraining.",
+        "nliCrossEncoderForwardPassesRequired": 100590,
+        "jDecision4bRadix62MaxPassesPerRow": 2,
+        "jDecision4bQ4_0CleanAcc": 0.7421
+      },
+      "longContext8kTo32k": {
+        "countGe12000Chars": 895,
+        "encoderMaxSeqTokens": {
+          "MARBERTv2": 512,
+          "ModernBERT-base": 8192,
+          "xlm-roberta-large-xnli": 512,
+          "DeBERTa-v3-large-mnli": 512,
+          "bart-large-mnli": 1024
+        },
+        "xlmRoBERTaTruncatedRowsPct": 100.0,
+        "jDecision4bContextWindowTokens": 262144,
+        "jDecision4bQ4_0CleanOverallAcc": 0.6634,
+        "jDecision4bQ4_0AllItemsAcc": 0.6653,
+        "longContextGe12kCharsAcc": 0.7542
+      }
+    }
+  },
+  "track3SchemaChurnTcoAndCloudBoundary": {
+    "assumptions": {
+      "staticEncoderChangeHours": 16.0,
+      "jDecisionZeroShotChangeHours": 0.5,
+      "engineeringRateUsdPerHour": 85.0,
+      "local8GbWorkstationAmortMonthlyUsd": 125.0,
+      "marginalDecisionApiCostUsd": 0.0
+    },
+    "breakEvenSchemaChangesPerYear": 2,
+    "weeklyChurn52PerYear": {
+      "schemaChangesPerYear": 52,
+      "staticEncoderRetrainAnnualUsd": 70798.0,
+      "jDecision4bAnnualUsd": 3710.0,
+      "annualSavingsWithJDecisionUsd": 67088.0,
+      "winner": "J-Decision-4B"
+    },
+    "schedule": [
+      {
+        "schemaChangesPerYear": 1,
+        "staticEncoderRetrainAnnualUsd": 1361.5,
+        "jDecision4bAnnualUsd": 1542.5,
+        "annualSavingsWithJDecisionUsd": -181.0,
+        "winner": "Static CPU Encoder"
+      },
+      {
+        "schemaChangesPerYear": 4,
+        "staticEncoderRetrainAnnualUsd": 5446.0,
+        "jDecision4bAnnualUsd": 1670.0,
+        "annualSavingsWithJDecisionUsd": 3776.0,
+        "winner": "J-Decision-4B"
+      },
+      {
+        "schemaChangesPerYear": 12,
+        "staticEncoderRetrainAnnualUsd": 16338.0,
+        "jDecision4bAnnualUsd": 2010.0,
+        "annualSavingsWithJDecisionUsd": 14328.0,
+        "winner": "J-Decision-4B"
+      },
+      {
+        "schemaChangesPerYear": 26,
+        "staticEncoderRetrainAnnualUsd": 35399.0,
+        "jDecision4bAnnualUsd": 2605.0,
+        "annualSavingsWithJDecisionUsd": 32794.0,
+        "winner": "J-Decision-4B"
+      },
+      {
+        "schemaChangesPerYear": 52,
+        "staticEncoderRetrainAnnualUsd": 70798.0,
+        "jDecision4bAnnualUsd": 3710.0,
+        "annualSavingsWithJDecisionUsd": 67088.0,
+        "winner": "J-Decision-4B"
+      }
+    ],
+    "cloudAllowedBoundary": {
+      "model": "Gemini Decision-1",
+      "measuredPricePer1MDecisionsUsd": 33.83,
+      "measuredCost120RequestsUsd": 0.00406,
+      "measuredAccuracy": 0.9056,
+      "receiptReference": "benchmarks/market-eval/results/wave10/w10-b4-proof-c-v2.json",
+      "whenCloudWins": "External WAN egress legally permitted and PDPL Article 29 zero-WAN residency not required (100% capex-free for spiky workloads).",
+      "whenSovereignLocalMandatory": "Air-gapped networks or strict Saudi PDPL Article 29 / NCA ECC-2:2024 sovereign zero-WAN processing."
+    }
+  },
+  "rowsReceipt": {
+    "path": "benchmarks/market-eval/results/wave10/w10-b6-encoder-comparison.rows.jsonl",
+    "sha256": "950daf78c462fba64afd3e5778d295e6ba89bd0e03255fa72a2872a66c17fe59",
+    "count": 3766
+  },
+  "gates": {
+    "zeroPrcModelsEnforced": true,
+    "track1HonestCpuSub10msMeasured": false,
+    "track1ZeroGpuServeVerified": true,
+    "track1MapieCoverageGe85": true,
+    "track1MapieEmptyRateLe05": true,
+    "track2AllFourBaselinesBeatenByGe15Pp": true,
+    "track2StructuralLimitsVerified": true,
+    "zeroWanEgress": true,
+    "peakVramRecorded": true
+  },
+  "overallPassed": false
+}

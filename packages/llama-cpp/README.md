@@ -1,0 +1,63 @@
+# `@j-tech/decision-llama`
+
+Zero-dependency TypeScript inference adapters connecting **`J-Decision`** to local `llama.cpp` (`llama-server` / `llama-server-decisions`), `vLLM`, and `Ollama` backends over Mode `0660` POSIX Unix Domain Sockets or loopback HTTP (`0.0 B` WAN egress).
+
+- **Zero Third-Party Runtime Dependencies** (`node:http`, `node:https`, `node:net`, `node:fs` only)
+- **Node.js:** `>= 22.18.0`
+- **License:** `Apache-2.0`
+
+---
+
+## Install
+
+```bash
+pnpm add @j-tech/decision @j-tech/decision-llama
+```
+
+---
+
+## Backends & Transports
+
+- **`createLlamaServerBackend`:** Connects to `llama-server` / `llama-server-decisions` over `--socket` (`Mode 0660` UDS) or loopback HTTP (`127.0.0.1`), supporting native single-pass candidate logit scoring and Layer-23 hidden-state extraction via `POST /v1/decisions`.
+- **`createVllmBackend`:** OpenAI-compatible local `vLLM` completions adapter (`logprobs`, optional sidecar embedding adapter for OOD detection).
+- **`createOllamaBackend`:** Local Ollama daemon adapter (`logprobs` + optional sidecar embedding adapter).
+- **`createSystemOneClient`:** Zero-dependency TypeScript client for `j-decision serve` (`POST /v1/systemone`, `GET /health`, `GET /ready`) over Mode `0660` POSIX UDS or loopback HTTP with Bearer auth, automatic `Infinity` restoration, and mid-flight socket destruction via `signal?: AbortSignal` (client-level or per-request).
+
+> **GPU & Deployment Tip:** On hybrid Intel + NVIDIA workstations running Vulkan builds of `llama-server-decisions`, pass `--device Vulkan1` so inference binds to the discrete GPU instead of `Vulkan0` integrated shared memory. Keep fast `--cot-mode off` System-1 workers separate from opt-in `--parallel 1` CoT instances.
+
+---
+
+## Usage (`Mode 0660` UDS or Loopback)
+
+```ts
+import { createLlamaServerBackend, createSystemOneClient } from '@j-tech/decision-llama';
+
+const backend = createLlamaServerBackend({
+  baseUrl: 'http://127.0.0.1:18080',
+  // Or POSIX UDS: socketPath: '/run/j-decision/llama.sock',
+  modelId: 'google/gemma-4-E4B-it',
+  preferNativeEndpoint: true,
+});
+
+const controller = new AbortController();
+const client = createSystemOneClient({
+  url: 'http://127.0.0.1:4460',
+  // Or POSIX UDS: socketPath: '/run/j-decision/decision.sock',
+  signal: controller.signal, // Optional default AbortSignal destroying active sockets mid-flight
+});
+
+async function evaluateWithAbort(): Promise<void> {
+  const reqAbort = new AbortController();
+  await client.evaluate(
+    {
+      context: { text: 'Staging health check returned HTTP 200.', domain: 'operations' },
+      questions: { approve: { type: 'boolean', instructions: 'Safe to promote?' } },
+    },
+    { timeoutMs: 10_000, signal: reqAbort.signal },
+  );
+}
+
+void backend;
+void client;
+void evaluateWithAbort;
+```

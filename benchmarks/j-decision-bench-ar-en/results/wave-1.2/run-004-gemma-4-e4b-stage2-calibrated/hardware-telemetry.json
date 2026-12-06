@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "status": "COMPLETE",
+  "modelId": "google/gemma-4-E4B-it",
+  "modelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+  "placement": "GPU-fit (-ngl 99, RTX 4060 8 GB, no mmproj)",
+  "ngl": 99,
+  "hardware": {
+    "cpuModel": "Intel(R) Core(TM) i9-14900HX",
+    "logicalCpus": 30,
+    "ramTotalGib": 62.4,
+    "gpuName": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpuTotalMib": 8188
+  },
+  "memory": {
+    "rssMib": 4728.5,
+    "hwmMib": 5225.3,
+    "peakVramMib": 3133
+  },
+  "oneQuestion256Tok": {
+    "samples": 15,
+    "meanPromptTokens": 275.5,
+    "p50Ms": 177.73,
+    "p95Ms": 185.96
+  },
+  "tenQuestionsShared2KTok": {
+    "batches": 7,
+    "meanPrefixQ1Tokens": 2015,
+    "p50Ms": 1905.96,
+    "p95Ms": 1922.71
+  },
+  "outputTokensTotal": 0,
+  "wanEgressBytes": 0,
+  "telemetrySha256": "446f4952a44a153df8e1b1aff1b71325df36d7ae8ec0b73565e5c22f46f4c41c"
+}

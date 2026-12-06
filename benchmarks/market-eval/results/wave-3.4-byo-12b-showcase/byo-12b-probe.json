@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "backend": "llama",
+  "backendKind": "llama_server_native_decisions",
+  "modelId": "google/gemma-4-12b-it",
+  "modelIdSource": "flag",
+  "promptTemplate": "gemma_turn",
+  "provenance": {
+    "trusted": true,
+    "status": "PROVENANCE_TRUSTED",
+    "reasonCode": "OK_VERIFIED_APACHE_OR_PERMISSIVE",
+    "reason": "Verified google/gemma-4-12b-it under Apache-2.0.",
+    "resolvedModelId": "google/gemma-4-12b-it",
+    "resolvedLicense": "Apache-2.0",
+    "attestation": "verified_gate_j",
+    "gateJAllowlisted": true,
+    "prcFlagged": false
+  },
+  "scoringProbe": {
+    "ok": true,
+    "questionId": "probe_noul",
+    "promptTokens": 64,
+    "outputTokens": 0,
+    "wanEgressBytes": 0,
+    "latencyMs": 147.29118699999998,
+    "optionKeyLogits": {
+      "yes": 27.04277992248535,
+      "no": 28.676193237304688
+    },
+    "nativeEmbeddingDim": 3840
+  },
+  "embedder": {
+    "ok": true,
+    "modelId": "google/embeddinggemma-2",
+    "mode": "local_sidecar",
+    "dimension": 768,
+    "l2Norm": 0.9999999822891107
+  },
+  "outputTokens": 0,
+  "wanEgressBytes": 0,
+  "durationMs": 162.461409
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "corpusName": "J-DecisionBank-AR-EN-150K-Distilled",
+  "executionMode": "OFFLINE_APACHE2_TEACHER_DISTILLATION",
+  "provenanceLicense": "Apache-2.0",
+  "cloudApiCalls": 0,
+  "wanEgressBytes": 0,
+  "totalRecords": 150000,
+  "inputCorpusSha256": "a705662bdde722d0cc07326a46ef81562133d5fbfa26bebde63af368dcd72502",
+  "distilledCorpusSha256": "916285b89e7d35ed512992eb2414dc705822a90c69d7d580a6e15c8744c85c55",
+  "receiptSha256": "09f33748e97cc645af6e738906ff87ee51e79d1ff8d1633f63565a56ea754f9e",
+  "schemaValidationSummary": {
+    "records": 150000,
+    "uniqueIds": 150000,
+    "splitGroupCount": 84583,
+    "contrastPairCount": 19319,
+    "retrievalTopicsEn": 0,
+    "retrievalTopicsAr": 0,
+    "evalChecked": false
+  }
+}

@@ -1,0 +1,7 @@
+packages:
+  - 'packages/*'
+
+nodeLinker: isolated
+packageImportMethod: clone-or-copy
+verifyDepsBeforeRun: false
+blockExoticSubdeps: true

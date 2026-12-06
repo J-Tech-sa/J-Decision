@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "COMPLETE",
+  "modelId": "google/gemma-4-E4B-it",
+  "modelSha256": "4a17696796ac404cb381d825602ffe1c1138326ca4d8d2eaf6e711c45a668a72",
+  "placement": "Vulkan1 (discrete GPU 8 GB edge check)",
+  "ngl": 99,
+  "preferNativeEndpoint": true,
+  "usePriorDebiasing": false,
+  "promptTemplate": "gemma_turn",
+  "hardware": {
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 285HX",
+    "logicalCpus": 24,
+    "ramTotalGib": 125.2,
+    "gpuName": "NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU",
+    "gpuTotalMib": 24463
+  },
+  "memory": {
+    "rssMib": 3162.6,
+    "hwmMib": 5264.5,
+    "peakVramMib": 3462
+  },
+  "oneQuestion256Tok": {
+    "samples": 10,
+    "meanPromptTokens": 286.2,
+    "p50Ms": 41.53,
+    "p95Ms": 43.97
+  },
+  "tenQuestionsShared2KTok": {
+    "batches": 5,
+    "meanPrefixQ1Tokens": 2015,
+    "p50Ms": 403,
+    "p95Ms": 415.71
+  },
+  "outputTokensTotal": 0,
+  "wanEgressBytes": 0,
+  "telemetrySha256": "f446457694654a3dfc60fe68c5d207b0a7199ce5741f49910bac8df1646e0dd0"
+}

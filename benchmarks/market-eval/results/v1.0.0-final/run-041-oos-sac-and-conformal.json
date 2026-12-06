@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 2,
+  "generatedAtUtc": "2026-11-30T22:49:52.785Z",
+  "sourceRunDir": "benchmarks/j-decision-bench-ar-en/results/wave-3.3c-full/run-041-gemma-4-e4b-stage3-lora-wave33c-opt-a-raw",
+  "calLogitsRelPath": "benchmarks/j-decision-bench-ar-en/results/wave-3.3c-full/artifacts/cal-logits.jsonl",
+  "calibratorSha256": "ed65c0f113291d10cabd697d908676d0625f314b97f75e1d476fc209d4b29e3f",
+  "conformalSha256": "65a71c5739c481ea2f5a583b04e826b7960cbc0c0d9782b42a297bd63b3ff0fd",
+  "sacProbabilitySource": "calibrator_oof",
+  "calSampleCount": 300,
+  "testSampleCount": 700,
+  "outOfSampleSacBonferroniLtt": {
+    "method": "fixed_grid_bonferroni_ltt",
+    "candidateGridSize": 20,
+    "sacAt5Pct": {
+      "overall": {
+        "evaluationTag": "calibrated_oof",
+        "threshold": 0.94,
+        "maxError": 0.05,
+        "delta": 0.1,
+        "minZeroErrorSamples": 45,
+        "totalCount": 700,
+        "acceptedCount": 497,
+        "acceptedErrors": 8,
+        "coverage": 0.71,
+        "empiricalErrorRate": 0.01609657947686117,
+        "upperErrorBound": 0.026014899374725786,
+        "riskGuaranteeSatisfied": true,
+        "miscalibratedRiskBreach": false
+      },
+      "enAtGlobalCalThreshold": {
+        "evaluationTag": "calibrated_oof",
+        "threshold": 0.94,
+        "maxError": 0.05,
+        "delta": 0.1,
+        "minZeroErrorSamples": 45,
+        "totalCount": 350,
+        "acceptedCount": 233,
+        "acceptedErrors": 6,
+        "coverage": 0.6657142857142857,
+        "empiricalErrorRate": 0.02575107296137339,
+        "upperErrorBound": 0.044762834879126245,
+        "riskGuaranteeSatisfied": true,
+        "miscalibratedRiskBreach": false
+      },
+      "arAtGlobalCalThreshold": {
+        "evaluationTag": "calibrated_oof",
+        "threshold": 0.94,
+        "maxError": 0.05,
+        "delta": 0.1,
+        "minZeroErrorSamples": 45,
+        "totalCount": 350,
+        "acceptedCount": 264,
+        "acceptedErrors": 2,
+        "coverage": 0.7542857142857143,
+        "empiricalErrorRate": 0.007575757575757576,
+        "upperErrorBound": 0.020033789262289048,
+        "riskGuaranteeSatisfied": true,
+        "miscalibratedRiskBreach": false
+      },
+      "perLangCalFitReference": {
+        "en": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": null,
+          "maxError": 0.05,
+          "delta": 0.1,
+          "minZeroErrorSamples": 45,
+          "totalCount": 350,
+          "acceptedCount": 0,
+          "acceptedErrors": 0,
+          "coverage": 0,
+          "empiricalErrorRate": null,
+          "upperErrorBound": 1,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "ar": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.94,
+          "maxError": 0.05,
+          "delta": 0.1,
+          "minZeroErrorSamples": 45,
+          "totalCount": 350,
+          "acceptedCount": 264,
+          "acceptedErrors": 2,
+          "coverage": 0.7542857142857143,
+          "empiricalErrorRate": 0.007575757575757576,
+          "upperErrorBound": 0.020033789262289048,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        }
+      }
+    },
+    "sacAt1Pct": {
+      "feasible": false,
+      "threshold": null,
+      "coverage": 0,
+      "acceptedCount": 0,
+      "minZeroErrorSamples": 528,
+      "calSampleCount": 300,
+      "reason": "SAC@1% at delta=0.10 under Bonferroni grid (|Lambda|=20) requires >= 528 zero-error samples in cal (not satisfied on N_cal=300)."
+    }
+  },
+  "outOfSampleSacFixedSequenceLttReference": {
+    "note": "True 5-fold OOF calibrator.oofProbabilities evaluated under pre-Bonferroni fixed-sequence LTT (replaces earlier leaked in-sample Wave 4C fit that caused EN CP UB 0.0529 > 0.05).",
+    "sacAt5Pct": {
+      "overall": {
+        "evaluationTag": "calibrated_oof",
+        "threshold": 0.8352857540332683,
+        "maxError": 0.05,
+        "delta": 0.1,
+        "minZeroErrorSamples": 45,
+        "totalCount": 700,
+        "acceptedCount": 601,
+        "acceptedErrors": 17,
+        "coverage": 0.8585714285714285,
+        "empiricalErrorRate": 0.028286189683860232,
+        "upperErrorBound": 0.039061552494420226,
+        "riskGuaranteeSatisfied": true,
+        "miscalibratedRiskBreach": false
+      },
+      "enAtGlobalCalThreshold": {
+        "evaluationTag": "calibrated_oof",
+        "threshold": 0.8352857540332683,
+        "maxError": 0.05,
+        "delta": 0.1,
+        "minZeroErrorSamples": 45,
+        "totalCount": 350,
+        "acceptedCount": 290,
+        "acceptedErrors": 12,
+        "coverage": 0.8285714285714286,
+        "empiricalErrorRate": 0.041379310344827586,
+        "upperErrorBound": 0.06070300087894154,
+        "riskGuaranteeSatisfied": false,
+        "miscalibratedRiskBreach": false
+      },
+      "arAtGlobalCalThreshold": {
+        "evaluationTag": "calibrated_oof",
+        "threshold": 0.8352857540332683,
+        "maxError": 0.05,
+        "delta": 0.1,
+        "minZeroErrorSamples": 45,
+        "totalCount": 350,
+        "acceptedCount": 311,
+        "acceptedErrors": 5,
+        "coverage": 0.8885714285714286,
+        "empiricalErrorRate": 0.01607717041800643,
+        "upperErrorBound": 0.029617391833934192,
+        "riskGuaranteeSatisfied": true,
+        "miscalibratedRiskBreach": false
+      },
+      "perLangCalFitReference": {
+        "en": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.9545181495606843,
+          "maxError": 0.05,
+          "delta": 0.1,
+          "minZeroErrorSamples": 45,
+          "totalCount": 350,
+          "acceptedCount": 222,
+          "acceptedErrors": 3,
+          "coverage": 0.6342857142857142,
+          "empiricalErrorRate": 0.013513513513513514,
+          "upperErrorBound": 0.029844824784934332,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "ar": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.7343887350203919,
+          "maxError": 0.05,
+          "delta": 0.1,
+          "minZeroErrorSamples": 45,
+          "totalCount": 350,
+          "acceptedCount": 322,
+          "acceptedErrors": 8,
+          "coverage": 0.92,
+          "empiricalErrorRate": 0.024844720496894408,
+          "upperErrorBound": 0.04004317599482121,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        }
+      }
+    },
+    "sacAt1Pct": {
+      "feasible": false,
+      "threshold": null,
+      "coverage": 0,
+      "acceptedCount": 0,
+      "minZeroErrorSamples": 230,
+      "calSampleCount": 300,
+      "reason": "SAC@1% at delta=0.10 under fixed-sequence LTT requires >= 230 zero-error samples in cal (not satisfied on N_cal=300)."
+    }
+  },
+  "historicalInSampleSweepSuperseded": {
+    "note": "run-041 bench-summary.json empirical_sweep thresholds were fit on test.jsonl (N=700) in-sample and earlier Wave 4C fixed-sequence thresholds leaked in-sample cal temperatures; both are retired from headline OOS claims.",
+    "sacAt5PctCoverage": 0.9028571428571428,
+    "sacAt5PctEvaluationTag": "empirical_sweep",
+    "sacAt1PctCoverage": 0.5642857142857143,
+    "sacAt1PctEvaluationTag": "empirical_sweep",
+    "retiredLeakedInSampleCalFitCoverage": 0.8628571428571429
+  },
+  "conformalComparisonOnRun041Test": {
+    "historicalRun040PlainRaps": {
+      "coverage": 0.9714285714285714,
+      "singletonRate": 0.7585714285714286
+    },
+    "historicalRun041OptARaps": {
+      "coverage": 0.97,
+      "singletonRate": 0.7585714285714286,
+      "singletonAccuracy": 0.9642184557438794,
+      "meanSetSize": 1.6214285714285714
+    },
+    "artifactsV1LacConformal": {
+      "method": "lac",
+      "alpha": 0.1,
+      "rawCoverageWithoutFallback": 0.9142857142857143,
+      "coverageWithEmptyFallback": 0.94,
+      "coverage": 0.94,
+      "singletonCount": 655,
+      "singletonRate": 0.9357142857142857,
+      "singletonAccuracy": 0.9603053435114504,
+      "singletonGainVsHistoricalRun041Pp": 17.71,
+      "meanSetSize": 1.02,
+      "emptyFallbackCount": 34,
+      "emptyFallbackRate": 0.0486,
+      "byLanguage": {
+        "en": {
+          "rawCoverageWithoutFallback": 0.9285714285714286,
+          "coverageWithEmptyFallback": 0.9314285714285714,
+          "coverage": 0.9314285714285714,
+          "singletonRate": 0.9628571428571429,
+          "singletonAccuracy": 0.9317507418397626,
+          "emptyFallbackCount": 2
+        },
+        "ar": {
+          "rawCoverageWithoutFallback": 0.9,
+          "coverageWithEmptyFallback": 0.9485714285714286,
+          "coverage": 0.9485714285714286,
+          "singletonRate": 0.9085714285714286,
+          "singletonAccuracy": 0.9905660377358491,
+          "emptyFallbackCount": 32
+        }
+      }
+    }
+  }
+}

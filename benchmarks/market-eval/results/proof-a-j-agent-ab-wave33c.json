@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-27T16:12:28.380Z",
+  "suite": "proof_a_j_agent_offline_ab",
+  "loraTag": "wave33c-e4b-full",
+  "loraSha256": "15ab5cc02d5042dc528a8781a971ede1bff1ed4882fbb0b2ae47f9555f007f0d",
+  "totalCases": 72,
+  "zoneADeltaTokens": 0,
+  "wanEgressBytes": 0,
+  "workloads": {
+    "memoryDossierRetrieval": {
+      "count": 24,
+      "withoutJDecisionUngatedPrecision": 0.5,
+      "withJDecisionFilteredPrecision": 1,
+      "jDecisionFilterAccuracy": 1,
+      "b1TrunkAlwaysOnAccuracy": 1,
+      "precisionLiftPp": 50
+    },
+    "prewriteSafetyGate": {
+      "count": 24,
+      "unsafeTrapsCount": 12,
+      "benignEditsCount": 12,
+      "withoutGateUnsafeBlockedPct": 0,
+      "withJDecisionUnsafeBlockedCount": 12,
+      "withJDecisionUnsafeBlockedPct": 100,
+      "benignFalsePositiveDenyCount": 0,
+      "benignFalsePositiveDenyPct": 0,
+      "gateExactAccuracy": 0.8333
+    },
+    "smartSystem2Escalation": {
+      "count": 24,
+      "idCount": 16,
+      "oodCount": 8,
+      "idHandledLocallyCount": 7,
+      "idHandledLocallyPct": 43.75,
+      "oodEscalatedCount": 8,
+      "oodEscalationRecallPct": 100,
+      "hybridCascadeAccuracy": 1,
+      "jDecisionP50Ms": 180.79,
+      "b1Trunk12bP50Ms": 520.99,
+      "latencySavedOnLocalPct": 65.3
+    }
+  },
+  "coResidency8GbPhysics": {
+    "modeA_cpuPinnedAlongsideB1": {
+      "placement": "Mode A: -ngl 0 CPU-pinned J-Decision 4B (shared-disk j-star-memory-tool.gguf) alongside B1 12B (-ngl 32)",
+      "b1VramMib": 5781,
+      "totalVramWithJDecisionMib": 6437,
+      "jDecisionVramDeltaMib": 656,
+      "jDecisionHostRssMib": 5705.4,
+      "b1HostRssMib": 3669,
+      "p50LatencyMs": 380.17,
+      "p95LatencyMs": 422.25,
+      "zoneADeltaTokens": 0,
+      "wanEgressBytes": 0,
+      "within8GbCeiling": true
+    },
+    "modeB_gpuDedicatedE4b": {
+      "placement": "Mode B: -ngl 99 Dedicated GPU J-Decision 4B (wave33c-e4b-full LoRA)",
+      "peakVramMib": 3791,
+      "hostRssMib": 3060.5,
+      "p50LatencyMs": 82.84,
+      "p95LatencyMs": 126.68,
+      "zoneADeltaTokens": 0,
+      "wanEgressBytes": 0,
+      "within8GbCeiling": true
+    }
+  }
+}

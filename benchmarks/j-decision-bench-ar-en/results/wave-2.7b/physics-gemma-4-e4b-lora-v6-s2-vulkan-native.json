@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "status": "COMPLETE",
+  "modelId": "google/gemma-4-E4B-it",
+  "modelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+  "placement": "Vulkan GPU (-ngl 99, unmerged --lora v6-s2, --ctx-size 8192 --kv-unified --swa-full --flash-attn auto --cache-ram 0, POST /v1/decisions)",
+  "ngl": 99,
+  "preferNativeEndpoint": true,
+  "usePriorDebiasing": false,
+  "promptTemplate": "gemma_turn",
+  "hardware": {
+    "cpuModel": "Intel(R) Core(TM) i9-14900HX",
+    "logicalCpus": 30,
+    "ramTotalGib": 62.4,
+    "gpuName": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpuTotalMib": 8188
+  },
+  "memory": {
+    "rssMib": 3.7,
+    "hwmMib": 3.7,
+    "peakVramMib": 3599
+  },
+  "oneQuestion256Tok": {
+    "samples": 15,
+    "meanPromptTokens": 286.5,
+    "p50Ms": 98.4,
+    "p95Ms": 108.63
+  },
+  "tenQuestionsShared2KTok": {
+    "batches": 7,
+    "meanPrefixQ1Tokens": 2015,
+    "p50Ms": 1137.48,
+    "p95Ms": 1148.73
+  },
+  "sixtyFourQuestionsShared4KTok": {
+    "batches": 5,
+    "meanPrefixQ1Tokens": 3912,
+    "p50Ms": 4614.46,
+    "p95Ms": 4777.46
+  },
+  "outputTokensTotal": 0,
+  "wanEgressBytes": 0,
+  "telemetrySha256": "c8087f7c7d228d968396037ba9059bc0c41f22cb83bc7160a50ff6cd4b69b8aa"
+}

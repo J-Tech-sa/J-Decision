@@ -1,0 +1,85 @@
+# J-Decision Air-Gap UDS-Only Compose Example (`network_mode: "none"`, `0` TCP ports, `0.0 B` WAN)
+#
+# Use this topology for regulated air-gapped sovereign deployments (Saudi PDPL Article 29 /
+# NCA ECC-2:2024) where `j-decision` runs inside a kernel network namespace with ZERO network
+# interfaces (`network_mode: "none"`) and communicates exclusively over Mode `0660` POSIX Unix
+# Domain Sockets mounted under `/run/j-decision`.
+#
+# Prerequisites:
+#   mkdir -p ./run ./artifacts
+#   chmod 0750 ./run
+#   # Start host-supervised llama-server-decisions on ./run/llama.sock (Mode 0660, readable by UID/GID 10001)
+#   # Place calibrated artifacts (calibrator.json, conformal.json, ood-index.json) in ./artifacts/
+#   export J_DECISION_SHADOW_HASH_SALT="$(openssl rand -hex 32)"
+#   docker build --network=none -t j-decision:1.0.0 .
+#   docker compose -f docker-compose.airgap-uds.yml up -d
+#
+# Clients connect over the host Unix socket `./run/systemone.sock` (no TCP listener or port mapping):
+#   curl --unix-socket ./run/systemone.sock http://localhost/ready
+
+volumes:
+  j_decision_shadow:
+
+services:
+  j-decision:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${J_DECISION_IMAGE:-j-decision:1.0.0}
+    restart: unless-stopped
+    network_mode: "none"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 2g
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    environment:
+      NO_PROXY: "*"
+      no_proxy: "*"
+      J_DECISION_HEALTHCHECK_SOCKET: /run/j-decision/systemone.sock
+      J_DECISION_SHADOW_HASH_SALT: ${J_DECISION_SHADOW_HASH_SALT:?Set J_DECISION_SHADOW_HASH_SALT (32+ char secret) before docker compose up}
+    volumes:
+      - ./run:/run/j-decision
+      - ./artifacts:/var/lib/j-decision/artifacts:ro
+      - j_decision_shadow:/var/lib/j-decision/shadow
+    command:
+      - serve
+      - --backend
+      - llama
+      - --socket
+      - /run/j-decision/llama.sock
+      - --model-id
+      - ${J_DECISION_MODEL_ID:-J-Tech-sa/J-Decision-4B}
+      - --listen-socket
+      - /run/j-decision/systemone.sock
+      - --calibrator
+      - /var/lib/j-decision/artifacts/calibrator.json
+      - --conformal
+      - /var/lib/j-decision/artifacts/conformal.json
+      - --ood-index
+      - /var/lib/j-decision/artifacts/ood-index.json
+      - --risk-gate
+      - --taac-rules
+      - gcc_and_global
+      - --cot-mode
+      - off
+      - --shadow-log
+      - /var/lib/j-decision/shadow/overrides.jsonl
+      - --shadow-hash-salt-env
+      - J_DECISION_SHADOW_HASH_SALT
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "import('node:http').then(({default:h})=>{const r=h.get({socketPath:'/run/j-decision/systemone.sock',path:'/ready',timeout:4000},res=>process.exit(res.statusCode===200?0:1));r.on('error',()=>process.exit(1));r.on('timeout',()=>{r.destroy();process.exit(1);});});",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

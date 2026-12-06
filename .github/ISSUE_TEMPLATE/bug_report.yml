@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a bug in J-Decision packages, CLI, Python SDK, or model control plane (do NOT report security vulnerabilities here)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy & Security Notice:** Do **NOT** paste real citizen National IDs, Iqamas, IBANs, ZATCA TINs, phone numbers, credentials, or suspected security vulnerabilities here. For security bugs, use [SECURITY.md](https://github.com/J-Tech-sa/J-Decision/blob/main/SECURITY.md) / GitHub Security Advisories.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - "@j-tech/decision (Core engine / calibration / conformal / OOD)"
+        - "@j-tech/decision-llama (llama.cpp / vLLM / Ollama / SystemOneClient)"
+        - "@j-tech/decision-taac (PDPL / ZATCA / NCA / RiskGate / ShadowOverrideLogger)"
+        - "@j-tech/decision-cli (j-decision CLI / serve / calibrate / eval)"
+        - "sdks/python (j-decision JDecisionClient / AsyncJDecisionClient)"
+        - "Documentation / Docker Compose"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Runtime Versions
+      description: Node.js / Python / OS / Backend (llama.cpp, vLLM, Ollama, GPU or CPU)
+      placeholder: "e.g., Node 22.18, Python 3.12, Ubuntu 24.04, llama-server-decisions Vulkan1"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Bug
+      description: Clear description of what happened vs. expected fail-closed or calibrated behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction (Synthetic Data Only)
+      description: Exact CLI flags or minimal TS/Python snippet using synthetic data only.
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Codes / Logs
+      description: Exact error code (e.g. ERR_PROVENANCE_REJECTED, OOD_MANIFOLD_SHIFT, HTTP 503) and sanitized output.
+      render: text

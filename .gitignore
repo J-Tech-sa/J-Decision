@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.tarballs/
+*.tsbuildinfo
+*.egg-info/
+
+# Local runtime & sockets
+.j-decision/
+.j-agent/
+.agents/
+*.sock
+*.pid
+*.log
+*.tmp
+
+# Training checkpoints, Python virtualenvs & raw benchmark logs
+training/checkpoints/
+training/.venv/
+training/__pycache__/
+**/__pycache__/
+benchmarks/j-decision-bench-ar-en/results/*.raw.jsonl
+benchmarks/market-eval/results/wave10/*.jsonl
+benchmarks/market-eval/results/wave10/*.jsonl.sha256
+benchmarks/market-eval/results/wave10/candidate-artifacts/
+
+# Environment & secrets (Fail-closed: never commit secrets)
+.env*
+!.env.example
+*.pem
+*.key
+master.secret
+
+# Coverage & temp artifacts
+coverage/
+.nyc_output/
+.tmp/
+tmp/
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

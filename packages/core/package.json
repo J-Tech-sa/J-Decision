@@ -1,0 +1,64 @@
+{
+  "name": "@j-tech/decision",
+  "version": "1.0.0",
+  "description": "Zero-dependency J-Decision core engine: constrained System-1 scoring, 12-candidate OOF calibration, Split Conformal (LAC/RAPS), Ledoit-Wolf whitened OOD, opt-in system2_cot, and offline Gate J GGUF provenance.",
+  "author": "J-Tech (Saudi Arabia)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist .tsbuildinfo && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm typecheck && pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-Decision/tree/main/packages/core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-Decision.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-Decision/issues"
+  },
+  "keywords": [
+    "j-decision",
+    "zero-dependencies",
+    "calibration",
+    "conformal-prediction",
+    "split-conformal",
+    "mahalanobis-ood",
+    "system2-cot",
+    "byo",
+    "vllm",
+    "ollama",
+    "arabic",
+    "gguf",
+    "j-tech"
+  ]
+}

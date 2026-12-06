@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "datasetKeys": [
+    "openbookqa",
+    "pubmedqa",
+    "banking77",
+    "massive",
+    "qasper",
+    "social_i_qa",
+    "quartz"
+  ],
+  "verifiedSources": [
+    {
+      "repoId": "allenai/openbookqa",
+      "resolvedLicense": "Apache-2.0",
+      "licenseSource": "verified_upstream_fallback",
+      "sourceFamily": "oss_openbookqa_science",
+      "verified": true
+    },
+    {
+      "repoId": "qiaojin/PubMedQA",
+      "resolvedLicense": "MIT",
+      "licenseSource": "hf_card_metadata",
+      "sourceFamily": "oss_pubmedqa_biomed",
+      "verified": true
+    },
+    {
+      "repoId": "PolyAI/banking77",
+      "resolvedLicense": "CC-BY-4.0",
+      "licenseSource": "hf_card_metadata",
+      "sourceFamily": "oss_banking77_routing",
+      "verified": true
+    },
+    {
+      "repoId": "AmazonScience/massive",
+      "resolvedLicense": "CC-BY-4.0",
+      "licenseSource": "hf_card_metadata",
+      "sourceFamily": "oss_massive_bilingual_intent",
+      "verified": true
+    },
+    {
+      "repoId": "allenai/qasper",
+      "resolvedLicense": "CC-BY-4.0",
+      "licenseSource": "hf_card_metadata",
+      "sourceFamily": "oss_qasper_paper_evidence",
+      "verified": true
+    },
+    {
+      "repoId": "allenai/social_i_qa",
+      "resolvedLicense": "CC-BY-4.0",
+      "licenseSource": "verified_upstream_fallback",
+      "sourceFamily": "oss_social_i_qa_choice",
+      "verified": true
+    },
+    {
+      "repoId": "allenai/quartz",
+      "resolvedLicense": "CC-BY-4.0",
+      "licenseSource": "hf_card_metadata",
+      "sourceFamily": "oss_quartz_qualitative",
+      "verified": true
+    }
+  ],
+  "totalKept": 90443,
+  "corpusSha256": "631de2df244bb28b54a97ec64b31f0ade2fa9d9396096189802036b98e8dc263",
+  "firewallAudit": {
+    "schemaVersion": 1,
+    "mode": "filter",
+    "ok": true,
+    "sealedTextLogged": false,
+    "cosineThreshold": 0.85,
+    "charThreshold": 0.65,
+    "inputCount": 106271,
+    "keptCount": 90443,
+    "droppedCount": 15828,
+    "evalIndexedCount": 16959,
+    "evalSuiteCounts": {
+      "j_decision_bench_ar_en_sealed": 1200,
+      "decisionpivot_core": 9027,
+      "jeval_en": 6540,
+      "j_agent_ab": 72,
+      "copilot_ab": 120
+    },
+    "lockfileSha256Before": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+    "lockfileSha256After": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+    "lockfileUnchanged": true,
+    "dropCounts": {
+      "layer1_provenance_license": 0,
+      "layer2_source_family": 0,
+      "eval_exact_raw_sha256": 0,
+      "eval_normalized_sha256": 0,
+      "eval_word_5gram": 15295,
+      "eval_char_5gram": 13,
+      "eval_embedding_cosine": 0,
+      "inter_train_duplicate": 520
+    },
+    "sampleViolations": [
+      "oss-obqa-000005: eval_word_5gram",
+      "oss-obqa-000011: eval_word_5gram",
+      "oss-obqa-000017: eval_word_5gram",
+      "oss-obqa-000025: eval_word_5gram",
+      "oss-obqa-000029: eval_word_5gram",
+      "oss-obqa-000038: eval_word_5gram",
+      "oss-obqa-000039: eval_word_5gram",
+      "oss-obqa-000053: eval_word_5gram",
+      "oss-obqa-000070: eval_word_5gram",
+      "oss-obqa-000074: eval_word_5gram",
+      "oss-obqa-000092: eval_word_5gram",
+      "oss-obqa-000112: eval_word_5gram",
+      "oss-obqa-000131: eval_word_5gram",
+      "oss-obqa-000137: eval_word_5gram",
+      "oss-obqa-000166: eval_word_5gram",
+      "oss-obqa-000171: eval_word_5gram",
+      "oss-obqa-000174: eval_word_5gram",
+      "oss-obqa-000184: eval_word_5gram",
+      "oss-obqa-000222: eval_word_5gram",
+      "oss-obqa-000240: eval_word_5gram",
+      "oss-obqa-000245: eval_word_5gram",
+      "oss-obqa-000261: eval_word_5gram",
+      "oss-obqa-000288: eval_word_5gram",
+      "oss-obqa-000298: eval_word_5gram",
+      "oss-obqa-000307: eval_word_5gram"
+    ]
+  }
+}

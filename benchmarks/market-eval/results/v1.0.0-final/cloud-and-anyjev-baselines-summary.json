@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-30T17:17:34.459Z",
+  "note": "Cloud APIs and AnyJev are zero-shot; J-Decision-4B on AR-EN is in-domain RLCD-trained. Gemini 3/3.1 cloud baselines ran with thinkingBudget: 0.",
+  "geminiThinkingBudget": 0,
+  "arEnSealedN700": {
+    "jDecision4bRun041InDomain": {
+      "overallAcc": 0.9357142857142857,
+      "enAcc": 0.9228571428571428,
+      "arAcc": 0.9485714285714286,
+      "ece15": 0.01765757464765587
+    },
+    "jDecision4bRun034InDomain": {
+      "overallAcc": 0.8942857142857142,
+      "enAcc": 0.9,
+      "arAcc": 0.8885714285714286,
+      "ece15": 0.036698828129887284
+    },
+    "geminiDecision1ZeroShot": {
+      "overallAcc": 0.8528571428571429,
+      "enAcc": 0.84,
+      "arAcc": 0.8657142857142858,
+      "ece15": 0.04381927112603236
+    },
+    "gemini31ProPreviewZeroShot": {
+      "overallAcc": 0.8142857142857143,
+      "enAcc": 0.7828571428571428,
+      "arAcc": 0.8457142857142858,
+      "ece15": 0.13331142857142841
+    },
+    "gemini3FlashPreviewZeroShot": {
+      "overallAcc": 0.7985714285714286,
+      "enAcc": 0.7857142857142857,
+      "arAcc": 0.8114285714285714,
+      "ece15": 0.14706714285714342
+    },
+    "anyjevFullE4bZeroShot": {
+      "overallAcc": 0.6814285714285714,
+      "enAcc": 0.6714285714285714,
+      "arAcc": 0.6914285714285714,
+      "ece15": 0.13571701039171336
+    },
+    "anyjev1passE4bZeroShot": {
+      "overallAcc": 0.6814285714285714,
+      "enAcc": 0.6657142857142857,
+      "arAcc": 0.6971428571428572,
+      "ece15": 0.12813056750102758
+    }
+  },
+  "jevalEnPairedPilotN1020": {
+    "geminiDecision1": {
+      "accuracy": 0.792156862745098,
+      "ece15": 0.029586712584870098,
+      "devCalSacAt5Pct": 0.5147058823529411,
+      "pilotCount": 1020,
+      "pilotAcc": 0.7922,
+      "cleanExclNluEval68Count": 990,
+      "cleanExclNluEval68Acc": 0.7919
+    },
+    "gemini31ProPreview": {
+      "accuracy": 0.7382352941176471,
+      "ece15": 0.0716880800234623,
+      "pilotCount": 1020,
+      "pilotAcc": 0.7382,
+      "cleanExclNluEval68Count": 990,
+      "cleanExclNluEval68Acc": 0.7343
+    },
+    "gemini3FlashPreview": {
+      "accuracy": 0.7215686274509804,
+      "ece15": 0.08514449460580845,
+      "pilotCount": 1020,
+      "pilotAcc": 0.7216,
+      "cleanExclNluEval68Count": 990,
+      "cleanExclNluEval68Acc": 0.7192
+    },
+    "anyjevFullE4b": {
+      "accuracy": 0.6166666666666667,
+      "ece15": 0.15475992716529685
+    },
+    "anyjev1passE4b": {
+      "accuracy": 0.4823529411764706,
+      "ece15": 0.22556001383849028
+    },
+    "wave27cJDecision4bRaw": {
+      "accuracy": 0.5519607843137255,
+      "ece15": 0.0849584379604739
+    }
+  },
+  "jevalEnFull4bVsStock12b": {
+    "allItemsN5231": {
+      "jDecision4bAcc": 0.6861020837316001,
+      "jDecision4bZsEce15": 0.07486711649420008,
+      "jDecision4bCalEce15": 0.02804794448870758,
+      "jDecision4bCalSacAt5Pct": 0.23551902121965207,
+      "jDecision4bKLe8LatencyP50Ms": 34.103878000285476,
+      "stock12bAcc": 0.6885872682087555,
+      "stock12bZsEce15": 0.1792858073569969,
+      "stock12bCalEce15": 0.032526210355345295,
+      "stock12bCalSacAt5Pct": 0.2504301280825846,
+      "jDecision4bCalSacAt5PctEmpiricalErr": 0.025974025974025976,
+      "jDecision4bCalSacAt5PctUpperBound": 0.03279355190259636,
+      "jDecision4bPreWave4bLttCalSacAt5PctRef": 0.28273752628560506
+    },
+    "cleanExclNluEval68N5071": {
+      "note": "Excludes all 160 nlu-eval-68 test items (60/68 intent keys overlapped AmazonScience/massive in v5 training).",
+      "jDecision4bCleanAcc": 0.6832971800433839,
+      "jDecision4bCleanZsEce15": 0.07819296729510965,
+      "jDecision4bKgt62CleanCount": 601,
+      "jDecision4bKgt62CleanAcc": 0.7753743760399334,
+      "stock12bCleanAcc": 0.7016367580358903,
+      "stock12bCleanZsEce15": 0.1747612117652783,
+      "stock12bKgt62CleanCount": 601,
+      "stock12bKgt62CleanAcc": 0.5124792013311148,
+      "jDecision4bCleanCalSacAt5Pct": 0.2399921120094656
+    }
+  },
+  "jeval96kDelta389Items": {
+    "schemaVersion": 1,
+    "totalItems": 5231,
+    "refreshedCount": 389,
+    "carriedForwardCount": 4842,
+    "remainingTruncatedCount": 22,
+    "disableCudaGraphsUsed": false,
+    "refreshedAccuracy": 0.8046,
+    "overallAccuracy": 0.6861,
+    "deltaFamilies": [
+      "helmet",
+      "lex-glue-ecthr-a",
+      "lex-glue-ecthr-b",
+      "lex-glue-scotus",
+      "longbench-retrieval-en",
+      "longbench-retrieval-en-e",
+      "longbench-trec",
+      "longbench-trec-e"
+    ],
+    "parityReference": "jeval-96k-delta-parity.json",
+    "refreshedLatencyP50Ms": 1618.018314999994,
+    "refreshedLatencyP95Ms": 146229.075923,
+    "refreshedLatencyMinMs": 1165.5017360000638,
+    "refreshedLatencyMaxMs": 173095.41408000002
+  },
+  "decisionPivotPilotBaselines": {
+    "cloudDiagnosticSlice": {
+      "gemini31ProPreview200Grp": {
+        "pairAccuracy": 0.935,
+        "accuracy": 0.9706498951781971,
+        "ece15": 0.031886792452830194
+      },
+      "geminiDecision1": {
+        "pairAccuracy": 0.472,
+        "accuracy": 0.7163814180929096,
+        "ece15": 0.039279373699556135
+      },
+      "gemini3FlashPreview": {
+        "pairAccuracy": 0.468,
+        "accuracy": 0.7237163814180929,
+        "ece15": 0.2681018744906289
+      }
+    },
+    "localCleanRoomBaselines": {
+      "anyjevFullE4b": {
+        "pairAccuracy": 0.04,
+        "accuracy": 0.42461287693561534,
+        "ece15": 0.27922915826216604
+      },
+      "anyjev1passE4b": {
+        "pairAccuracy": 0.066,
+        "accuracy": 0.4132029339853301,
+        "ece15": 0.3358798738123233
+      }
+    },
+    "stock12bSac5RiskGuaranteeBreach": {
+      "artifact": "benchmarks/market-eval/results/wave-3.4-byo-12b-showcase/byo-12b-pilot-cot1024.json",
+      "slice": "decisionPivotCore.system2CotEscalation.combinedWithRawFallback.devCalibrated.sacAt5Pct",
+      "coverage": 0.4849225753871231,
+      "empiricalErrorRate": 0.047058823529411764,
+      "upperErrorBound": 0.0602241424255574,
+      "maxErrorAllowed": 0.05,
+      "cause": "Legacy non-exchangeable dev_cal CoT mix (partial CoT in dev_cal vs 100% CoT in test) understated threshold conservatism; fixed in Wave 4C evaluateCombinedCotWithSeparateCalibration and evaluateSacOnTest."
+    }
+  }
+}

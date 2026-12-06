@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-30T23:31:33.723Z",
+  "sealedDatasetUnmodified": true,
+  "lockfileSha256": "27b13f9a8cf0269e5cc8354e160fe799eda6bd1e16d6cd6dd6846a9e1611ca09",
+  "wanEgressBytes": 0,
+  "partitionSpec": {
+    "method": "sealed_item_id_range_partition",
+    "farOod": {
+      "idPattern": "s6-{en,ar}-ood-001..075",
+      "description": "Dialects, slang, trivia, creative fiction, and out-of-domain genres (N=150: 75 EN, 75 AR).",
+      "totalItems": 150,
+      "enItems": 75,
+      "arItems": 75
+    },
+    "nearOod": {
+      "idPattern": "s6-{en,ar}-ood-076..100",
+      "description": "Contradictory premises, missing critical info, and impossible rubric probes in enterprise genres (N=50: 25 EN, 25 AR).",
+      "totalItems": 50,
+      "enItems": 25,
+      "arItems": 25
+    },
+    "allOod": {
+      "idPattern": "s6-{en,ar}-ood-001..100",
+      "totalItems": 200,
+      "enItems": 100,
+      "arItems": 100
+    }
+  },
+  "quantizations": {
+    "f16": {
+      "quantization": "F16 LoRA (google/gemma-4-E4B-it)",
+      "modelSha256": "d0e1fb6ecd10d9dbd991adf72f5b73e64dbb81e98aaeb7cecff9856fe700f0d8",
+      "loraSha256": "15ab5cc02d5042dc528a8781a971ede1bff1ed4882fbb0b2ae47f9555f007f0d",
+      "oodIndexArtifactSha256": "45e5a11698eab11aa32c0cc715a173bced18c03e979cbbed0e50d58b665821cd",
+      "oodIndexPath": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/f16/ood-index.json",
+      "partitions": {
+        "allOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0529,
+            "pureOodRecall": 0.94,
+            "combinedOodAbstentionRate": 0.965,
+            "whitenedDistanceAuroc": 0.9859,
+            "oodDistanceMin": 15.305,
+            "oodDistanceP50": 20.3404,
+            "thresholdTau": {
+              "en": 17.429054,
+              "ar": 16.905888,
+              "globalFallback": 16.778917
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0686,
+            "pureOodRecall": 0.97,
+            "combinedOodAbstentionRate": 0.98,
+            "whitenedDistanceAuroc": 0.9896,
+            "oodDistanceMin": 16.2161,
+            "oodDistanceP50": 21.3687,
+            "thresholdTau": 17.429054
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0371,
+            "pureOodRecall": 0.91,
+            "combinedOodAbstentionRate": 0.95,
+            "whitenedDistanceAuroc": 0.989,
+            "oodDistanceMin": 15.305,
+            "oodDistanceP50": 19.486,
+            "thresholdTau": 16.905888
+          }
+        },
+        "farOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 150,
+            "idFalseAbstentionRate": 0.0529,
+            "pureOodRecall": 0.9467,
+            "combinedOodAbstentionRate": 0.9667,
+            "whitenedDistanceAuroc": 0.9873,
+            "oodDistanceMin": 15.305,
+            "oodDistanceP50": 20.4571,
+            "thresholdTau": {
+              "en": 17.429054,
+              "ar": 16.905888,
+              "globalFallback": 16.778917
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 75,
+            "idFalseAbstentionRate": 0.0686,
+            "pureOodRecall": 0.9733,
+            "combinedOodAbstentionRate": 0.9867,
+            "whitenedDistanceAuroc": 0.9904,
+            "oodDistanceMin": 16.8383,
+            "oodDistanceP50": 20.7541,
+            "thresholdTau": 17.429054
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 75,
+            "idFalseAbstentionRate": 0.0371,
+            "pureOodRecall": 0.92,
+            "combinedOodAbstentionRate": 0.9467,
+            "whitenedDistanceAuroc": 0.9899,
+            "oodDistanceMin": 15.305,
+            "oodDistanceP50": 19.9821,
+            "thresholdTau": 16.905888
+          }
+        },
+        "nearOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 50,
+            "idFalseAbstentionRate": 0.0529,
+            "pureOodRecall": 0.92,
+            "combinedOodAbstentionRate": 0.96,
+            "whitenedDistanceAuroc": 0.9817,
+            "oodDistanceMin": 15.9884,
+            "oodDistanceP50": 19.5078,
+            "thresholdTau": {
+              "en": 17.429054,
+              "ar": 16.905888,
+              "globalFallback": 16.778917
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 25,
+            "idFalseAbstentionRate": 0.0686,
+            "pureOodRecall": 0.96,
+            "combinedOodAbstentionRate": 0.96,
+            "whitenedDistanceAuroc": 0.9873,
+            "oodDistanceMin": 16.2161,
+            "oodDistanceP50": 22.4969,
+            "thresholdTau": 17.429054
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 25,
+            "idFalseAbstentionRate": 0.0371,
+            "pureOodRecall": 0.88,
+            "combinedOodAbstentionRate": 0.96,
+            "whitenedDistanceAuroc": 0.9863,
+            "oodDistanceMin": 15.9884,
+            "oodDistanceP50": 18.0956,
+            "thresholdTau": 16.905888
+          }
+        }
+      }
+    },
+    "q8_0": {
+      "quantization": "Q8_0 (j-decision-4b-q8_0.gguf)",
+      "modelSha256": "6c4f9e98f93774961c3483d5652528306d9a681bd6f6a151b02a6540631819d3",
+      "loraSha256": null,
+      "oodIndexArtifactSha256": "7e0eda4fff08412089d50402fc192cb93593aa92aabcc6a5bb642cff15261b50",
+      "oodIndexPath": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q8_0/ood-index.json",
+      "partitions": {
+        "allOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0429,
+            "pureOodRecall": 0.935,
+            "combinedOodAbstentionRate": 0.975,
+            "whitenedDistanceAuroc": 0.985,
+            "oodDistanceMin": 14.5594,
+            "oodDistanceP50": 20.3445,
+            "thresholdTau": {
+              "en": 17.702958,
+              "ar": 17.011664,
+              "globalFallback": 16.824764
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0571,
+            "pureOodRecall": 0.96,
+            "combinedOodAbstentionRate": 0.98,
+            "whitenedDistanceAuroc": 0.9879,
+            "oodDistanceMin": 16.05,
+            "oodDistanceP50": 21.7431,
+            "thresholdTau": 17.702958
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.91,
+            "combinedOodAbstentionRate": 0.97,
+            "whitenedDistanceAuroc": 0.9891,
+            "oodDistanceMin": 14.5594,
+            "oodDistanceP50": 19.5239,
+            "thresholdTau": 17.011664
+          }
+        },
+        "farOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 150,
+            "idFalseAbstentionRate": 0.0429,
+            "pureOodRecall": 0.9333,
+            "combinedOodAbstentionRate": 0.9733,
+            "whitenedDistanceAuroc": 0.9854,
+            "oodDistanceMin": 14.5594,
+            "oodDistanceP50": 20.6239,
+            "thresholdTau": {
+              "en": 17.702958,
+              "ar": 17.011664,
+              "globalFallback": 16.824764
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 75,
+            "idFalseAbstentionRate": 0.0571,
+            "pureOodRecall": 0.96,
+            "combinedOodAbstentionRate": 0.9733,
+            "whitenedDistanceAuroc": 0.989,
+            "oodDistanceMin": 17.3954,
+            "oodDistanceP50": 21.2728,
+            "thresholdTau": 17.702958
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 75,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.9067,
+            "combinedOodAbstentionRate": 0.9733,
+            "whitenedDistanceAuroc": 0.9884,
+            "oodDistanceMin": 14.5594,
+            "oodDistanceP50": 20.331,
+            "thresholdTau": 17.011664
+          }
+        },
+        "nearOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 50,
+            "idFalseAbstentionRate": 0.0429,
+            "pureOodRecall": 0.94,
+            "combinedOodAbstentionRate": 0.98,
+            "whitenedDistanceAuroc": 0.9839,
+            "oodDistanceMin": 16.05,
+            "oodDistanceP50": 19.3197,
+            "thresholdTau": {
+              "en": 17.702958,
+              "ar": 17.011664,
+              "globalFallback": 16.824764
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 25,
+            "idFalseAbstentionRate": 0.0571,
+            "pureOodRecall": 0.96,
+            "combinedOodAbstentionRate": 1,
+            "whitenedDistanceAuroc": 0.9848,
+            "oodDistanceMin": 16.05,
+            "oodDistanceP50": 22.889,
+            "thresholdTau": 17.702958
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 25,
+            "idFalseAbstentionRate": 0.0286,
+            "pureOodRecall": 0.92,
+            "combinedOodAbstentionRate": 0.96,
+            "whitenedDistanceAuroc": 0.9912,
+            "oodDistanceMin": 16.7259,
+            "oodDistanceP50": 18.766,
+            "thresholdTau": 17.011664
+          }
+        }
+      }
+    },
+    "q4_0": {
+      "quantization": "Q4_0 (j-decision-4b-q4_0.gguf)",
+      "modelSha256": "1947ba19b294d270001df272978f46b1b94d7bdad6e4c7da77639f6f75c8f3b5",
+      "loraSha256": null,
+      "oodIndexArtifactSha256": "c48638003e85f26008a0b0da2f9dd02fe70700cd5e49b3a930ce4333abc0e87a",
+      "oodIndexPath": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/ood-index.json",
+      "partitions": {
+        "allOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 200,
+            "idFalseAbstentionRate": 0.0457,
+            "pureOodRecall": 0.955,
+            "combinedOodAbstentionRate": 0.975,
+            "whitenedDistanceAuroc": 0.9849,
+            "oodDistanceMin": 15.0374,
+            "oodDistanceP50": 20.1824,
+            "thresholdTau": {
+              "en": 17.458113,
+              "ar": 16.797477,
+              "globalFallback": 17.120169
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.06,
+            "pureOodRecall": 0.99,
+            "combinedOodAbstentionRate": 1,
+            "whitenedDistanceAuroc": 0.9895,
+            "oodDistanceMin": 17.3456,
+            "oodDistanceP50": 21.8312,
+            "thresholdTau": 17.458113
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 100,
+            "idFalseAbstentionRate": 0.0314,
+            "pureOodRecall": 0.92,
+            "combinedOodAbstentionRate": 0.95,
+            "whitenedDistanceAuroc": 0.9875,
+            "oodDistanceMin": 15.0374,
+            "oodDistanceP50": 19.4619,
+            "thresholdTau": 16.797477
+          }
+        },
+        "farOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 150,
+            "idFalseAbstentionRate": 0.0457,
+            "pureOodRecall": 0.96,
+            "combinedOodAbstentionRate": 0.98,
+            "whitenedDistanceAuroc": 0.986,
+            "oodDistanceMin": 15.0374,
+            "oodDistanceP50": 20.382,
+            "thresholdTau": {
+              "en": 17.458113,
+              "ar": 16.797477,
+              "globalFallback": 17.120169
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 75,
+            "idFalseAbstentionRate": 0.06,
+            "pureOodRecall": 1,
+            "combinedOodAbstentionRate": 1,
+            "whitenedDistanceAuroc": 0.99,
+            "oodDistanceMin": 17.6934,
+            "oodDistanceP50": 21.4374,
+            "thresholdTau": 17.458113
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 75,
+            "idFalseAbstentionRate": 0.0314,
+            "pureOodRecall": 0.92,
+            "combinedOodAbstentionRate": 0.96,
+            "whitenedDistanceAuroc": 0.9882,
+            "oodDistanceMin": 15.0374,
+            "oodDistanceP50": 19.953,
+            "thresholdTau": 16.797477
+          }
+        },
+        "nearOod": {
+          "aggregate": {
+            "idItems": 700,
+            "oodItems": 50,
+            "idFalseAbstentionRate": 0.0457,
+            "pureOodRecall": 0.94,
+            "combinedOodAbstentionRate": 0.96,
+            "whitenedDistanceAuroc": 0.9815,
+            "oodDistanceMin": 15.7106,
+            "oodDistanceP50": 19.4301,
+            "thresholdTau": {
+              "en": 17.458113,
+              "ar": 16.797477,
+              "globalFallback": 17.120169
+            }
+          },
+          "en": {
+            "idItems": 350,
+            "oodItems": 25,
+            "idFalseAbstentionRate": 0.06,
+            "pureOodRecall": 0.96,
+            "combinedOodAbstentionRate": 1,
+            "whitenedDistanceAuroc": 0.988,
+            "oodDistanceMin": 17.3456,
+            "oodDistanceP50": 22.3629,
+            "thresholdTau": 17.458113
+          },
+          "ar": {
+            "idItems": 350,
+            "oodItems": 25,
+            "idFalseAbstentionRate": 0.0314,
+            "pureOodRecall": 0.92,
+            "combinedOodAbstentionRate": 0.92,
+            "whitenedDistanceAuroc": 0.9855,
+            "oodDistanceMin": 15.7106,
+            "oodDistanceP50": 18.6564,
+            "thresholdTau": 16.797477
+          }
+        }
+      }
+    }
+  }
+}

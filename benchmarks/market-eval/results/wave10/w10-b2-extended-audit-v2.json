@@ -1,0 +1,803 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "W10-B2",
+  "holdoutVersion": "v2",
+  "holdoutDirRel": "benchmarks/wave10-holdouts/w10-b2-extended-cal-v2",
+  "holdoutLockfileRel": "benchmarks/wave10-holdouts/HOLDOUT-LOCKFILE-v2.sha256",
+  "holdoutLockfileSealed": true,
+  "generatedAtUtc": "2026-12-04T21:28:51.704Z",
+  "gitSha": "c7209dfb4878e08cfabbb72d12130a1e1e001ed3",
+  "modelSha256": "4a17696796ac404cb381d825602ffe1c1138326ca4d8d2eaf6e711c45a668a72",
+  "holdoutLockfileSha256": "71921596be07801227f3126664350dfb950e812e8d75f152e1d777f48dc42fc4",
+  "wanEgressBytes": 0,
+  "cloudSpendUsd": 0,
+  "peakVramMib": 5801,
+  "bonferroniLttConfig": {
+    "method": "fixed_grid_bonferroni_ltt",
+    "candidateGridSize": 20,
+    "minZeroErrorSamples5PctAtDelta010": 104,
+    "minZeroErrorSamples1PctAtDelta010": 528,
+    "minZeroErrorSamples1PctAtDelta005": 597
+  },
+  "quantizations": {
+    "q4_0": {
+      "holdoutVersion": "v2",
+      "quantization": "q4_0",
+      "modelRelPath": ".j-decision/models/j-decision-4b-q4_0.gguf",
+      "modelSha256": "4a17696796ac404cb381d825602ffe1c1138326ca4d8d2eaf6e711c45a668a72",
+      "baselineGpuUsedMib": 317,
+      "peakProcessVramMib": 3446,
+      "peakGpuUsedMib": 3771,
+      "calibratorSummary": {
+        "fitWallClockMs": 52096.48,
+        "globalTemperature": 1.0000000000304423,
+        "languageTemperatures": {
+          "en": 1.0291146595179212,
+          "ar": 1.0000000000304423
+        },
+        "sampleEceBefore": 0.010021809265139844,
+        "sampleEceAfterOof": 0.012889408978241677,
+        "conformalAlpha": 0.1,
+        "conformalCoverageTest": 0.9808
+      },
+      "testOverall": {
+        "count": 1200,
+        "accuracy": 0.9808,
+        "ece15": 0.0062,
+        "brier": 0.0305,
+        "idFalseOodRate64": 0.0017,
+        "idFalseOodRate32": 0.0008
+      },
+      "bySlice": {
+        "dialects_code_switch": {
+          "count": 232,
+          "accuracy": 0.9612,
+          "ece15": 0.0305,
+          "brier": 0.0736,
+          "falseOodRate64": 0.0043
+        },
+        "extended_choice_k12": {
+          "count": 112,
+          "accuracy": 1,
+          "ece15": 0.0079,
+          "brier": 0.0001,
+          "falseOodRate64": 0.0089
+        },
+        "extended_choice_k4": {
+          "count": 176,
+          "accuracy": 1,
+          "ece15": 0.0035,
+          "brier": 0,
+          "falseOodRate64": 0
+        },
+        "extended_choice_k8": {
+          "count": 152,
+          "accuracy": 1,
+          "ece15": 0.0074,
+          "brier": 0.0001,
+          "falseOodRate64": 0
+        },
+        "extended_enterprise_noul": {
+          "count": 288,
+          "accuracy": 1,
+          "ece15": 0.0145,
+          "brier": 0.0005,
+          "falseOodRate64": 0
+        },
+        "extended_score_k5": {
+          "count": 240,
+          "accuracy": 0.9417,
+          "ece15": 0.0319,
+          "brier": 0.0806,
+          "falseOodRate64": 0
+        }
+      },
+      "domainHeaderComparison": {
+        "sampleCount": 60,
+        "scoreK5NoDomainAcc": 1,
+        "scoreK5WithDomainAcc": 1
+      },
+      "sacAnalysis": {
+        "calSac1Delta005": {
+          "threshold": 0.98,
+          "feasible": true,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 597,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "acceptedCount": 992,
+          "acceptedErrors": 1,
+          "totalCount": 1200,
+          "calibrationCoverage": 0.8266666666666667,
+          "calibrationErrorRate": 0.0010080645161290322,
+          "upperErrorBound": 0.008248167779715487
+        },
+        "calSac1Delta010": {
+          "threshold": 0.98,
+          "feasible": true,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 528,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "acceptedCount": 992,
+          "acceptedErrors": 1,
+          "totalCount": 1200,
+          "calibrationCoverage": 0.8266666666666667,
+          "calibrationErrorRate": 0.0010080645161290322,
+          "upperErrorBound": 0.0074658216041605385
+        },
+        "calSac1EnDelta010": {
+          "threshold": null,
+          "feasible": false,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 528,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "acceptedCount": 0,
+          "acceptedErrors": 0,
+          "totalCount": 600,
+          "calibrationCoverage": 0,
+          "calibrationErrorRate": null,
+          "upperErrorBound": 1
+        },
+        "calSac1ArDelta010": {
+          "threshold": null,
+          "feasible": false,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 528,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "acceptedCount": 0,
+          "acceptedErrors": 0,
+          "totalCount": 600,
+          "calibrationCoverage": 0,
+          "calibrationErrorRate": null,
+          "upperErrorBound": 1
+        },
+        "perLangSac1UpperBound95": {
+          "globalUpperErrorBound": 0.0030772845119276804,
+          "globalCoverage": 0.81,
+          "enUpperErrorBound": 0.006021579986860703,
+          "enCoverage": 0.8266666666666667,
+          "arUpperErrorBound": 0.006273792259482769,
+          "arCoverage": 0.7933333333333333
+        },
+        "testSac1Global005": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.98,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 299,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "totalCount": 1200,
+          "acceptedCount": 972,
+          "acceptedErrors": 0,
+          "coverage": 0.81,
+          "empiricalErrorRate": 0,
+          "upperErrorBound": 0.0030772845119276804,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac1Global010": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.98,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 230,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "totalCount": 1200,
+          "acceptedCount": 972,
+          "acceptedErrors": 0,
+          "coverage": 0.81,
+          "empiricalErrorRate": 0,
+          "upperErrorBound": 0.0023661110406045793,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac1EnAtGlobal005": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.98,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 299,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "totalCount": 600,
+          "acceptedCount": 496,
+          "acceptedErrors": 0,
+          "coverage": 0.8266666666666667,
+          "empiricalErrorRate": 0,
+          "upperErrorBound": 0.006021579986860703,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac1ArAtGlobal005": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.98,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 299,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "totalCount": 600,
+          "acceptedCount": 476,
+          "acceptedErrors": 0,
+          "coverage": 0.7933333333333333,
+          "empiricalErrorRate": 0,
+          "upperErrorBound": 0.006273792259482769,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "calSac5En": {
+          "threshold": 0.96,
+          "feasible": true,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 117,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "acceptedCount": 600,
+          "acceptedErrors": 4,
+          "totalCount": 600,
+          "calibrationCoverage": 1,
+          "calibrationErrorRate": 0.006666666666666667,
+          "upperErrorBound": 0.022414229234147598
+        },
+        "calSac5Ar": {
+          "threshold": 0.5,
+          "feasible": true,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 117,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "acceptedCount": 600,
+          "acceptedErrors": 12,
+          "totalCount": 600,
+          "calibrationCoverage": 1,
+          "calibrationErrorRate": 0.02,
+          "upperErrorBound": 0.04188535129632598
+        },
+        "testSac5En": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.96,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 59,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "totalCount": 600,
+          "acceptedCount": 598,
+          "acceptedErrors": 5,
+          "coverage": 0.9966666666666667,
+          "empiricalErrorRate": 0.008361204013377926,
+          "upperErrorBound": 0.01749938812806917,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac5Ar": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.5,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 59,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "totalCount": 600,
+          "acceptedCount": 599,
+          "acceptedErrors": 18,
+          "coverage": 0.9983333333333333,
+          "empiricalErrorRate": 0.03005008347245409,
+          "upperErrorBound": 0.044236556523873816,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        }
+      },
+      "symmetry": {
+        "enComplementPairs": 110,
+        "arComplementPairs": 110,
+        "enCohErr": 0.001802,
+        "arCohErr": 0.000999,
+        "enPermPairs": 110,
+        "arPermPairs": 110,
+        "enPermTvd": 0.00032,
+        "arPermTvd": 0.000908,
+        "overallPermTvd": 0.000614
+      },
+      "dialectsAndCodeSwitch": {
+        "count": 232,
+        "accuracy": 0.9612,
+        "ece15": 0.0305,
+        "falseOodRate64": 0.0043
+      },
+      "oodEvaluation": {
+        "projectionMode": "pca_residual",
+        "minEigenRatio": 0.05,
+        "oodCount": 400,
+        "dim64": {
+          "nearOodAuroc": 1,
+          "farOodAuroc": 1,
+          "nearOodRecall": 1,
+          "farOodRecall": 1,
+          "idFalseOodRate": 0.0017,
+          "thresholdTauGlobal": 4.557620101573767,
+          "residualSigmaGlobal": 0.036132619614051786,
+          "langTaus": {
+            "ar": 7.061327975722612,
+            "en": 5.485409927049211
+          }
+        },
+        "dim32": {
+          "nearOodAuroc": 1,
+          "farOodAuroc": 1,
+          "nearOodRecall": 1,
+          "farOodRecall": 1,
+          "idFalseOodRate": 0.0008,
+          "thresholdTauGlobal": 2.6720278178194765,
+          "residualSigmaGlobal": 0.050625012064433976,
+          "langTaus": {
+            "ar": 4.105206004427274,
+            "en": 2.506303155440665
+          }
+        },
+        "externalEmbedder": {
+          "modelId": "google/embeddinggemma-2",
+          "projectionMode": "pca_residual",
+          "l2NormalizeInput": true,
+          "minEigenRatio": 0.05,
+          "dim64": {
+            "nearOodAuroc": 1,
+            "farOodAuroc": 1,
+            "nearOodRecall": 1,
+            "farOodRecall": 1,
+            "idFalseOodRate": 0.0242,
+            "thresholdTauGlobal": 7.5142076853804225
+          },
+          "dim32": {
+            "nearOodAuroc": 1,
+            "farOodAuroc": 1,
+            "nearOodRecall": 1,
+            "farOodRecall": 1,
+            "idFalseOodRate": 0.0217,
+            "thresholdTauGlobal": 4.551142645529538
+          }
+        }
+      },
+      "rowsReceipt": {
+        "path": "benchmarks/market-eval/results/wave10/w10-b2-extended-v2-q4_0-rows.jsonl",
+        "sha256": "0b391b6f8c6cfb4c8f4624220defb594852685f7c70363a9300956230ba5952f",
+        "count": 2480
+      },
+      "gates": {
+        "sac1CalMinZeroSamplesGe528": true,
+        "sac1Ub95Le1Pct": true,
+        "sac1CovGe50Pct": true,
+        "sac5PerLangNoBreachAndCovGe75": true,
+        "arCohErrLe025Target": true,
+        "arCohErrLe035Hard": true,
+        "enCohErrLe025": true,
+        "permErrLe025": true,
+        "dialectsAccGe88": true,
+        "dialectsEceLe05": true,
+        "dialectsFalseOodLe5Pct": true,
+        "nativeNearOod64Ge85": true,
+        "nativeFarOod64Ge96": true,
+        "nativeNearOod32Ge85": true,
+        "nativeFarOod32Ge96": true
+      },
+      "oodVariantDiagnostics": {
+        "nativeNearOod64Ge85": true,
+        "nativeFarOod64Ge96": true,
+        "nativeNearOod32Ge85": true,
+        "nativeFarOod32Ge96": true,
+        "extNearOod64Ge85": true,
+        "extFarOod64Ge96": true
+      },
+      "passed": true
+    },
+    "q8_0": {
+      "holdoutVersion": "v2",
+      "quantization": "q8_0",
+      "modelRelPath": ".j-decision/models/j-decision-4b-q8_0.gguf",
+      "modelSha256": "f61b0a72c069e97ca40deb7828024863f0e5ade33b86df52df2cf46909217d0d",
+      "baselineGpuUsedMib": 317,
+      "peakProcessVramMib": 5476,
+      "peakGpuUsedMib": 5801,
+      "calibratorSummary": {
+        "fitWallClockMs": 52044.16,
+        "globalTemperature": 1.0000000000304423,
+        "languageTemperatures": {
+          "en": 1.0000000000304423,
+          "ar": 1.0000000000304423
+        },
+        "sampleEceBefore": 0.021108141089385746,
+        "sampleEceAfterOof": 0.023169767245839138,
+        "conformalAlpha": 0.1,
+        "conformalCoverageTest": 0.9867
+      },
+      "testOverall": {
+        "count": 1200,
+        "accuracy": 0.9808,
+        "ece15": 0.0262,
+        "brier": 0.0263,
+        "idFalseOodRate64": 0.0033,
+        "idFalseOodRate32": 0.0042
+      },
+      "bySlice": {
+        "dialects_code_switch": {
+          "count": 232,
+          "accuracy": 1,
+          "ece15": 0.0075,
+          "brier": 0.0002,
+          "falseOodRate64": 0.0043
+        },
+        "extended_choice_k12": {
+          "count": 112,
+          "accuracy": 1,
+          "ece15": 0.0079,
+          "brier": 0.0001,
+          "falseOodRate64": 0.0179
+        },
+        "extended_choice_k4": {
+          "count": 176,
+          "accuracy": 1,
+          "ece15": 0.004,
+          "brier": 0,
+          "falseOodRate64": 0
+        },
+        "extended_choice_k8": {
+          "count": 152,
+          "accuracy": 1,
+          "ece15": 0.0086,
+          "brier": 0.0001,
+          "falseOodRate64": 0
+        },
+        "extended_enterprise_noul": {
+          "count": 288,
+          "accuracy": 1,
+          "ece15": 0.0067,
+          "brier": 0.0001,
+          "falseOodRate64": 0.0035
+        },
+        "extended_score_k5": {
+          "count": 240,
+          "accuracy": 0.9042,
+          "ece15": 0.1039,
+          "brier": 0.1309,
+          "falseOodRate64": 0
+        }
+      },
+      "domainHeaderComparison": {
+        "sampleCount": 60,
+        "scoreK5NoDomainAcc": 1,
+        "scoreK5WithDomainAcc": 1
+      },
+      "sacAnalysis": {
+        "calSac1Delta005": {
+          "threshold": 0.9,
+          "feasible": true,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 597,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "acceptedCount": 1176,
+          "acceptedErrors": 1,
+          "totalCount": 1200,
+          "calibrationCoverage": 0.98,
+          "calibrationErrorRate": 0.0008503401360544217,
+          "upperErrorBound": 0.006961593666606092
+        },
+        "calSac1Delta010": {
+          "threshold": 0.88,
+          "feasible": true,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 528,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "acceptedCount": 1178,
+          "acceptedErrors": 3,
+          "totalCount": 1200,
+          "calibrationCoverage": 0.9816666666666667,
+          "calibrationErrorRate": 0.0025466893039049238,
+          "upperErrorBound": 0.00928724075736298
+        },
+        "calSac1EnDelta010": {
+          "threshold": 0.9,
+          "feasible": true,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 528,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "acceptedCount": 600,
+          "acceptedErrors": 0,
+          "totalCount": 600,
+          "calibrationCoverage": 1,
+          "calibrationErrorRate": 0,
+          "upperErrorBound": 0.008791654335470356
+        },
+        "calSac1ArDelta010": {
+          "threshold": 0.92,
+          "feasible": true,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 528,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "acceptedCount": 575,
+          "acceptedErrors": 0,
+          "totalCount": 600,
+          "calibrationCoverage": 0.9583333333333334,
+          "calibrationErrorRate": 0,
+          "upperErrorBound": 0.00917214189744675
+        },
+        "perLangSac1UpperBound95": {
+          "globalUpperErrorBound": 0.004037767045996787,
+          "globalCoverage": 0.9775,
+          "enUpperErrorBound": 0.005013785240055579,
+          "enCoverage": 0.9933333333333333,
+          "arUpperErrorBound": 0.008194977476737364,
+          "arCoverage": 0.9616666666666667
+        },
+        "testSac1Global005": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.9,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 299,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "totalCount": 1200,
+          "acceptedCount": 1173,
+          "acceptedErrors": 1,
+          "coverage": 0.9775,
+          "empiricalErrorRate": 0.0008525149190110827,
+          "upperErrorBound": 0.004037767045996787,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac1Global010": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.88,
+          "maxError": 0.01,
+          "delta": 0.1,
+          "minZeroErrorSamples": 230,
+          "fitBonferroniMinZeroErrorSamples": 528,
+          "evalSingleHypothesisMinZeroErrorSamples": 230,
+          "totalCount": 1200,
+          "acceptedCount": 1175,
+          "acceptedErrors": 3,
+          "coverage": 0.9791666666666666,
+          "empiricalErrorRate": 0.002553191489361702,
+          "upperErrorBound": 0.005676871890859303,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac1EnAtGlobal005": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.9,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 299,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "totalCount": 600,
+          "acceptedCount": 596,
+          "acceptedErrors": 0,
+          "coverage": 0.9933333333333333,
+          "empiricalErrorRate": 0,
+          "upperErrorBound": 0.005013785240055579,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac1ArAtGlobal005": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.9,
+          "maxError": 0.01,
+          "delta": 0.05,
+          "minZeroErrorSamples": 299,
+          "fitBonferroniMinZeroErrorSamples": 597,
+          "evalSingleHypothesisMinZeroErrorSamples": 299,
+          "totalCount": 600,
+          "acceptedCount": 577,
+          "acceptedErrors": 1,
+          "coverage": 0.9616666666666667,
+          "empiricalErrorRate": 0.0017331022530329288,
+          "upperErrorBound": 0.008194977476737364,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "calSac5En": {
+          "threshold": 0.9,
+          "feasible": true,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 117,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "acceptedCount": 600,
+          "acceptedErrors": 0,
+          "totalCount": 600,
+          "calibrationCoverage": 1,
+          "calibrationErrorRate": 0,
+          "upperErrorBound": 0.00993608194445772
+        },
+        "calSac5Ar": {
+          "threshold": 0.7,
+          "feasible": true,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 117,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "acceptedCount": 590,
+          "acceptedErrors": 14,
+          "totalCount": 600,
+          "calibrationCoverage": 0.9833333333333333,
+          "calibrationErrorRate": 0.023728813559322035,
+          "upperErrorBound": 0.04716760897041539
+        },
+        "testSac5En": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.9,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 59,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "totalCount": 600,
+          "acceptedCount": 596,
+          "acceptedErrors": 0,
+          "coverage": 0.9933333333333333,
+          "empiricalErrorRate": 0,
+          "upperErrorBound": 0.005013785240055579,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        },
+        "testSac5Ar": {
+          "evaluationTag": "calibrated_oof",
+          "threshold": 0.7,
+          "maxError": 0.05,
+          "delta": 0.05,
+          "minZeroErrorSamples": 59,
+          "fitBonferroniMinZeroErrorSamples": 117,
+          "evalSingleHypothesisMinZeroErrorSamples": 59,
+          "totalCount": 600,
+          "acceptedCount": 594,
+          "acceptedErrors": 18,
+          "coverage": 0.99,
+          "empiricalErrorRate": 0.030303030303030304,
+          "upperErrorBound": 0.04460616178571897,
+          "riskGuaranteeSatisfied": true,
+          "miscalibratedRiskBreach": false
+        }
+      },
+      "symmetry": {
+        "enComplementPairs": 110,
+        "arComplementPairs": 110,
+        "enCohErr": 0.000222,
+        "arCohErr": 0.000616,
+        "enPermPairs": 110,
+        "arPermPairs": 110,
+        "enPermTvd": 0.000157,
+        "arPermTvd": 0.000529,
+        "overallPermTvd": 0.000343
+      },
+      "dialectsAndCodeSwitch": {
+        "count": 232,
+        "accuracy": 1,
+        "ece15": 0.0075,
+        "falseOodRate64": 0.0043
+      },
+      "oodEvaluation": {
+        "projectionMode": "pca_residual",
+        "minEigenRatio": 0.05,
+        "oodCount": 400,
+        "dim64": {
+          "nearOodAuroc": 1,
+          "farOodAuroc": 1,
+          "nearOodRecall": 1,
+          "farOodRecall": 1,
+          "idFalseOodRate": 0.0033,
+          "thresholdTauGlobal": 4.11353799151072,
+          "residualSigmaGlobal": 0.03606050133206,
+          "langTaus": {
+            "ar": 6.013796779306257,
+            "en": 5.167642547994916
+          }
+        },
+        "dim32": {
+          "nearOodAuroc": 1,
+          "farOodAuroc": 1,
+          "nearOodRecall": 1,
+          "farOodRecall": 1,
+          "idFalseOodRate": 0.0042,
+          "thresholdTauGlobal": 2.2024723224177993,
+          "residualSigmaGlobal": 0.050823193601528274,
+          "langTaus": {
+            "ar": 2.8076035240886177,
+            "en": 2.2978123431491264
+          }
+        },
+        "externalEmbedder": {
+          "modelId": "google/embeddinggemma-2",
+          "projectionMode": "pca_residual",
+          "l2NormalizeInput": true,
+          "minEigenRatio": 0.05,
+          "dim64": {
+            "nearOodAuroc": 1,
+            "farOodAuroc": 1,
+            "nearOodRecall": 1,
+            "farOodRecall": 1,
+            "idFalseOodRate": 0.0242,
+            "thresholdTauGlobal": 7.5142076853804225
+          },
+          "dim32": {
+            "nearOodAuroc": 1,
+            "farOodAuroc": 1,
+            "nearOodRecall": 1,
+            "farOodRecall": 1,
+            "idFalseOodRate": 0.0217,
+            "thresholdTauGlobal": 4.551142645529538
+          }
+        }
+      },
+      "rowsReceipt": {
+        "path": "benchmarks/market-eval/results/wave10/w10-b2-extended-v2-q8_0-rows.jsonl",
+        "sha256": "d70c7ae690daa215f376e4c233621f1aa1f2dc9ee5f10f3c66c368c48cbd9194",
+        "count": 2480
+      },
+      "gates": {
+        "sac1CalMinZeroSamplesGe528": true,
+        "sac1Ub95Le1Pct": true,
+        "sac1CovGe50Pct": true,
+        "sac5PerLangNoBreachAndCovGe75": true,
+        "arCohErrLe025Target": true,
+        "arCohErrLe035Hard": true,
+        "enCohErrLe025": true,
+        "permErrLe025": true,
+        "dialectsAccGe88": true,
+        "dialectsEceLe05": true,
+        "dialectsFalseOodLe5Pct": true,
+        "nativeNearOod64Ge85": true,
+        "nativeFarOod64Ge96": true,
+        "nativeNearOod32Ge85": true,
+        "nativeFarOod32Ge96": true
+      },
+      "oodVariantDiagnostics": {
+        "nativeNearOod64Ge85": true,
+        "nativeFarOod64Ge96": true,
+        "nativeNearOod32Ge85": true,
+        "nativeFarOod32Ge96": true,
+        "extNearOod64Ge85": true,
+        "extFarOod64Ge96": true
+      },
+      "passed": true
+    }
+  },
+  "perRowReceipts": {
+    "q4_0": {
+      "path": "benchmarks/market-eval/results/wave10/w10-b2-extended-v2-q4_0-rows.jsonl",
+      "sha256": "0b391b6f8c6cfb4c8f4624220defb594852685f7c70363a9300956230ba5952f",
+      "count": 2480
+    },
+    "q8_0": {
+      "path": "benchmarks/market-eval/results/wave10/w10-b2-extended-v2-q8_0-rows.jsonl",
+      "sha256": "d70c7ae690daa215f376e4c233621f1aa1f2dc9ee5f10f3c66c368c48cbd9194",
+      "count": 2480
+    }
+  },
+  "passGates": {
+    "q4_0": true,
+    "q8_0": true
+  },
+  "overallPassed": true
+}

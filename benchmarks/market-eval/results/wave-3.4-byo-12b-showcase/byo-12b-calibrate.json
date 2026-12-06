@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "mode": "live_llama_server",
+  "sampleCount": 120,
+  "durationMs": 24865.5,
+  "outputTokens": 0,
+  "wanEgressBytes": 0,
+  "datasetSha256": "0a8959e0226c9857a18706f894eee45953a97101550e0ea693462dcfd2992063",
+  "globalTemperature": 4.030056766581175,
+  "stratifyByCardinality": true,
+  "hierarchicalParent": "primitive_cardinality",
+  "recommendedUsePriorDebiasing": false,
+  "sampleEceBefore": 0.27116294133678753,
+  "sampleEceAfterOof": 0.11517335542717318,
+  "conformalMethod": "raps",
+  "conformalAlpha": 0.1,
+  "conformalGlobalQuantile": 1.01,
+  "conformalEmpiricalCoverageOob": 0.95,
+  "oodFeatureSource": "external_embedder",
+  "oodDimension": 128,
+  "oodThresholdTau": 11.900147585932302,
+  "calibratorSha256": "ffb0d6a2ca0a4670e0af586a5f07bf3edfd4edd8031630a12bf8594042a205f4",
+  "conformalSha256": "52ec6dd4a0b944bc7873f0f6e4ce9f936dec2a01f48b1c3f517bca27d51ff6ab",
+  "oodSha256": "348e4eb51d405e3fe1f173e4a3e88551793967e8a6f14d9bf6057eb3d81915e3",
+  "writtenPaths": {
+    "calibrator": "benchmarks/market-eval/results/wave-3.4-byo-12b-showcase/byo-12b-calibrator.json",
+    "conformal": "benchmarks/market-eval/results/wave-3.4-byo-12b-showcase/byo-12b-conformal.json",
+    "ood": "benchmarks/market-eval/results/wave-3.4-byo-12b-showcase/byo-12b-ood.json"
+  }
+}
