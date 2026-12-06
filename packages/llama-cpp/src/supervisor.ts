@@ -123,12 +123,22 @@ function isAllowlistedExtraEnvKey(key: string): boolean {
 const MAX_STDERR_TAIL_BYTES = 16 * 1024;
 const execFileAsync = promisify(execFile);
 
-const DEVICE_LINE_REGEX = /^\s*((?:CUDA|MTL|Metal|Vulkan|ROCm|SYCL)\d+)\s*:\s*(.+)$/i;
-const INTEGRATED_OR_SOFTWARE_GPU_REGEX =
-  /\b(?:Intel\(R\)\s+Graphics|Intel.*(?:UHD|Iris|HD Graphics|Graphics\s*\((?:ARL|MTL|RPL|ADL|TGL)\))|llvmpipe|lavapipe|Microsoft Basic Render)\b/i;
+const DEVICE_ID_REGEX = /^(?:CUDA|MTL|Metal|Vulkan|ROCm|SYCL)\d+$/i;
+const SOFTWARE_OR_INTEL_INTEGRATED_REGEX =
+  /\b(?:Intel\(R\)\s+Graphics|llvmpipe|lavapipe|Microsoft Basic Render)\b/i;
+const INTEL_VENDOR_PREFIX_REGEX = /\bIntel/i;
+const INTEL_INTEGRATED_SUFFIX_REGEX =
+  /\b(?:UHD|Iris|HD Graphics)\b|\bGraphics\s*\((?:ARL|MTL|RPL|ADL|TGL)\)/i;
 
 function isIntegratedOrSoftwareDevice(description: string): boolean {
-  return INTEGRATED_OR_SOFTWARE_GPU_REGEX.test(description);
+  if (SOFTWARE_OR_INTEL_INTEGRATED_REGEX.test(description)) {
+    return true;
+  }
+  const intelIdx = description.search(INTEL_VENDOR_PREFIX_REGEX);
+  if (intelIdx < 0) {
+    return false;
+  }
+  return INTEL_INTEGRATED_SUFFIX_REGEX.test(description.slice(intelIdx + 5));
 }
 
 /**
@@ -139,10 +149,19 @@ function isIntegratedOrSoftwareDevice(description: string): boolean {
 export function selectPreferredLlamaDevice(listDevicesOutput: string): string | undefined {
   const devices: Array<{ readonly id: string; readonly desc: string }> = [];
   for (const rawLine of listDevicesOutput.split(/\r?\n/)) {
-    const match = DEVICE_LINE_REGEX.exec(rawLine);
-    if (match?.[1] !== undefined && match[2] !== undefined) {
-      devices.push({ id: match[1], desc: match[2].trim() });
+    const colonIdx = rawLine.indexOf(':');
+    if (colonIdx <= 0) {
+      continue;
     }
+    const id = rawLine.slice(0, colonIdx).trim();
+    if (!DEVICE_ID_REGEX.test(id)) {
+      continue;
+    }
+    const desc = rawLine.slice(colonIdx + 1).trim();
+    if (desc.length === 0) {
+      continue;
+    }
+    devices.push({ id, desc });
   }
   if (devices.length === 0) {
     return undefined;

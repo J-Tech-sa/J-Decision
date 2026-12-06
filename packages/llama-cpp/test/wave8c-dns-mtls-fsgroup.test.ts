@@ -546,9 +546,27 @@ describe('Wave 8C: K8s/Bank DNS allowlist, Native TLS 1.3 mTLS, Kubelet split & 
       );
 
       // 5. Kubelet probes work WITHOUT client cert on HTTPS port (/health, /ready) AND plaintext opsAddress;
+      // main-listener /health redacts modelId/cotMode and advertises authRequired:true when pure-mTLS client cert is missing,
+      // while presenting a valid mTLS client cert unlocks the full /health details;
       // main-listener GET /metrics requires mTLS client cert when mtlsRequired is active.
       const httpsHealth = await rawHttpsRequest(`${addr.url}/health`, { ca: fx.caCert });
       assert.equal(httpsHealth.status, 200);
+      const httpsHealthNoCertJson = JSON.parse(httpsHealth.body) as Record<string, unknown>;
+      assert.equal(httpsHealthNoCertJson.status, 'ok');
+      assert.equal(httpsHealthNoCertJson.authRequired, true);
+      assert.equal(httpsHealthNoCertJson.modelId, undefined);
+
+      const httpsHealthAuthed = await rawHttpsRequest(`${addr.url}/health`, {
+        ca: fx.caCert,
+        cert: fx.validClientCert,
+        key: fx.validClientKey,
+      });
+      assert.equal(httpsHealthAuthed.status, 200);
+      const httpsHealthAuthedJson = JSON.parse(httpsHealthAuthed.body) as Record<string, unknown>;
+      assert.equal(httpsHealthAuthedJson.status, 'ok');
+      assert.equal(httpsHealthAuthedJson.authRequired, true);
+      assert.equal(typeof httpsHealthAuthedJson.modelId, 'string');
+
       const httpsReady = await rawHttpsRequest(`${addr.url}/ready`, { ca: fx.caCert });
       assert.equal(httpsReady.status, 200);
 

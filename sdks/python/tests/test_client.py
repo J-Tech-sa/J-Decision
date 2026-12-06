@@ -365,6 +365,7 @@ class JDecisionPythonSdkTest(unittest.TestCase):
 
             server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _build_mock_handler())
             srv_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            srv_ctx.minimum_version = ssl.TLSVersion.TLSv1_3
             srv_ctx.load_cert_chain(certfile=cert_path, keyfile=key_path)
             server.socket = srv_ctx.wrap_socket(server.socket, server_side=True)
             port = server.server_address[1]

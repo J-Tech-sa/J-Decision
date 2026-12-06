@@ -443,14 +443,14 @@ class Wave9V8PrepTests(unittest.TestCase):
             # Now create BOTH v2 holdouts + HOLDOUT-LOCKFILE-v2.sha256
             v2_b2_dir = w10 / "w10-b2-extended-cal-v2"
             v2_b2_dir.mkdir(parents=True)
-            v2_b2_secret = "Exclusive holdout v2 dialect ticket alpha nine seven five three calibration check."
+            v2_b2_canary_text = "Exclusive holdout v2 dialect ticket alpha nine seven five three calibration check."
             for split_f in ("cal.jsonl", "test.jsonl", "ood.jsonl", "symmetry.jsonl"):
-                txt = v2_b2_secret if split_f == "test.jsonl" else f"Distinct v2 {split_f} holdout verification row."
+                txt = v2_b2_canary_text if split_f == "test.jsonl" else f"Distinct v2 {split_f} holdout verification row."
                 (v2_b2_dir / split_f).write_text(json.dumps({"id": f"v2-{split_f}", "contextText": txt}) + "\n", encoding="utf-8")
 
-            v2_s3_secret = "Exclusive statutory v2 valid iban and zatca tag seven compliance attestation row."
+            v2_s3_canary_text = "Exclusive statutory v2 valid iban and zatca tag seven compliance attestation row."
             v2_s3_file = w10 / "w10-s3-saudi-statutory" / "statutory-v2.jsonl"
-            v2_s3_file.write_text(json.dumps({"id": "v2-s3", "contextText": v2_s3_secret}) + "\n", encoding="utf-8")
+            v2_s3_file.write_text(json.dumps({"id": "v2-s3", "contextText": v2_s3_canary_text}) + "\n", encoding="utf-8")
             v2_lock = w10 / "HOLDOUT-LOCKFILE-v2.sha256"
             v2_lock.write_text("0" * 64 + "  w10-s3-saudi-statutory/statutory-v2.jsonl\n", encoding="utf-8")
 
@@ -463,8 +463,8 @@ class Wave9V8PrepTests(unittest.TestCase):
             self.assertNotIn("statutory-v2.jsonl", s3_v1_paths)
 
             cand_rows = [
-                {"id": "leak-b2-v2", "source_license": "Apache-2.0", "context_text": v2_b2_secret},
-                {"id": "leak-s3-v2", "source_license": "Apache-2.0", "context_text": v2_s3_secret},
+                {"id": "leak-b2-v2", "source_license": "Apache-2.0", "context_text": v2_b2_canary_text},
+                {"id": "leak-s3-v2", "source_license": "Apache-2.0", "context_text": v2_s3_canary_text},
                 {"id": "clean-row", "source_license": "Apache-2.0", "context_text": "Completely unrelated sovereign architectural verification memo with distinct vocabulary."},
             ]
             kept, report = fw.run_dedup_firewall(

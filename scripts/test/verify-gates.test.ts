@@ -37,6 +37,7 @@ import {
   auditTelemetryAndModels,
   auditWorkflowSecurity,
   evaluateLicenseExpression,
+  githubHeadingSlug,
   isPrcModelAllowlisted,
   runCliVerification,
 } from '../verify-gates.mjs';
@@ -1475,10 +1476,39 @@ snapshots:
       );
       const failRes = auditMarkdownLinksAndAssets(tmpRoot);
       assert.equal(failRes.ok, false);
-      assert.ok(failRes.violations.some((v) => v.includes('[ZERO-WAN-BADGE]') && v.includes('img.shields.io')));
-      assert.ok(failRes.violations.some((v) => v.includes('[ZERO-WAN-BADGE]') && v.includes('badgen.net')));
+      const extractBadgeHostname = (violation: string): string | undefined => {
+        if (!violation.includes('[ZERO-WAN-BADGE]')) {
+          return undefined;
+        }
+        const firstQuote = violation.indexOf('"');
+        const secondQuote = firstQuote >= 0 ? violation.indexOf('"', firstQuote + 1) : -1;
+        if (firstQuote < 0 || secondQuote <= firstQuote + 1) {
+          return undefined;
+        }
+        try {
+          return new URL(violation.slice(firstQuote + 1, secondQuote)).hostname;
+        } catch {
+          return undefined;
+        }
+      };
+      const badgeHosts = new Set(
+        failRes.violations.map(extractBadgeHostname).filter((h): h is string => h !== undefined),
+      );
+      assert.equal(badgeHosts.has('img.shields.io'), true);
+      assert.equal(badgeHosts.has('badgen.net'), true);
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
+  });
+
+  it('computes githubHeadingSlug linearly without regex HTML stripping', () => {
+    assert.equal(githubHeadingSlug('Hello <code>World</code> & <span>API</span>'), 'hello-world--api');
+    assert.equal(githubHeadingSlug('[Link Text](https://example.invalid) `code`'), 'link-text-code');
+    assert.equal(githubHeadingSlug('Unclosed < angle bracket 123'), 'unclosed--angle-bracket-123');
+    assert.equal(githubHeadingSlug('Nested <a<b>c> Title'), 'nested-c-title');
+    const t0 = performance.now();
+    const huge = '<'.repeat(100_000) + 'Heading';
+    assert.equal(githubHeadingSlug(huge), 'heading');
+    assert.ok(performance.now() - t0 < 500, 'githubHeadingSlug must stay linear on unclosed angle brackets');
   });
 });

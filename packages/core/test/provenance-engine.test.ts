@@ -2804,4 +2804,63 @@ describe('DecisionEngine end-to-end orchestration', () => {
     assert.ok(scoredKinds.some((k) => k === 'prior:qNoul'), 'Expected prior pass for noul');
     assert.ok(!scoredKinds.some((k) => k === 'prior:qChoice'), 'Expected NO prior pass for choice');
   });
+
+  it('rejects non-OSI Llama community licenses cleanly and runs in linear time on adversarial dot-overlap strings', () => {
+    for (const lic of [
+      'llama2',
+      'llama.2',
+      'llama-3',
+      'llama3.1',
+      'llama.3.1',
+      'Llama 3.2 Community License',
+      'llama_4_community',
+      'llama.community',
+      'llama.license',
+      'llama-3.1.license',
+      'llama3community',
+      'llama2license',
+      'llama3.1community',
+      'llama_community_3.1',
+      'llama_community_3.1_license',
+      'Llama Community 3.1 License',
+    ]) {
+      const res = verifyModelProvenance({ architecture: 'custom-open', license: lic });
+      assert.equal(res.status, 'PROVENANCE_REJECTED', `Expected "${lic}" to be rejected`);
+      assert.equal(res.reasonCode, 'ERR_LICENSE_FORBIDDEN', `Expected "${lic}" to fail with ERR_LICENSE_FORBIDDEN`);
+
+      const overrideRes = verifyModelProvenance(
+        { architecture: 'custom-open', license: lic },
+        { allowNonOsiLicense: true },
+      );
+      assert.equal(
+        overrideRes.status,
+        'PROVENANCE_TRUSTED',
+        `Expected "${lic}" to match NON_OSI_COMMUNITY_LICENSE_PATTERNS under allowNonOsiLicense`,
+      );
+      assert.equal(overrideRes.reasonCode, 'OK_NON_OSI_LICENSE_OVERRIDE');
+      assert.equal(overrideRes.attestation, 'non_osi_license_override');
+    }
+
+    // Non-Llama license strings containing "llama" tokens must NOT match NON_OSI_COMMUNITY_LICENSE_PATTERNS
+    const nonLlamaRes = verifyModelProvenance(
+      { architecture: 'custom-open', license: 'llama-foo-proprietary' },
+      { allowNonOsiLicense: true },
+    );
+    assert.equal(nonLlamaRes.status, 'PROVENANCE_REJECTED');
+    assert.equal(nonLlamaRes.reasonCode, 'ERR_LICENSE_FORBIDDEN');
+
+    for (const adversarial of [
+      `llama${'3.3'.repeat(25_000)}`,
+      `llama${'3.3'.repeat(25_000)}a`,
+      `llama${'.'.repeat(50_000)}`,
+      `llama${'.'.repeat(50_000)}a`,
+      `llama_community${'_community'.repeat(25_000)}a`,
+      `llama_community${'_'.repeat(50_000)}a`,
+    ]) {
+      const t0 = performance.now();
+      const advRes = verifyModelProvenance({ architecture: 'custom-open', license: adversarial });
+      assert.equal(advRes.status, 'PROVENANCE_REJECTED');
+      assert.ok(performance.now() - t0 < 250, 'Llama license provenance regex must stay linear');
+    }
+  });
 });

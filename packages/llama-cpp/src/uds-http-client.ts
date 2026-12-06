@@ -14,6 +14,17 @@ const W3C_TRACEPARENT_REGEX = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
 const ALL_ZERO_32 = '0'.repeat(32);
 const ALL_ZERO_16 = '0'.repeat(16);
 const SAFE_TRACESTATE_REGEX = /^[\x20-\x7e]{1,512}$/;
+export const MAX_RETRY_WAIT_MS = 60_000;
+
+export function clampRetryWaitMs(ms: number): number {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return 0;
+  }
+  if (ms <= MAX_RETRY_WAIT_MS) {
+    return ms;
+  }
+  return MAX_RETRY_WAIT_MS;
+}
 
 const activeTraceStorage = new AsyncLocalStorage<W3cTraceContext>();
 
@@ -1227,8 +1238,14 @@ export class LlamaUdsHttpClient {
     if (signal?.aborted) {
       return Promise.reject(createAbortError(signal));
     }
-    if (ms <= 0) {
+    const boundedMs = clampRetryWaitMs(ms);
+    if (boundedMs <= 0) {
       return Promise.resolve();
+    }
+    if (boundedMs > MAX_RETRY_WAIT_MS) {
+      return Promise.reject(
+        new RangeError(`Retry wait ${boundedMs}ms exceeds MAX_RETRY_WAIT_MS (${MAX_RETRY_WAIT_MS}ms).`),
+      );
     }
     if (this.closed) {
       return Promise.reject(new Error('LlamaUdsHttpClient is closed.'));
@@ -1263,7 +1280,7 @@ export class LlamaUdsHttpClient {
         settled = true;
         cleanup();
         resolve();
-      }, ms);
+      }, boundedMs);
       this.pendingWaitAborters.add(onCloseAbort);
       signal?.addEventListener('abort', onSignalAbort, { once: true });
     });

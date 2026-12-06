@@ -981,9 +981,45 @@ function normalizeSystemOnePayload(raw: unknown): DecisionRequest {
 const FORBIDDEN_SERVER_API_KEY_CONTROL_REGEX = /[\x00-\x1f\x7f]/;
 const VALID_API_KEY_ID_REGEX = /^[A-Za-z0-9._-]{1,64}$/;
 const FORBIDDEN_KEY_OBJECT_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
+const EPHEMERAL_API_KEY_HKDF_SALT: Buffer = crypto.randomBytes(32);
+const API_KEY_HKDF_INFO = 'j-decision-api-key-ring-v1';
+const API_KEY_FINGERPRINT_HKDF_SALT: Buffer = Buffer.from(
+  'j-decision-api-key-actor-fingerprint-salt-v1',
+  'utf8',
+);
+const API_KEY_FINGERPRINT_HKDF_INFO = 'j-decision-api-key-actor-fingerprint-v1';
+
+function deriveApiKeyRingDigest(secret: string): Buffer {
+  // RFC 5869 HKDF-SHA256 keyed with a per-process 256-bit random salt:
+  // HKDF-Extract computes HMAC-SHA256(salt, IKM) and HKDF-Expand domain-separates
+  // the 32-byte digest used for constant-time timingSafeEqual verification.
+  return Buffer.from(
+    crypto.hkdfSync(
+      'sha256',
+      Buffer.from(secret, 'utf8'),
+      EPHEMERAL_API_KEY_HKDF_SALT,
+      API_KEY_HKDF_INFO,
+      32,
+    ),
+  );
+}
+
+function deriveApiKeyActorFingerprint(secret: string): string {
+  // Deterministic, domain-separated RFC 5869 HKDF-SHA256 4-byte non-secret audit fingerprint
+  // so `key:<8hex>` / `key:<kid>:<8hex>` actorId stays identical across restarts and pods.
+  return Buffer.from(
+    crypto.hkdfSync(
+      'sha256',
+      Buffer.from(secret, 'utf8'),
+      API_KEY_FINGERPRINT_HKDF_SALT,
+      API_KEY_FINGERPRINT_HKDF_INFO,
+      4,
+    ),
+  ).toString('hex');
+}
 
 interface CompiledApiKeyEntry {
-  readonly sha256: Buffer;
+  readonly keyDigest: Buffer;
   readonly actorId: string;
   readonly keyId?: string;
 }
@@ -1027,11 +1063,11 @@ function compileApiKeyRing(
         `${itemLabel} must be at least ${MIN_SYSTEMONE_API_KEY_LENGTH} characters (got ${trimmedKey.length}).`,
       );
     }
-    const sha256 = crypto.createHash('sha256').update(trimmedKey, 'utf8').digest();
-    const fingerprint = sha256.subarray(0, 4).toString('hex');
+    const keyDigest = deriveApiKeyRingDigest(trimmedKey);
+    const fingerprint = deriveApiKeyActorFingerprint(trimmedKey);
     const actorId = keyId !== undefined ? `key:${keyId}:${fingerprint}` : `key:${fingerprint}`;
     compiled.push({
-      sha256,
+      keyDigest,
       actorId,
       ...(keyId !== undefined ? { keyId } : {}),
     });
@@ -1150,15 +1186,56 @@ export async function loadApiKeysFromFile(
   }
 }
 
-function extractInboundApiKey(req: http.IncomingMessage): string | undefined {
+function isAsciiBearerWhitespace(code: number): boolean {
+  return code === 0x20 || code === 0x09;
+}
+
+function extractBearerTokenLinear(authHeader: string): string | undefined {
+  if (authHeader.length <= 6) {
+    return undefined;
+  }
+  if (
+    (authHeader.charCodeAt(0) | 0x20) !== 0x62 || // b
+    (authHeader.charCodeAt(1) | 0x20) !== 0x65 || // e
+    (authHeader.charCodeAt(2) | 0x20) !== 0x61 || // a
+    (authHeader.charCodeAt(3) | 0x20) !== 0x72 || // r
+    (authHeader.charCodeAt(4) | 0x20) !== 0x65 || // e
+    (authHeader.charCodeAt(5) | 0x20) !== 0x72    // r
+  ) {
+    return undefined;
+  }
+  let start = 6;
+  while (start < authHeader.length && isAsciiBearerWhitespace(authHeader.charCodeAt(start))) {
+    start += 1;
+  }
+  if (start === 6 || start >= authHeader.length) {
+    return undefined;
+  }
+  let end = authHeader.length;
+  while (end > start && isAsciiBearerWhitespace(authHeader.charCodeAt(end - 1))) {
+    end -= 1;
+  }
+  if (end <= start) {
+    return undefined;
+  }
+  for (let i = start; i < end; i += 1) {
+    const code = authHeader.charCodeAt(i);
+    if (code === 0x0a || code === 0x0d || code === 0x2028 || code === 0x2029) {
+      return undefined;
+    }
+  }
+  return authHeader.slice(start, end);
+}
+
+export function extractInboundApiKey(req: http.IncomingMessage): string | undefined {
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.length > 0) {
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    return match?.[1]?.trim();
+    return extractBearerTokenLinear(authHeader);
   }
   const xApiKey = req.headers['x-api-key'];
   if (typeof xApiKey === 'string' && xApiKey.length > 0) {
-    return xApiKey.trim();
+    const trimmed = xApiKey.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
   }
   return undefined;
 }
@@ -1178,11 +1255,11 @@ function verifyInboundApiKeyRing(
   if (typeof candidate !== 'string' || candidate.length === 0) {
     return undefined;
   }
-  const candidateSha256 = crypto.createHash('sha256').update(candidate, 'utf8').digest();
+  const candidateDigest = deriveApiKeyRingDigest(candidate);
   let matched: CompiledApiKeyEntry | undefined;
   for (let i = 0; i < ring.length; i += 1) {
     const entry = ring[i]!;
-    const eq = crypto.timingSafeEqual(candidateSha256, entry.sha256);
+    const eq = crypto.timingSafeEqual(candidateDigest, entry.keyDigest);
     if (eq) {
       matched = entry;
     }
@@ -1712,8 +1789,13 @@ function sleepMs(ms: number): Promise<void> {
     }
 
     if (method === 'GET' && reqPath === '/health') {
-      const authRequired = activeApiKeys.length > 0;
-      const healthAuthed = !authRequired || verifyInboundApiKeyRing(req, activeApiKeys) !== undefined;
+      const mtlsEnforcedHere = mtlsRequired && !isOpsListener;
+      const authRequired = activeApiKeys.length > 0 || mtlsEnforcedHere;
+      const mtlsAuthed =
+        !mtlsEnforcedHere || (req.socket as tls.TLSSocket).authorized === true;
+      const apiKeyAuthed =
+        activeApiKeys.length === 0 || verifyInboundApiKeyRing(req, activeApiKeys) !== undefined;
+      const healthAuthed = !authRequired || (mtlsAuthed && apiKeyAuthed);
       if (authRequired && !healthAuthed) {
         reply(200, {
           status: 'ok',

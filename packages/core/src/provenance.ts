@@ -824,7 +824,7 @@ const NON_OSI_COMMUNITY_LICENSE_PATTERNS: readonly RegExp[] = [
   /\blfm(?:-?\d+(?:\.\d+)?)?\b/i,
   /\bliquid\s+(?:ai\s+)?foundation\s+license\b/i,
   /lfm\s+open\s+license/i,
-  /\bllama(?:[\s._-]*(?:2|3|3\.\d|4|community|license))+\b/i,
+  /\bllama[\s._-]*(?:(?:3(?:\.\d)?|[24])(?:[\s._-]*(?:community|license))*|(?:community|license)(?:[\s._-]*(?:community|license))*(?:[\s._-]*(?:3(?:\.\d)?|[24])(?:[\s._-]*(?:community|license))*)?)\b/i,
   /^llama$/i,
   /gemma[\s_-]*terms[\s_-]*of[\s_-]*use/i,
   /^gemma$/i,

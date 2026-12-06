@@ -1737,8 +1737,17 @@ function parseLineAsEntryOrEnvelope(
   return { entry: parseEntryObject(obj, `line ${lineNumber}`) };
 }
 
-function sanitizePodName(raw: string): string {
-  const cleaned = raw.trim().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+export function sanitizePodName(raw: string): string {
+  const replaced = raw.trim().replace(/[^A-Za-z0-9._-]+/g, '-');
+  let start = 0;
+  let end = replaced.length;
+  while (start < end && replaced.charCodeAt(start) === 0x2d /* '-' */) {
+    start += 1;
+  }
+  while (end > start && replaced.charCodeAt(end - 1) === 0x2d /* '-' */) {
+    end -= 1;
+  }
+  const cleaned = start === 0 && end === replaced.length ? replaced : replaced.slice(start, end);
   return cleaned.length > 0 ? cleaned.slice(0, 48) : 'pod';
 }
 

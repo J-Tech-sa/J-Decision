@@ -31,12 +31,12 @@ jobs:
             build-mode: manual
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Initialize CodeQL (${{ matrix.language }})
-        uses: github/codeql-action/init@8a06050a8c0348fb4738f28e0cfbb6727cf054ce # v4.31.2
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -66,7 +66,33 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build "$WORK_DIR/build" --target llama-server -j "$(nproc)"
 
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@8a06050a8c0348fb4738f28e0cfbb6727cf054ce # v4.31.2
+      - name: Perform CodeQL Analysis (${{ matrix.language }})
+        if: matrix.language != 'cpp'
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: '/language:${{ matrix.language }}'
+
+      - name: Perform CodeQL Analysis (cpp, local SARIF)
+        if: matrix.language == 'cpp'
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: '/language:cpp'
+          output: sarif-results
+          upload: false
+
+      - name: Scope C++ SARIF to J-Decision patched files only
+        if: matrix.language == 'cpp'
+        run: |
+          set -euo pipefail
+          node scripts/filter-codeql-sarif.mjs \
+            --patch cpp-patch/0001-server-add-v1-decisions-tree-batch.patch \
+            --input sarif-results/cpp.sarif \
+            --output sarif-results/cpp-patched-only.sarif \
+            --source-prefix .codeql-llama/src
+
+      - name: Upload scoped C++ CodeQL SARIF
+        if: matrix.language == 'cpp'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: sarif-results/cpp-patched-only.sarif
+          category: '/language:cpp'

@@ -11,6 +11,7 @@ import {
   isValidLuhn,
   isValidZatcaTin,
   redactUnmaskedPii,
+  sanitizePodName,
 } from '../src/shadow-logger.ts';
 import { createZatcaTinHardDenyRule } from '../src/layer0-rules.ts';
 import type { DecisionEvaluationResult } from '@j-tech/decision';
@@ -657,5 +658,19 @@ describe('ShadowOverrideLogger (PDPL Article 29)', () => {
         contextSnippet: 'Clean non-PII snippet',
       }),
     );
+  });
+
+  it('sanitizePodName trims dashes linearly without ReDoS and falls back to "pod" on empty input', () => {
+    assert.equal(sanitizePodName(''), 'pod');
+    assert.equal(sanitizePodName('   ---   '), 'pod');
+    assert.equal(sanitizePodName('!!!---!!!'), 'pod');
+    assert.equal(sanitizePodName('---my-pod_01.svc---'), 'my-pod_01.svc');
+    assert.equal(sanitizePodName('pod/with spaces@123!'), 'pod-with-spaces-123');
+    assert.equal(sanitizePodName('a'.repeat(80)).length, 48);
+
+    const t0 = performance.now();
+    const adv = `${'-'.repeat(100_000)}pod-node${'-'.repeat(100_000)}`;
+    assert.equal(sanitizePodName(adv), 'pod-node');
+    assert.ok(performance.now() - t0 < 500, 'sanitizePodName must run in linear time');
   });
 });
