@@ -365,7 +365,7 @@ jobs:
 
       - name: Attest SLSA build provenance for binary archive
         if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: 'dist-bin/*.tar.gz'
 
@@ -553,7 +553,7 @@ jobs:
 
       - name: Attest SLSA provenance for j-decision GHCR image
         if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: 'ghcr.io/j-tech-sa/j-decision'
           subject-digest: '${{ steps.push_images.outputs.ctrl_digest }}'
@@ -561,7 +561,7 @@ jobs:
 
       - name: Attest SLSA provenance for llama-decisions CPU GHCR image
         if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: 'ghcr.io/j-tech-sa/llama-decisions'
           subject-digest: '${{ steps.push_images.outputs.llama_cpu_digest }}'
@@ -569,7 +569,7 @@ jobs:
 
       - name: Attest SLSA provenance for llama-decisions CUDA GHCR image
         if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: 'ghcr.io/j-tech-sa/llama-decisions'
           subject-digest: '${{ steps.push_images.outputs.llama_cuda_digest }}'
