@@ -8,6 +8,15 @@ updates:
       time: "09:00"
       timezone: Asia/Riyadh
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
+    commit-message:
+      prefix: "chore(deps)"
 
   - package-ecosystem: pip
     directory: /sdks/python
@@ -17,6 +26,8 @@ updates:
       time: "09:00"
       timezone: Asia/Riyadh
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
 
   - package-ecosystem: github-actions
     directory: /
@@ -26,6 +37,12 @@ updates:
       time: "09:00"
       timezone: Asia/Riyadh
     open-pull-requests-limit: 5
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
+    commit-message:
+      prefix: "chore(ci)"
 
   - package-ecosystem: docker
     directory: /
@@ -35,3 +52,9 @@ updates:
       time: "09:00"
       timezone: Asia/Riyadh
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "node"
+        update-types:
+          - "version-update:semver-major"
+    commit-message:
+      prefix: "chore(deps)"

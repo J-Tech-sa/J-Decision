@@ -45,15 +45,16 @@ pnpm add @j-tech-sa/decision
 #   @j-tech-sa/decision-llama — llama.cpp و vLLM و Ollama ومقابس Mode 0660 UDS و TLS 1.3 mTLS
 #   @j-tech-sa/decision-taac  — قواعد PDPL Art. 29 و ZATCA Tags 1..9 و NCA ECC-2:2024 وبوابة المخاطر
 #   @j-tech-sa/decision-cli   — أداة j-decision وخادم القرارات السيادي
-npx @j-tech-sa/decision-cli demo --json
+npx --yes @j-tech-sa/decision-cli demo --json
 
 # Python SDK (المكتبة القياسية فقط — صفر اعتماديات خارجية)
 pip install j-decision
 
 # الحاويات (GHCR — عامة ومتاحة للسحب دون مصادقة، مفحوصة بـ Trivy وموقّعة بـ Cosign ومتوافقة مع SLSA)
 docker pull ghcr.io/j-tech-sa/j-decision:1.0.0
-# تحميل وزن الحافة القياسي من Hugging Face (Q4_0 GGUF، ترخيص Apache-2.0)
-hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf --local-dir ./models
+docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 ghcr.io/j-tech-sa/j-decision:1.0.0 demo --json
+# تحميل وزن الحافة القياسي ومصنفات Q4_0 المتطابقة من Hugging Face (ترخيص Apache-2.0)
+hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --include "artifacts-v1/q4_0/*" --local-dir ./models
 ```
 
 </div>
@@ -79,7 +80,7 @@ hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf --local-dir ./models
 <div dir="ltr">
 
 ```bash
-npx @j-tech-sa/decision-cli demo --json
+npx --yes @j-tech-sa/decision-cli demo --json
 ```
 
 </div>
@@ -181,24 +182,29 @@ Connect our Python service to the local J-Decision control plane using the stdli
 <div dir="ltr">
 
 ```bash
-# 0) تحميل نموذج Q4_0 القياسي اختيارياً عبر Hugging Face
-hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf j-decision-4b-q4_0.gguf.sha256 --local-dir ./models
+# 0) تحميل نموذج Q4_0 القياسي ومصنفات artifacts-v1/q4_0/ المتطابقة من Hugging Face (دون الحاجة إلى git clone)
+hf download J-Tech-sa/J-Decision-4B \
+  --include "j-decision-4b-q4_0.gguf*" \
+  --include "artifacts-v1/q4_0/*" \
+  --local-dir ./models
 
-# 1) تشغيل خادم النماذج المحلي عبر المنفذ المنفصل Vulkan1 (أو CUDA)
-./.j-decision/bin/llama-server-decisions \
+# 1) فك ضغط أرشيف ثنائي GitHub Release v1.0.0 (<backend> = cpu أو vulkan أو cuda) وتشغيل الخادم المحلي
+tar -xzf llama-server-decisions-1.0.0-linux-x86_64-<backend>.tar.gz
+
+./llama-server-decisions-1.0.0-linux-x86_64-<backend>/llama-server-decisions \
   --device Vulkan1 \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
 
 # 2) تشغيل بوابة J-Decision المرتبطة بمصنفات Q4_0 المتطابقة وقواعد الامتثال السعودي
-npx @j-tech-sa/decision-cli serve \
+npx --yes @j-tech-sa/decision-cli serve \
   --backend llama \
   --backend-url http://127.0.0.1:18080 \
   --model-id google/gemma-4-E4B-it \
-  --calibrator benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/calibrator.json \
-  --conformal benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/conformal.json \
-  --ood-index benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/ood-index.json \
+  --calibrator ./models/artifacts-v1/q4_0/calibrator.json \
+  --conformal ./models/artifacts-v1/q4_0/conformal.json \
+  --ood-index ./models/artifacts-v1/q4_0/ood-index.json \
   --cot-mode off \
   --risk-gate \
   --taac-rules gcc_and_global \
@@ -245,7 +251,7 @@ asyncio.run(main())
 | **`@j-tech-sa/decision`** | المعايرة الطبقية، `Bonferroni LTT`، التنبؤ المتوافق `LAC`، كشف `OOD`، التحقق من المنشأ `Gate-J` | `0` | [`npm @j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
 | **`@j-tech-sa/decision-llama`** | محولات `llama.cpp` و`vLLM` و`Ollama`، ومقابس `Mode 0660 UDS`، وإيقاف `AbortSignal` | `0` | [`npm @j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
 | **`@j-tech-sa/decision-taac`** | قواعد `PDPL Art. 29` و`ZATCA Tags 1..9` و`NCA ECC-2:2024` وبوابة المخاطر | `0` | [`npm @j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
-| **`@j-tech-sa/decision-cli`** | أوامر `demo` و`probe` و`calibrate` و`serve` و`eval` و`verify` و`audit-verify` | حزم النطاق فقط | [`npm @j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
+| **`@j-tech-sa/decision-cli`** | أوامر `demo` و`probe` و`calibrate` و`serve` و`eval` و`verify` و`audit-verify` و`validate-cal` | حزم النطاق فقط | [`npm @j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
 | **`j-decision` (`Python`)** | عملاء `JDecisionClient` و`AsyncJDecisionClient` عبر المكتبة القياسية فقط | `0` | [`PyPI j-decision 1.0.0`](https://pypi.org/project/j-decision/1.0.0/) | [`sdks/python/README.md`](sdks/python/README.md) |
 | **`llama-server-decisions`** | ملفات `Linux x86_64` (`cpu`، `vulkan`، `cuda sm_75..sm_120a`) مع توقيع `Cosign` و`SBOM` | `llama.cpp` (`MIT`) | [إصدار GitHub `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0) | [`cpp-patch/README.md`](cpp-patch/README.md) |
 

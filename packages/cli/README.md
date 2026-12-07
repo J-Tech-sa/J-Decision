@@ -1,6 +1,6 @@
 # `@j-tech-sa/decision-cli`
 
-Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) providing `demo`, `probe`, `calibrate`, `serve`, `eval`, and `verify` workflows with `0.0 B` default WAN egress.
+Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) providing `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify`, and `validate-cal` workflows with `0.0 B` default WAN egress.
 
 - **Node.js:** `>= 22.18.0`
 - **Registry & Release:** [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) (`v1.0.0`, published with Sigstore provenance) · [GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)
@@ -12,7 +12,7 @@ Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) 
 
 ```bash
 # Instant zero-GPU preview without installing globally:
-npx @j-tech-sa/decision-cli demo --json
+npx --yes @j-tech-sa/decision-cli demo --json
 
 # Or install globally / in a workspace:
 npm install -g @j-tech-sa/decision-cli
@@ -104,5 +104,35 @@ j-decision verify \
   --calibrator ./artifacts/calibrator.json \
   --conformal ./artifacts/conformal.json \
   --ood ./artifacts/ood-index.json \
+  --json
+```
+
+### 7. Verify Cryptographic Audit Trails & Receipts (`audit-verify`)
+
+Offline cryptographic verifier for keyed `HMAC-SHA256` / `Ed25519` SIEM shadow audit hash chains and `TurnDecisionReceipt` / `RiskGateDecision` digests (`0` pass, `1` tamper/PII failure, `2` usage error). Supports repeatable `--log` and `--receipt` inputs, `--ed25519-pubkeys <json|dir>`, `--hmac-keys-env <ENV>`, prefix/suffix truncation checks (`--expect-start-seq`, `--expect-genesis-hash`, `--anchor-manifest`), `--chain-id`, `--verify-pii-clean` (Saudi PDPL Article 29 scan), and `--strict-monotonic-time`:
+
+```bash
+j-decision audit-verify \
+  --log ./audit/shadow.jsonl \
+  --receipt ./audit/verdict-response.json \
+  --ed25519-pubkeys ./audit/pubkeys/ \
+  --anchor-manifest ./audit/anchor-manifest.json \
+  --verify-pii-clean \
+  --strict-monotonic-time \
+  --json
+```
+
+### 8. Pre-Flight Calibration Dataset & Artifact Validation (`validate-cal`)
+
+Offline pre-flight validator for calibration JSONL datasets (`--input` / `--dataset` or positional path) and serialized calibration/conformal/OOD artifacts (`--calibrator`, `--conformal`, `--ood-index`), checking schema integrity, option labels, stratum coverage, language balance (`--min-samples`, `--min-language-samples`), and degenerate mathematical bounds (`--strict` fails with exit code `1` on any warning):
+
+```bash
+j-decision validate-cal \
+  --input ./calibration.jsonl \
+  --calibrator ./artifacts/calibrator.json \
+  --conformal ./artifacts/conformal.json \
+  --ood-index ./artifacts/ood-index.json \
+  --min-samples 150 \
+  --strict \
   --json
 ```
