@@ -60,11 +60,13 @@ npx @j-tech-sa/decision-cli demo --json
 # Python >= 3.10 SDK (stdlib only, zero runtime dependencies)
 pip install j-decision
 
-# Containers (GHCR — Trivy-gated, Cosign-signed & SLSA-attested; requires GHCR auth until org Public toggle)
+# Containers (GHCR — public anonymous pull; Trivy-gated, Cosign-signed & SLSA-attested)
 docker pull ghcr.io/j-tech-sa/j-decision:1.0.0
+# Optional Hugging Face edge checkpoint (Q4_0 GGUF, Apache-2.0)
+hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf --local-dir ./models
 ```
 
-> **Release Baseline:** **`v1.0.0`** · **Live on [`npm` (`@j-tech-sa/decision*`, `4/4` Sigstore-attested)](https://www.npmjs.com/org/j-tech-sa)** · **Live on [`PyPI` (`j-decision 1.0.0`, OIDC Trusted Publishing)](https://pypi.org/project/j-decision/1.0.0/)** · **Live [`GitHub Release v1.0.0` (`12` Cosign-signed CPU/Vulkan/CUDA binaries, `.sha256` & CycloneDX SBOMs)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** · **GHCR Images Pushed & Attested (`ghcr.io/j-tech-sa/j-decision:1.0.0`, `llama-decisions:1.0.0-cpu|cuda`; org Public pull toggle pending)** · **`J-Decision-4B` Hugging Face Weights (`READY / PENDING_UPLOAD`)** · **`0` Third-Party Runtime Dependencies** · **`0.0 B` Default WAN Egress** · **`Apache-2.0`**
+> **Release Baseline:** **`v1.0.0`** · **Live on [`npm` (`@j-tech-sa/decision*`, `4/4` Sigstore-attested)](https://www.npmjs.com/org/j-tech-sa)** · **Live on [`PyPI` (`j-decision 1.0.0`, OIDC Trusted Publishing)](https://pypi.org/project/j-decision/1.0.0/)** · **Live [`GitHub Release v1.0.0` (`12` Cosign-signed CPU/Vulkan/CUDA binaries, `.sha256` & CycloneDX SBOMs)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** · **Live Public `GHCR` Containers (`ghcr.io/j-tech-sa/j-decision:1.0.0`, `:latest`, `llama-decisions:1.0.0-cpu|cuda`)** · **Live on [`Hugging Face` (`J-Tech-sa/J-Decision-4B`, `25 / 25` verified `Apache-2.0` artifacts)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` Third-Party Runtime Dependencies** · **`0.0 B` Default WAN Egress** · **`Apache-2.0`**
 
 ---
 
@@ -227,13 +229,16 @@ Connect our Python service to the local J-Decision control plane using the stdli
 Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` binary (`cpu`, `vulkan`, or `cuda` `sm_75..sm_120a` with `.sha256` checksums and CycloneDX SBOMs) from **[GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** or compile from [`cpp-patch/README.md`](cpp-patch/README.md), then launch on discrete GPU (`--device Vulkan1` on hybrid Intel/NVIDIA hosts, or CUDA):
 
 ```bash
+# Download the Q4_0 edge checkpoint from Hugging Face (optional if using BYO vLLM/Ollama/llama-server):
+hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf j-decision-4b-q4_0.gguf.sha256 --local-dir ./models
+
 ./.j-decision/bin/llama-server-decisions \
   --device Vulkan1 \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
 ```
-*(You can run BYO `vLLM`, `Ollama`, or stock `llama-server` models immediately; standalone `J-Decision-4B` Hugging Face weight uploads remain tracked separately as `READY / PENDING_UPLOAD`.)*
+*(Run BYO `vLLM`, `Ollama`, or stock `llama-server` models, or pull the verified `25 / 25` `Apache-2.0` checkpoint bundle from [`Hugging Face` (`J-Tech-sa/J-Decision-4B`)](https://huggingface.co/J-Tech-sa/J-Decision-4B).)*
 
 ### 2. Probe, Serve & Evaluate (`--cot-mode off` Default)
 

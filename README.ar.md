@@ -27,7 +27,7 @@
 
 <div dir="rtl">
 
-> **خط الأساس المعتمد:** **`v1.0.0`** · متاح مباشرة على [**`npm`** (`@j-tech-sa/decision*`, `4 / 4` مع إثبات `Sigstore`)](https://www.npmjs.com/org/j-tech-sa) · [**`PyPI`** (`j-decision 1.0.0` عبر `OIDC Trusted Publishing`)](https://pypi.org/project/j-decision/1.0.0/) · [**إصدار GitHub `v1.0.0`** (`12` ملفاً موقّعاً بـ `Cosign` لمعماريات `CPU` و`Vulkan` و`CUDA` مع فواتير `CycloneDX`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0) · **صور حاويات `GHCR`** (`ghcr.io/j-tech-sa/j-decision:1.0.0` و`llama-decisions:1.0.0-cpu|cuda` مرفوعة وموقّعة بانتظار تفعيل العرض العام للمنظمة للسحب دون مصادقة) · **أوزان `J-Decision-4B` على `Hugging Face`** (`READY / PENDING_UPLOAD`) · **`0` اعتماديات وقت تشغيل خارجية** · خروج شبكي افتراضي **`0.0 B`** · ترخيص **`Apache-2.0`**
+> **خط الأساس المعتمد:** **`v1.0.0`** · متاح مباشرة على [**`npm`** (`@j-tech-sa/decision*`, `4 / 4` مع إثبات `Sigstore`)](https://www.npmjs.com/org/j-tech-sa) · [**`PyPI`** (`j-decision 1.0.0` عبر `OIDC Trusted Publishing`)](https://pypi.org/project/j-decision/1.0.0/) · [**إصدار GitHub `v1.0.0`** (`12` ملفاً موقّعاً بـ `Cosign` لمعماريات `CPU` و`Vulkan` و`CUDA` مع فواتير `CycloneDX`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0) · **صور حاويات `GHCR` عامة ومتاحة للسحب دون مصادقة** (`ghcr.io/j-tech-sa/j-decision:1.0.0` و`:latest` و`llama-decisions:1.0.0-cpu|cuda`) · **متاح على [`Hugging Face` (`J-Tech-sa/J-Decision-4B`، `25 / 25` ملفاً مرخصاً `Apache-2.0`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` اعتماديات وقت تشغيل خارجية** · خروج شبكي افتراضي **`0.0 B`** · ترخيص **`Apache-2.0`**
 
 ## التثبيت السريع
 
@@ -50,8 +50,10 @@ npx @j-tech-sa/decision-cli demo --json
 # Python SDK (المكتبة القياسية فقط — صفر اعتماديات خارجية)
 pip install j-decision
 
-# الحاويات (GHCR — موقّعة بـ Cosign ومتوافقة مع SLSA؛ تتطلب مصادقة GHCR حتى تفعيل العرض العام للمنظمة)
+# الحاويات (GHCR — عامة ومتاحة للسحب دون مصادقة، مفحوصة بـ Trivy وموقّعة بـ Cosign ومتوافقة مع SLSA)
 docker pull ghcr.io/j-tech-sa/j-decision:1.0.0
+# تحميل وزن الحافة القياسي من Hugging Face (Q4_0 GGUF، ترخيص Apache-2.0)
+hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf --local-dir ./models
 ```
 
 </div>
@@ -174,11 +176,14 @@ Connect our Python service to the local J-Decision control plane using the stdli
 
 ## البدء السريع بالتشغيل المحلي (`Q4_0` مع `--cot-mode off`)
 
-حمّل ثنائي [`llama-server-decisions`](cpp-patch/README.md) الموقّع بـ `Cosign` لمعماريات `cpu` أو `vulkan` أو `cuda` من **[إصدار GitHub `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** (أو ابنِهِ من المصدر)، وشغّل خادم النماذج المحلي عبر `vLLM` أو `Ollama` أو `llama-server` *(لا تزال أوزان `J-Decision-4B` على `Hugging Face` في حالة `READY / PENDING_UPLOAD`)*:
+حمّل ثنائي [`llama-server-decisions`](cpp-patch/README.md) الموقّع بـ `Cosign` لمعماريات `cpu` أو `vulkan` أو `cuda` من **[إصدار GitHub `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** (أو ابنِهِ من المصدر)، وحمّل حزمة الأوزان وملفات المعايرة الموثّقة (`25 / 25` ملفاً مرخصاً `Apache-2.0`) من **[`Hugging Face` (`J-Tech-sa/J-Decision-4B`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** أو شغّل أي خادم محلي متوافق (`vLLM` أو `Ollama` أو `llama-server`):
 
 <div dir="ltr">
 
 ```bash
+# 0) تحميل نموذج Q4_0 القياسي اختيارياً عبر Hugging Face
+hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf j-decision-4b-q4_0.gguf.sha256 --local-dir ./models
+
 # 1) تشغيل خادم النماذج المحلي عبر المنفذ المنفصل Vulkan1 (أو CUDA)
 ./.j-decision/bin/llama-server-decisions \
   --device Vulkan1 \
