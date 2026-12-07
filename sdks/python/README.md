@@ -3,16 +3,21 @@
 Stdlib-only Python client for **`J-Decision`**, communicating with `j-decision serve` over Mode `0660` POSIX Unix Domain Sockets or loopback HTTP (`0` third-party runtime dependencies, `0.0 B` external WAN egress).
 
 - **Python:** `>= 3.10`
+- **Registry:** [PyPI `j-decision 1.0.0`](https://pypi.org/project/j-decision/1.0.0/) (published via OIDC Trusted Publishing)
 - **Runtime Dependencies:** `0` (`asyncio`, `urllib.parse`, `http.client`, `socket`, `ssl`, `json` stdlib only)
 - **License:** `Apache-2.0`
 
 ---
 
-## Install (Offline / Local Wheel)
+## Install
 
 ```bash
-# Air-gapped / offline wheel install (recommended; download from GitHub Releases or build via `uv build --offline --wheel sdks/python`):
+# Live PyPI install (recommended):
+pip install j-decision
+
+# Air-gapped / offline wheel install (build locally via `uv build --offline --wheel sdks/python`):
 pip install --no-deps --no-index ./j_decision-1.0.0-py3-none-any.whl
+
 # Or editable workspace install (requires build backend in dev environment):
 pip install --no-deps -e ./sdks/python
 ```

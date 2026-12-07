@@ -4,6 +4,8 @@ Core bilingual decision engine, stratified out-of-fold calibration, LAC split co
 
 - **Zero Third-Party Runtime Dependencies** (pure TypeScript / Node.js `>= 22.18.0` built-ins only)
 - **Zero Default WAN Egress (`0.0 B`)**
+- **Registry:** [npm `@j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) (`v1.0.0`, published with Sigstore provenance)
+- **Repository & Release:** [`J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) · [GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)
 - **License:** `Apache-2.0`
 
 ---
@@ -11,9 +13,9 @@ Core bilingual decision engine, stratified out-of-fold calibration, LAC split co
 ## Install
 
 ```bash
-pnpm add @j-tech-sa/decision
-# or
 npm install @j-tech-sa/decision
+# or
+pnpm add @j-tech-sa/decision
 ```
 
 ---

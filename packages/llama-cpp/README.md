@@ -4,6 +4,8 @@ Zero-dependency TypeScript inference adapters connecting **`J-Decision`** to loc
 
 - **Zero Third-Party Runtime Dependencies** (`node:http`, `node:https`, `node:net`, `node:fs` only)
 - **Node.js:** `>= 22.18.0`
+- **Registry:** [npm `@j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) (`v1.0.0`, published with Sigstore provenance)
+- **Prebuilt `llama-server-decisions` Binaries:** [GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0) (`cpu`, `vulkan`, `cuda` `sm_75..sm_120a`, Cosign-signed + `.sha256` + SBOM)
 - **License:** `Apache-2.0`
 
 ---
@@ -11,6 +13,8 @@ Zero-dependency TypeScript inference adapters connecting **`J-Decision`** to loc
 ## Install
 
 ```bash
+npm install @j-tech-sa/decision @j-tech-sa/decision-llama
+# or
 pnpm add @j-tech-sa/decision @j-tech-sa/decision-llama
 ```
 

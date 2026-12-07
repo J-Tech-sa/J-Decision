@@ -27,6 +27,37 @@
 
 <div dir="rtl">
 
+> **خط الأساس المعتمد:** **`v1.0.0`** · متاح مباشرة على [**`npm`** (`@j-tech-sa/decision*`, `4 / 4` مع إثبات `Sigstore`)](https://www.npmjs.com/org/j-tech-sa) · [**`PyPI`** (`j-decision 1.0.0` عبر `OIDC Trusted Publishing`)](https://pypi.org/project/j-decision/1.0.0/) · [**إصدار GitHub `v1.0.0`** (`12` ملفاً موقّعاً بـ `Cosign` لمعماريات `CPU` و`Vulkan` و`CUDA` مع فواتير `CycloneDX`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0) · **صور حاويات `GHCR`** (`ghcr.io/j-tech-sa/j-decision:1.0.0` و`llama-decisions:1.0.0-cpu|cuda` مرفوعة وموقّعة بانتظار تفعيل العرض العام للمنظمة للسحب دون مصادقة) · **أوزان `J-Decision-4B` على `Hugging Face`** (`READY / PENDING_UPLOAD`) · **`0` اعتماديات وقت تشغيل خارجية** · خروج شبكي افتراضي **`0.0 B`** · ترخيص **`Apache-2.0`**
+
+## التثبيت السريع
+
+ثبّت حزم `TypeScript` (`Node.js >= 22.18.0`) أو حزمة `Python` (`>= 3.10`) مباشرةً دون استنساخ المستودع:
+
+<div dir="ltr">
+
+```bash
+# TypeScript / Node.js (صفر اعتماديات وقت تشغيل خارجية)
+npm install @j-tech-sa/decision
+# or with pnpm:
+pnpm add @j-tech-sa/decision
+
+# المحولات وأداة سطر الأوامر الاختيارية:
+#   @j-tech-sa/decision-llama — llama.cpp و vLLM و Ollama ومقابس Mode 0660 UDS و TLS 1.3 mTLS
+#   @j-tech-sa/decision-taac  — قواعد PDPL Art. 29 و ZATCA Tags 1..9 و NCA ECC-2:2024 وبوابة المخاطر
+#   @j-tech-sa/decision-cli   — أداة j-decision وخادم القرارات السيادي
+npx @j-tech-sa/decision-cli demo --json
+
+# Python SDK (المكتبة القياسية فقط — صفر اعتماديات خارجية)
+pip install j-decision
+
+# الحاويات (GHCR — موقّعة بـ Cosign ومتوافقة مع SLSA؛ تتطلب مصادقة GHCR حتى تفعيل العرض العام للمنظمة)
+docker pull ghcr.io/j-tech-sa/j-decision:1.0.0
+```
+
+</div>
+
+---
+
 ## لماذا J-Decision؟
 
 تُنتج النماذج اللغوية التوليدية نصوصاً مقنعة حتى عند غياب الثقة الإحصائية أو عند خروج المدخلات عن نطاق التدريب. يقوم **`J-Decision`** بتغليف أي بنية استدلال سيادية محلية (`J-Decision-4B` أو أي نموذج مفتوح متوافق عبر `llama.cpp` / `vLLM` / `Ollama`) وتحويلها إلى **طبقة تحكم ومعايرة رياضية للقرارات** تعمل بالكامل دون أي اتصال سحابي (`0.0 B` خروج شبكي خارجي):
@@ -41,11 +72,23 @@
 
 ## تجربة فورية خلال 10 ثوانٍ
 
-يعمل العرض التفاعلي المدمج بدون الحاجة إلى بطاقة رسومية (`GPU`) أو أوزان نماذج للتحقق الفوري من القواعد الحتمية وبوابة المخاطر:
+يتطلب **`Node.js >= 22.18.0`** فقط، ويعمل العرض التفاعلي المدمج بدون `git clone` أو بطاقة رسومية (`GPU`) أو أوزان نماذج للتحقق الفوري من القواعد الحتمية وبوابة المخاطر:
 
 <div dir="ltr">
 
 ```bash
+npx @j-tech-sa/decision-cli demo --json
+```
+
+</div>
+
+### البناء من المصدر
+
+<div dir="ltr">
+
+```bash
+git clone https://github.com/J-Tech-sa/J-Decision.git
+cd J-Decision
 pnpm install --frozen-lockfile
 pnpm build
 node packages/cli/dist/bin.js demo --json
@@ -131,7 +174,7 @@ Connect our Python service to the local J-Decision control plane using the stdli
 
 ## البدء السريع بالتشغيل المحلي (`Q4_0` مع `--cot-mode off`)
 
-حمّل أوزان `j-decision-4b-q4_0.gguf` إلى مجلد `./models/` وابنِ أو حمّل ثنائي [`llama-server-decisions`](cpp-patch/README.md) (راجع [`docs/HF-MODEL-CARD.md`](docs/HF-MODEL-CARD.md) وإصدارات المشروع):
+حمّل ثنائي [`llama-server-decisions`](cpp-patch/README.md) الموقّع بـ `Cosign` لمعماريات `cpu` أو `vulkan` أو `cuda` من **[إصدار GitHub `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** (أو ابنِهِ من المصدر)، وشغّل خادم النماذج المحلي عبر `vLLM` أو `Ollama` أو `llama-server` *(لا تزال أوزان `J-Decision-4B` على `Hugging Face` في حالة `READY / PENDING_UPLOAD`)*:
 
 <div dir="ltr">
 
@@ -144,7 +187,7 @@ Connect our Python service to the local J-Decision control plane using the stdli
   --host 127.0.0.1 --port 18080
 
 # 2) تشغيل بوابة J-Decision المرتبطة بمصنفات Q4_0 المتطابقة وقواعد الامتثال السعودي
-node packages/cli/dist/bin.js serve \
+npx @j-tech-sa/decision-cli serve \
   --backend llama \
   --backend-url http://127.0.0.1:18080 \
   --model-id google/gemma-4-E4B-it \
@@ -157,7 +200,10 @@ node packages/cli/dist/bin.js serve \
   --listen-host 127.0.0.1 \
   --listen-port 4460
 
-# 3) استدعاء عميل TypeScript (مثال حي أو --mock دون GPU)
+# 3) تثبيت الحزم أو تشغيل أمثلة المستودع
+npm install @j-tech-sa/decision @j-tech-sa/decision-llama @j-tech-sa/decision-taac
+pip install j-decision
+
 node examples/ts-sdk-quickstart.ts \
   --backend llama \
   --url http://127.0.0.1:18080 \
@@ -187,6 +233,17 @@ asyncio.run(main())
 
 ---
 
+## الحزم والوثائق
+
+| الحزمة / الدليل | الدور التشغيلي | الاعتماديات الخارجية | السجل المباشر | الوثائق المحلية |
+| :--- | :--- | :---: | :--- | :--- |
+| **`@j-tech-sa/decision`** | المعايرة الطبقية، `Bonferroni LTT`، التنبؤ المتوافق `LAC`، كشف `OOD`، التحقق من المنشأ `Gate-J` | `0` | [`npm @j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/decision-llama`** | محولات `llama.cpp` و`vLLM` و`Ollama`، ومقابس `Mode 0660 UDS`، وإيقاف `AbortSignal` | `0` | [`npm @j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
+| **`@j-tech-sa/decision-taac`** | قواعد `PDPL Art. 29` و`ZATCA Tags 1..9` و`NCA ECC-2:2024` وبوابة المخاطر | `0` | [`npm @j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
+| **`@j-tech-sa/decision-cli`** | أوامر `demo` و`probe` و`calibrate` و`serve` و`eval` و`verify` و`audit-verify` | حزم النطاق فقط | [`npm @j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
+| **`j-decision` (`Python`)** | عملاء `JDecisionClient` و`AsyncJDecisionClient` عبر المكتبة القياسية فقط | `0` | [`PyPI j-decision 1.0.0`](https://pypi.org/project/j-decision/1.0.0/) | [`sdks/python/README.md`](sdks/python/README.md) |
+| **`llama-server-decisions`** | ملفات `Linux x86_64` (`cpu`، `vulkan`، `cuda sm_75..sm_120a`) مع توقيع `Cosign` و`SBOM` | `llama.cpp` (`MIT`) | [إصدار GitHub `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0) | [`cpp-patch/README.md`](cpp-patch/README.md) |
+
 ## الأدلة والوثائق والمنظومة
 
 تم تطوير **`J-Decision`** بواسطة **`J-Tech`** بصفته طبقة تحكم ومعايرة مستقلة ومرخصة بالكامل تحت **`Apache-2.0`** لتعمل محلياً وبلا أي اعتماديات خارجية:
@@ -196,8 +253,7 @@ asyncio.run(main())
 - [دليل المعايرة وحل الأعطال (`docs/CALIBRATION-AND-TROUBLESHOOTING.md`)](docs/CALIBRATION-AND-TROUBLESHOOTING.md)
 - [نتائج الاختبارات والشفافية الإحصائية (`docs/BENCHMARKS.md`)](docs/BENCHMARKS.md)
 - [معايرة النماذج الخارجية BYO (`docs/BYO-MODELS.md`)](docs/BYO-MODELS.md)
-- [بطاقة النموذج المفتوحة (`docs/HF-MODEL-CARD.md`)](docs/HF-MODEL-CARD.md)
-- [دليل بناء `llama-server-decisions` (`cpp-patch/README.md`)](cpp-patch/README.md) · [عميل `Python` المتزامن وغير المتزامن (`sdks/python/README.md`)](sdks/python/README.md) · [حزمة `llama-cpp` و`AbortSignal` (`packages/llama-cpp/README.md`)](packages/llama-cpp/README.md)
+- [بطاقة النموذج المفتوحة (`docs/HF-MODEL-CARD.md`)](docs/HF-MODEL-CARD.md) · [`training/README.md`](training/README.md) · [`examples/README.md`](examples/README.md)
 - السياسات والأمن والمساهمة: [`SECURITY.md`](SECURITY.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`TRADEMARKS.md`](TRADEMARKS.md) · [`CHANGELOG.md`](CHANGELOG.md)
 
 ---

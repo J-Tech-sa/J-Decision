@@ -4,6 +4,7 @@ Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII
 
 - **Zero Third-Party Runtime Dependencies**
 - **Fail-Closed Salted Hashing (`hashSalt.length >= 32`):** Protects raw PII across logs & audit streams
+- **Registry:** [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) (`v1.0.0`, published with Sigstore provenance)
 - **License:** `Apache-2.0`
 
 ---
@@ -11,6 +12,8 @@ Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII
 ## Install
 
 ```bash
+npm install @j-tech-sa/decision @j-tech-sa/decision-taac
+# or
 pnpm add @j-tech-sa/decision @j-tech-sa/decision-taac
 ```
 
@@ -57,4 +60,4 @@ console.log(rules.length, typeof riskGate.evaluate, redacted.text);
 
 ## Ecosystem Integration (Optional J-TaaC Pairing)
 
-`@j-tech-sa/decision-taac` runs strictly standalone with `0` third-party runtime dependencies. When building full-stack applications that need reversible mutating tool execution (`dryRun -> execute -> undo`), optimistic TOCTOU locks, bidirectional `pii_ref` vaults, REST/OpenAPI 3.1, progressive MCP, and Auto-UI, pair **`@j-tech-sa/decision-taac`** with [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech-sa/taac`).
+`@j-tech-sa/decision-taac` runs strictly standalone with `0` third-party runtime dependencies. When building full-stack applications that need reversible mutating tool execution (`dryRun -> execute -> undo`), optimistic TOCTOU locks, bidirectional `pii_ref` vaults, REST/OpenAPI 3.1, progressive MCP, and Auto-UI, pair **`@j-tech-sa/decision-taac`** with [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) ([`@j-tech-sa/taac`](https://www.npmjs.com/package/@j-tech-sa/taac)).
