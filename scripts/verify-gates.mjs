@@ -2149,12 +2149,40 @@ function auditCliFlagsAndCompose(rootDir) {
         const toks = tokenizeSimpleShellLine(line);
         for (let idx = 0; idx < toks.length; idx += 1) {
           const t = toks[idx];
-          const isCli =
-            t === 'j-decision' ||
-            (t === 'npx' && toks[idx + 1] === '@j-tech-sa/decision-cli') ||
-            (t === 'node' && typeof toks[idx + 1] === 'string' && toks[idx + 1].endsWith('packages/cli/dist/bin.js'));
-          if (!isCli) continue;
-          const cmdIdx = t === 'j-decision' ? idx + 1 : idx + 2;
+          let cmdIdx = -1;
+          if (t === 'j-decision') {
+            cmdIdx = idx + 1;
+          } else if (
+            t === 'node' &&
+            typeof toks[idx + 1] === 'string' &&
+            toks[idx + 1].endsWith('packages/cli/dist/bin.js')
+          ) {
+            cmdIdx = idx + 2;
+          } else if (t === 'npx') {
+            const NPX_VALUE_FLAGS = new Set([
+              '-p',
+              '--package',
+              '-c',
+              '--call',
+              '--cache',
+              '--userconfig',
+              '--registry',
+              '--prefix',
+            ]);
+            let cursor = idx + 1;
+            while (cursor < toks.length && typeof toks[cursor] === 'string' && toks[cursor].startsWith('-')) {
+              const flag = toks[cursor];
+              cursor += 1;
+              if (NPX_VALUE_FLAGS.has(flag) && cursor < toks.length) {
+                cursor += 1;
+              }
+            }
+            const pkgTok = toks[cursor];
+            if (pkgTok === '@j-tech-sa/decision-cli' || (typeof pkgTok === 'string' && pkgTok.startsWith('@j-tech-sa/decision-cli@'))) {
+              cmdIdx = cursor + 1;
+            }
+          }
+          if (cmdIdx < 0) continue;
           auditCliInvocationTokens(toks, cmdIdx, schema, file.relPath, violations);
         }
       }

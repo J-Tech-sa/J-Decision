@@ -74,8 +74,8 @@ hf download J-Tech-sa/J-Decision-4B \
 
 tar -xzf llama-server-decisions-1.0.0-linux-x86_64-<backend>.tar.gz
 
+# On hybrid Intel/NVIDIA Vulkan hosts, also pass --device Vulkan1 to target discrete VRAM:
 ./llama-server-decisions-1.0.0-linux-x86_64-<backend>/llama-server-decisions \
-  --device Vulkan1 \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
