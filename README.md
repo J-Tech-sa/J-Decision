@@ -54,16 +54,17 @@ pnpm add @j-tech-sa/decision
 # Add only the adapters / CLI your deployment uses:
 #   @j-tech-sa/decision-llama — llama.cpp, vLLM, Ollama, Mode 0660 UDS & TLS 1.3 mTLS
 #   @j-tech-sa/decision-taac  — Saudi PDPL Art. 29, ZATCA Tags 1..9, NCA ECC-2:2024 & RiskGate
-#   @j-tech-sa/decision-cli   — j-decision CLI & daemon (demo, probe, calibrate, serve, eval, verify)
-npx @j-tech-sa/decision-cli demo --json
+#   @j-tech-sa/decision-cli   — j-decision CLI & daemon (demo, probe, calibrate, serve, eval, verify, audit-verify, validate-cal)
+npx --yes @j-tech-sa/decision-cli demo --json
 
 # Python >= 3.10 SDK (stdlib only, zero runtime dependencies)
 pip install j-decision
 
 # Containers (GHCR — public anonymous pull; Trivy-gated, Cosign-signed & SLSA-attested)
 docker pull ghcr.io/j-tech-sa/j-decision:1.0.0
-# Optional Hugging Face edge checkpoint (Q4_0 GGUF, Apache-2.0)
-hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf --local-dir ./models
+docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 ghcr.io/j-tech-sa/j-decision:1.0.0 demo --json
+# Optional Hugging Face edge checkpoint + matched Q4_0 calibration/OOD artifacts (Apache-2.0)
+hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --include "artifacts-v1/q4_0/*" --local-dir ./models
 ```
 
 > **Release Baseline:** **`v1.0.0`** · **Live on [`npm` (`@j-tech-sa/decision*`, `4/4` Sigstore-attested)](https://www.npmjs.com/org/j-tech-sa)** · **Live on [`PyPI` (`j-decision 1.0.0`, OIDC Trusted Publishing)](https://pypi.org/project/j-decision/1.0.0/)** · **Live [`GitHub Release v1.0.0` (`12` Cosign-signed CPU/Vulkan/CUDA binaries, `.sha256` & CycloneDX SBOMs)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** · **Live Public `GHCR` Containers (`ghcr.io/j-tech-sa/j-decision:1.0.0`, `:latest`, `llama-decisions:1.0.0-cpu|cuda`)** · **Live on [`Hugging Face` (`J-Tech-sa/J-Decision-4B`, `25 / 25` verified `Apache-2.0` artifacts)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` Third-Party Runtime Dependencies** · **`0.0 B` Default WAN Egress** · **`Apache-2.0`**
@@ -87,7 +88,7 @@ Generative models emit fluent text even when uncalibrated, off-distribution, or 
 Requires **Node.js `>= 22.18.0`**. No `git clone`, GPU, or weights required for the offline deterministic + calibrated preview:
 
 ```bash
-npx @j-tech-sa/decision-cli demo --json
+npx --yes @j-tech-sa/decision-cli demo --json
 ```
 
 The built-in demo exercises in-domain calibrated clearance (`DECIDED / allow / CLEAR_ALLOW`), deterministic **Saudi PDPL Article 29** blocking (`deny / DETERMINISTIC_RULE_BLOCK`), and OOD abstention (`ABSTAIN / OOD_MANIFOLD_SHIFT`) with `0.0 B` WAN egress.
@@ -218,7 +219,7 @@ Connect our Python service to the local J-Decision control plane using the stdli
 
 ## Quickstart: Serve & Calibrate Locally
 
-`J-Decision` ships matched artifact sets per checkpoint quantization under `benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/`:
+`J-Decision` ships matched artifact sets per checkpoint quantization on [`Hugging Face` (`J-Tech-sa/J-Decision-4B/artifacts-v1/`)](https://huggingface.co/J-Tech-sa/J-Decision-4B) (and in-repo under `benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/`):
 - **`artifacts-v1/q4_0/`** — Default `8 GB` edge profile (`j-decision-4b-q4_0.gguf`, `3,123 MiB` Vulkan1 / `3,446 MiB` CUDA, `--cot-mode off`, `singletonConfidenceThreshold = 0.80`).
 - **`artifacts-v1/q8_0/`** — High precision `8-bit` profile (`j-decision-4b-q8_0.gguf`, `5,476 MiB` CUDA, `singletonConfidenceThreshold = 0.70`).
 - **`artifacts-v1/f16/`** — Full precision profile (`j-decision-4b-f16.gguf` or `j-decision-e4b-rlcd-f16.gguf` over `google/gemma-4-E4B-it`, `singletonConfidenceThreshold = 0.70`).
@@ -226,13 +227,20 @@ Connect our Python service to the local J-Decision control plane using the stdli
 
 ### 1. Start Local Inference Server (`llama.cpp` Decisions Fork, or Existing `vLLM` / `Ollama`)
 
-Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` binary (`cpu`, `vulkan`, or `cuda` `sm_75..sm_120a` with `.sha256` checksums and CycloneDX SBOMs) from **[GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** or compile from [`cpp-patch/README.md`](cpp-patch/README.md), then launch on discrete GPU (`--device Vulkan1` on hybrid Intel/NVIDIA hosts, or CUDA):
+Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` archive (`cpu`, `vulkan`, or `cuda` `sm_75..sm_120a` with `.sha256` checksums and CycloneDX SBOMs) from **[GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)** (or compile from [`cpp-patch/README.md`](cpp-patch/README.md)), extract it, and launch on discrete GPU (`--device Vulkan1` on hybrid Intel/NVIDIA hosts, or CUDA) — no `git clone` required:
 
 ```bash
-# Download the Q4_0 edge checkpoint from Hugging Face (optional if using BYO vLLM/Ollama/llama-server):
-hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf j-decision-4b-q4_0.gguf.sha256 --local-dir ./models
+# Download the Q4_0 edge checkpoint and matched artifacts-v1/q4_0/ files from Hugging Face
+# (optional if using BYO vLLM/Ollama/llama-server):
+hf download J-Tech-sa/J-Decision-4B \
+  --include "j-decision-4b-q4_0.gguf*" \
+  --include "artifacts-v1/q4_0/*" \
+  --local-dir ./models
 
-./.j-decision/bin/llama-server-decisions \
+# Extract the GitHub Release v1.0.0 binary archive (<backend> = cpu, vulkan, or cuda):
+tar -xzf llama-server-decisions-1.0.0-linux-x86_64-<backend>.tar.gz
+
+./llama-server-decisions-1.0.0-linux-x86_64-<backend>/llama-server-decisions \
   --device Vulkan1 \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
@@ -244,20 +252,20 @@ hf download J-Tech-sa/J-Decision-4B j-decision-4b-q4_0.gguf j-decision-4b-q4_0.g
 
 ```bash
 # 1) Verify non-copyleft Gate-J provenance and OOD support
-npx @j-tech-sa/decision-cli probe \
+npx --yes @j-tech-sa/decision-cli probe \
   --backend llama \
   --url http://127.0.0.1:18080 \
   --model-id google/gemma-4-E4B-it \
   --json
 
 # 2) Start the Sovereign Control Plane on loopback (or Mode 0660 --listen-socket)
-npx @j-tech-sa/decision-cli serve \
+npx --yes @j-tech-sa/decision-cli serve \
   --backend llama \
   --backend-url http://127.0.0.1:18080 \
   --model-id google/gemma-4-E4B-it \
-  --calibrator benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/calibrator.json \
-  --conformal benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/conformal.json \
-  --ood-index benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/ood-index.json \
+  --calibrator ./models/artifacts-v1/q4_0/calibrator.json \
+  --conformal ./models/artifacts-v1/q4_0/conformal.json \
+  --ood-index ./models/artifacts-v1/q4_0/ood-index.json \
   --cot-mode off \
   --risk-gate \
   --taac-rules gcc_and_global \
@@ -272,9 +280,9 @@ npx @j-tech-sa/decision-cli serve \
   "backend": "llama",
   "backendUrl": "http://127.0.0.1:18080",
   "modelId": "google/gemma-4-E4B-it",
-  "calibrator": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/calibrator.json",
-  "conformal": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/conformal.json",
-  "oodIndex": "benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/ood-index.json",
+  "calibrator": "./models/artifacts-v1/q4_0/calibrator.json",
+  "conformal": "./models/artifacts-v1/q4_0/conformal.json",
+  "oodIndex": "./models/artifacts-v1/q4_0/ood-index.json",
   "cotMode": "off",
   "riskGate": true,
   "taacRules": "gcc_and_global",

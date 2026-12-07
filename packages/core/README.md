@@ -25,7 +25,7 @@ pnpm add @j-tech-sa/decision
 - **`createDecisionEngine`:** Orchestrates deterministic Layer-0 rules, prompt permutation stabilization, System-1 single-pass candidate logit scoring (`0` output tokens by default), OOD distance checks, out-of-fold temperature calibration, and conformal set construction (`usePriorDebiasing` defaults to `false`).
 - **`fitStratifiedTemperatureCalibrator`:** Hierarchical (`global + language + question_type`) 5-fold out-of-fold temperature scaling (`oofProbabilities`).
 - **`fitSplitConformalQuantiles` & `fitSelectiveThresholdForMaxError`:** LAC conformal quantiles plus fixed-grid Bonferroni Learn-then-Test (LTT) selective acceptance thresholds (`computeMinZeroErrorSampleSize` enforces statistical sample minimums such as `>= 51` at `alpha = 0.10`, `>= 104` at `alpha = 0.05`, `delta = 0.10`).
-- **`WhitenedMahalanobisBallTree` & `fitWhitenedOodIndex`:** Sparse JL + regularized whitened Mahalanobis ball tree for Layer-23 hidden-state or embedder-vector OOD abstention (`AUROC 0.985–0.986` on sealed AR-EN).
+- **`WhitenedMahalanobisBallTree` & `fitWhitenedOodIndex`:** Sparse JL / `pca_residual` + regularized whitened Mahalanobis ball tree for Layer-23 hidden-state or embedder-vector OOD abstention (`0.9701–0.9754` pure OOD AUROC on sealed `J-Decision-Bench-AR-EN`; `1.0000` on `Proof C` and extended holdout `v2`).
 - **`verifyModelProvenance`:** Gate-J fail-closed SPDX license provenance validator (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`).
 
 ---

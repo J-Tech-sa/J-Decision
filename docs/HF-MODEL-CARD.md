@@ -62,12 +62,21 @@ Always pair your chosen GGUF checkpoint with its exact quantization artifact dir
 
 ## 2. Quickstart (Zero WAN Egress, `--cot-mode off`)
 
-### Step 1 — Launch Local `llama-server-decisions` (`Q4_0` on Discrete GPU)
+### Step 1 — Download Weights + Matched Artifacts & Launch `llama-server-decisions` (`Q4_0` on Discrete GPU)
+
+Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` archive (`cpu`, `vulkan`, or `cuda`) from [`J-Tech-sa/J-Decision` Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0), then fetch the `Q4_0` checkpoint and matched `artifacts-v1/q4_0/` files without a `git clone`:
 
 ```bash
-./.j-decision/bin/llama-server-decisions \
+hf download J-Tech-sa/J-Decision-4B \
+  --include "j-decision-4b-q4_0.gguf*" \
+  --include "artifacts-v1/q4_0/*" \
+  --local-dir ./models
+
+tar -xzf llama-server-decisions-1.0.0-linux-x86_64-<backend>.tar.gz
+
+./llama-server-decisions-1.0.0-linux-x86_64-<backend>/llama-server-decisions \
   --device Vulkan1 \
-  -m j-decision-4b-q4_0.gguf \
+  -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
 ```
@@ -77,13 +86,13 @@ Always pair your chosen GGUF checkpoint with its exact quantization artifact dir
 ### Step 2 — Start the Sovereign Decision Server (`artifacts-v1/q4_0/`)
 
 ```bash
-npx @j-tech-sa/decision-cli serve \
+npx --yes @j-tech-sa/decision-cli serve \
   --backend llama \
   --backend-url http://127.0.0.1:18080 \
   --model-id google/gemma-4-E4B-it \
-  --calibrator ./artifacts-v1/q4_0/calibrator.json \
-  --conformal ./artifacts-v1/q4_0/conformal.json \
-  --ood-index ./artifacts-v1/q4_0/ood-index.json \
+  --calibrator ./models/artifacts-v1/q4_0/calibrator.json \
+  --conformal ./models/artifacts-v1/q4_0/conformal.json \
+  --ood-index ./models/artifacts-v1/q4_0/ood-index.json \
   --cot-mode off \
   --risk-gate \
   --taac-rules gcc_and_global \
