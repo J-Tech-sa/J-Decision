@@ -1,4 +1,4 @@
-# J-Decision Architecture (`v1.0.0`)
+# J-Decision Architecture (`v1.0.1`)
 
 **`J-Decision`** is a zero-runtime-dependency **Sovereign Decision Control Plane** (`Apache-2.0`) that wraps local `llama.cpp` (`llama-server-decisions`), `vLLM`, or `Ollama` backends into a mathematically calibrated, out-of-distribution-guarded, bilingual (`English + Arabic`) decision service with `0.0 B` default WAN egress.
 
