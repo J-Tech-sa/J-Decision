@@ -4,7 +4,7 @@ Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII
 
 - **Zero Third-Party Runtime Dependencies**
 - **Fail-Closed Salted Hashing (`hashSalt.length >= 32`):** Protects raw PII across logs & audit streams
-- **Registry:** [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) (`v1.0.0`, published with Sigstore provenance)
+- **Registry:** [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) (`v1.0.1`, published with Sigstore provenance)
 - **License:** `Apache-2.0`
 
 ---

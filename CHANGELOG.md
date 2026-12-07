@@ -4,6 +4,17 @@ All notable releases of **`J-Decision`** are documented here. Dates use ISO-8601
 
 ---
 
+## [1.0.1] — 2026-12-07
+
+Patch release ensuring canonical full `Apache-2.0` licensing, package README parity, and zero-warning SLSA/Cosign release attestation across every immutable registry artifact (`npm`, `PyPI`, `GHCR`, and `GitHub Releases`). (`J-Tech-sa/J-Decision-4B` checkpoint weights and `artifacts-v1/` on Hugging Face remain unchanged at `v1.0.0`.)
+
+### Packaging, Licensing & Documentation Parity
+- **Canonical Full `Apache-2.0` `LICENSE` (`11,357 B`) Across All Immutable Artifacts:** Republished `@j-tech-sa/decision`, `@j-tech-sa/decision-llama`, `@j-tech-sa/decision-taac`, and `@j-tech-sa/decision-cli` on `npm`, `j-decision` (`sdist` & `.whl`) on `PyPI`, `j-decision:1.0.1` / `:latest` / `llama-decisions:1.0.1-{cpu,cuda}` on `GHCR`, and `llama-server-decisions` Linux `x86_64` archives on GitHub Releases carrying the full canonical `11,357 B` Apache License 2.0 text (`sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`).
+- **Package README & Quickstart Alignment:** Synced published npm and PyPI package READMEs (`@j-tech-sa/decision` pure OOD vs. `Proof C` AUROC metrics, `@j-tech-sa/decision-cli` `audit-verify` and `validate-cal` commands), corrected quickstart `--device Vulkan1` code fences, and enforced `npx --yes` command gates.
+- **Release Pipeline & Toolchain Hardening:** Added `artifact-metadata: write` permissions to `build-llama-server-decisions` and `docker-ghcr` workflows (clearing `attest-build-provenance` warnings), upgraded keyless archive and digest signing to `sigstore/cosign-installer@v4.1.4` (`cosign v3.1.5`), and updated `@types/node` to `22.20.7`.
+
+---
+
 ## [1.0.0] — 2026-12-05
 
 Initial public `Apache-2.0` release of the sovereign bilingual (`EN + AR`) decision control plane, calibration toolkit, TypeScript packages, Python SDK, and `J-Decision-4B` checkpoint bundle.

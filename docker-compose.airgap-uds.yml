@@ -11,7 +11,7 @@
 #   # Start host-supervised llama-server-decisions on ./run/llama.sock (Mode 0660, readable by UID/GID 10001)
 #   # Place calibrated artifacts (calibrator.json, conformal.json, ood-index.json) in ./artifacts/
 #   export J_DECISION_SHADOW_HASH_SALT="$(openssl rand -hex 32)"
-#   docker build --network=none -t j-decision:1.0.0 .
+#   docker build --network=none -t j-decision:1.0.1 .
 #   docker compose -f docker-compose.airgap-uds.yml up -d
 #
 # Clients connect over the host Unix socket `./run/systemone.sock` (no TCP listener or port mapping):
@@ -25,7 +25,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ${J_DECISION_IMAGE:-j-decision:1.0.0}
+    image: ${J_DECISION_IMAGE:-j-decision:1.0.1}
     restart: unless-stopped
     network_mode: "none"
     cap_drop:

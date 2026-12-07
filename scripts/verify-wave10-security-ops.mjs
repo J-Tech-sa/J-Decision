@@ -1860,10 +1860,10 @@ async function runW10S4(tmpRoot) {
     }
   }
   const tgzPaths = [
-    path.join(tarballsDir, 'j-tech-sa-decision-1.0.0.tgz'),
-    path.join(tarballsDir, 'j-tech-sa-decision-llama-1.0.0.tgz'),
-    path.join(tarballsDir, 'j-tech-sa-decision-taac-1.0.0.tgz'),
-    path.join(tarballsDir, 'j-tech-sa-decision-cli-1.0.0.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-1.0.1.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-llama-1.0.1.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-taac-1.0.1.tgz'),
+    path.join(tarballsDir, 'j-tech-sa-decision-cli-1.0.1.tgz'),
   ];
   await execFileAsync(
     'bwrap',
@@ -2184,7 +2184,7 @@ async function runW10S4(tmpRoot) {
       encoding: 'utf8',
       timeout: 30_000,
     });
-    assert.equal(verOut.stdout.trim(), '1.0.0');
+    assert.equal(verOut.stdout.trim(), '1.0.1');
     dockerRunHardenedCommands.push('--version');
 
     // 4b. demo --json

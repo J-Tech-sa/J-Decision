@@ -1228,7 +1228,7 @@ snapshots:
         [path.join(airgapRoot, 'packages', 'cli', 'dist', 'bin.js'), '--version'],
         { encoding: 'utf8' },
       ).trim();
-      assert.equal(ver, '1.0.0');
+      assert.equal(ver, '1.0.1');
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

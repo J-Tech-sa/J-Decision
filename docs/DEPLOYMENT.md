@@ -1,6 +1,6 @@
 # J-Decision Production Deployment, Capacity, HA & Air-Gap Guide
 
-Operational guide for deploying `J-Decision v1.0.0` in air-gapped, loopback, Kubernetes, and protected enterprise LAN environments with `0.0 B` default WAN egress under **Saudi PDPL Article 29** residency bounds and **Saudi NCA ECC-2:2024** transport controls. See also [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](CALIBRATION-AND-TROUBLESHOOTING.md), and [`docker-compose.byo.yml`](../docker-compose.byo.yml).
+Operational guide for deploying `J-Decision v1.0.1` in air-gapped, loopback, Kubernetes, and protected enterprise LAN environments with `0.0 B` default WAN egress under **Saudi PDPL Article 29** residency bounds and **Saudi NCA ECC-2:2024** transport controls. See also [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](CALIBRATION-AND-TROUBLESHOOTING.md), and [`docker-compose.byo.yml`](../docker-compose.byo.yml).
 
 ---
 
@@ -89,7 +89,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: j-decision
-          image: registry.bank.internal/j-tech/j-decision:1.0.0
+          image: registry.bank.internal/j-tech/j-decision:1.0.1
           env:
             - name: POD_NAME
               valueFrom:
@@ -293,7 +293,7 @@ spec:
 replicaCount: 3
 image:
   repository: registry.bank.internal/j-tech/j-decision
-  tag: "1.0.0"
+  tag: "1.0.1"
   pullPolicy: IfNotPresent
 network:
   listenPort: 4460
@@ -333,12 +333,12 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
 1. **Container Images (`docker save` / `docker load`):**
    ```bash
    # Staging host: save images + checksums
-   docker save j-tech/j-decision:1.0.0 j-tech/llama-decisions:1.0.0 | gzip -9 > j-decision-images-1.0.0.tar.gz
-   sha256sum j-decision-images-1.0.0.tar.gz > j-decision-images-1.0.0.tar.gz.sha256
+   docker save j-tech/j-decision:1.0.1 j-tech/llama-decisions:1.0.1 | gzip -9 > j-decision-images-1.0.1.tar.gz
+   sha256sum j-decision-images-1.0.1.tar.gz > j-decision-images-1.0.1.tar.gz.sha256
 
    # Air-gapped target host: verify and load
-   sha256sum -c j-decision-images-1.0.0.tar.gz.sha256
-   gzip -dc j-decision-images-1.0.0.tar.gz | docker load
+   sha256sum -c j-decision-images-1.0.1.tar.gz.sha256
+   gzip -dc j-decision-images-1.0.1.tar.gz | docker load
    ```
 2. **Node.js / TypeScript Offline Tarballs (`.tgz`):**
    ```bash
@@ -358,11 +358,11 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
    ```bash
    # Staging host
    uv build --offline --wheel sdks/python
-   sha256sum sdks/python/dist/j_decision-1.0.0-py3-none-any.whl > sdks/python/dist/WHEEL-SHA256SUMS
+   sha256sum sdks/python/dist/j_decision-1.0.1-py3-none-any.whl > sdks/python/dist/WHEEL-SHA256SUMS
 
    # Air-gapped target host
    sha256sum -c WHEEL-SHA256SUMS
-   pip install --no-deps --no-index ./j_decision-1.0.0-py3-none-any.whl
+   pip install --no-deps --no-index ./j_decision-1.0.1-py3-none-any.whl
    ```
 4. **Model Weights (GGUF) & Ed25519-Signed Calibration Bundles:**
    ```bash
