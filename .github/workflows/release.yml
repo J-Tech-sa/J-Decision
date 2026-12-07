@@ -376,7 +376,7 @@ jobs:
 
       - name: Install cosign for keyless archive signing
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
-        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign binary archive with cosign keyless bundle
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
@@ -595,7 +595,7 @@ jobs:
 
       - name: Install cosign for keyless container image signing
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
-        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Push dual container images to GHCR and sign immutable digests with cosign
         id: push_images
