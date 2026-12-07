@@ -19,7 +19,7 @@
     "bench:ledger": "node benchmarks/j-decision-bench-ar-en/generate-ledger.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.20.7",
     "typescript": "^5.9.0"
   },
   "homepage": "https://github.com/J-Tech-sa/J-Decision#readme",
