@@ -1,6 +1,6 @@
 {
   "name": "@j-tech-sa/decision-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "J-Decision CLI (j-decision verify | probe | calibrate | eval | serve) for Gate J provenance checks, <30s OOF calibration & OOD fitting, and serving /v1/systemone across llama.cpp, vLLM, and Ollama.",
   "author": "J-Tech (Saudi Arabia)",
   "license": "Apache-2.0",

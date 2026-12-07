@@ -171,7 +171,7 @@ class _KeepAliveServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 class JDecisionPythonSdkTest(unittest.TestCase):
     def test_validate_local_host_pdpl_residency_and_ssrf(self) -> None:
-        self.assertEqual(__version__, "1.0.0")
+        self.assertEqual(__version__, "1.0.1")
         self.assertEqual(validate_local_host("127.0.0.1"), "127.0.0.1")
         self.assertEqual(validate_local_host("localhost"), "localhost")
         self.assertEqual(validate_local_host("[::1]"), "::1")

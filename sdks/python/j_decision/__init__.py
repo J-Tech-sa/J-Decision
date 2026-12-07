@@ -1,6 +1,6 @@
 """Zero-dependency Python client SDK for J-Decision (/v1/systemone)."""
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 from .client import (
     DEFAULT_MAX_RESPONSE_BYTES,

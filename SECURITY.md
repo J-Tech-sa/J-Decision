@@ -10,7 +10,7 @@
 
 | Version | Security Support | Release State |
 | :--- | :--- | :--- |
-| **`1.0.0`** | Active security maintenance | Current release (`J-Decision-4B` default + Universal BYO Control Plane) |
+| **`1.0.x`** (`1.0.1` current) | Active security maintenance | Current release (`J-Decision-4B` default + Universal BYO Control Plane) |
 
 ---
 

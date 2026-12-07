@@ -3,7 +3,7 @@
 Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) providing `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify`, and `validate-cal` workflows with `0.0 B` default WAN egress.
 
 - **Node.js:** `>= 22.18.0`
-- **Registry & Release:** [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) (`v1.0.0`, published with Sigstore provenance) · [GitHub Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)
+- **Registry & Release:** [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) (`v1.0.1`, published with Sigstore provenance) · [GitHub Release `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)
 - **License:** `Apache-2.0`
 
 ---

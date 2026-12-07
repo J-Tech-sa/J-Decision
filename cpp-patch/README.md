@@ -19,7 +19,7 @@ Run in a subshell from repository root so your shell working directory stays unc
 
 ## Build From Source or Download Prebuilt `llama-server-decisions`
 
-Download prebuilt Linux `x86_64` archives (`cpu`, `vulkan`, `cuda` with `.sha256` sidecars) from **[GitHub Releases (`v1.0.0`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0)**, or build directly against the pinned permissive `llama.cpp` commit **`08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d`** (`b12921`):
+Download prebuilt Linux `x86_64` archives (`cpu`, `vulkan`, `cuda` with `.sha256` sidecars) from **[GitHub Releases (`v1.0.1`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)**, or build directly against the pinned permissive `llama.cpp` commit **`08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d`** (`b12921`):
 
 ```bash
 git clone https://github.com/ggml-org/llama.cpp.git /tmp/llama-cpp-src
