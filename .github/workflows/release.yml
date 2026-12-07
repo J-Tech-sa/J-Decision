@@ -229,7 +229,7 @@ jobs:
   build-llama-server-decisions:
     needs: verify
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 180
     permissions:
       contents: read
       id-token: write
@@ -317,8 +317,9 @@ jobs:
               -DGGML_CUDA=ON
               -DGGML_BACKEND_DL=ON
               -DGGML_CUDA_NCCL=OFF
+              -DGGML_CUDA_COMPRESSION_MODE=speed
               -DCMAKE_CUDA_COMPILER=/usr/local/cuda-12.8/bin/nvcc
-              -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89;90;120"
+              -DCMAKE_CUDA_ARCHITECTURES="75-virtual;80-virtual;86-real;89-real;90-virtual;120a-real"
             )
           fi
 
