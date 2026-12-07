@@ -5,6 +5,12 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      publish_existing_tag:
+        description: 'Existing vX.Y.Z tag to publish missing GitHub Release + GHCR artifacts for (skips already-published npm/PyPI)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -239,6 +245,8 @@ jobs:
           persist-credentials: false
 
       - name: Verify C++ patch SHA-256 digests and release tag version
+        env:
+          PUBLISH_EXISTING_TAG: ${{ inputs.publish_existing_tag }}
         run: |
           set -euo pipefail
           (cd cpp-patch && sha256sum -c 0001-server-add-v1-decisions-tree-batch.patch.sha256)
@@ -246,6 +254,10 @@ jobs:
           if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
             TAG_VER="${GITHUB_REF_NAME#v}"
             test "$VERSION" = "$TAG_VER"
+          fi
+          if [[ -n "${PUBLISH_EXISTING_TAG:-}" ]]; then
+            [[ "${PUBLISH_EXISTING_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.+-]+)?$ ]]
+            test "${PUBLISH_EXISTING_TAG#v}" = "$VERSION"
           fi
 
       - name: Install Linux build toolchain (Ubuntu 24.04 + CUDA 12.8 for Blackwell sm_120)
@@ -258,6 +270,7 @@ jobs:
               'ninja-build=1.11.*' \
               'libcurl4-openssl-dev=8.5.*' \
               'libvulkan-dev=1.3.*' \
+              'spirv-headers=1.6.1+*' \
               'glslc=2023.8-*' \
               'vulkan-tools=1.3.*'
           elif [ "${{ matrix.backend }}" = "cuda" ]; then
@@ -303,6 +316,7 @@ jobs:
               -DGGML_VULKAN=OFF
               -DGGML_CUDA=ON
               -DGGML_BACKEND_DL=ON
+              -DGGML_CUDA_NCCL=OFF
               -DCMAKE_CUDA_COMPILER=/usr/local/cuda-12.8/bin/nvcc
               -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89;90;120"
             )
@@ -310,6 +324,7 @@ jobs:
 
           cmake -S "$WORK_DIR/src" -B "$WORK_DIR/build" -G Ninja \
             "${CMAKE_BACKEND_ARGS[@]}" \
+            -DGGML_NATIVE=OFF \
             -DLLAMA_BUILD_UI=OFF \
             -DLLAMA_USE_PREBUILT_UI=OFF \
             -DLLAMA_BUILD_TESTS=OFF \
@@ -352,11 +367,11 @@ jobs:
           output-file: dist-bin/llama-server-decisions-${{ matrix.backend }}.cdx.json
 
       - name: Install cosign for keyless archive signing
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       - name: Sign binary archive with cosign keyless bundle
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         run: |
           set -euo pipefail
           for tar_file in dist-bin/*.tar.gz; do
@@ -364,7 +379,7 @@ jobs:
           done
 
       - name: Attest SLSA build provenance for binary archive
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: 'dist-bin/*.tar.gz'
@@ -377,7 +392,7 @@ jobs:
 
   publish-github-release:
     needs: [verify, build-llama-server-decisions]
-    if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+    if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
     environment: github-release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -394,13 +409,20 @@ jobs:
       - name: Verify artifact digests and publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH_EXISTING_TAG: ${{ inputs.publish_existing_tag }}
         run: |
           set -euo pipefail
           for sha_file in dist-bin/*.sha256; do
             (cd dist-bin && sha256sum -c "$(basename "$sha_file")")
           done
-          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
-          gh release upload "${GITHUB_REF_NAME}" dist-bin/*.tar.gz dist-bin/*.tar.gz.sha256 dist-bin/*.cdx.json dist-bin/*.sigstore.json --clobber
+          RELEASE_TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME:-}" == "workflow_dispatch" ]]; then
+            RELEASE_TAG="${PUBLISH_EXISTING_TAG:-}"
+            [[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.+-]+)?$ ]]
+            gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null
+          fi
+          gh release view "${RELEASE_TAG}" >/dev/null 2>&1 || gh release create "${RELEASE_TAG}" --title "${RELEASE_TAG}" --generate-notes
+          gh release upload "${RELEASE_TAG}" dist-bin/*.tar.gz dist-bin/*.tar.gz.sha256 dist-bin/*.cdx.json dist-bin/*.sigstore.json --clobber
 
   docker-ghcr:
     needs: [verify, build-llama-server-decisions]
@@ -425,12 +447,18 @@ jobs:
           path: dist-bin
 
       - name: Build and smoke dual GHCR container images (j-decision control plane + llama-decisions)
+        env:
+          PUBLISH_EXISTING_TAG: ${{ inputs.publish_existing_tag }}
         run: |
           set -euo pipefail
           VERSION="$(node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version)")"
           if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
             TAG_VER="${GITHUB_REF_NAME#v}"
             test "$VERSION" = "$TAG_VER"
+          fi
+          if [[ -n "${PUBLISH_EXISTING_TAG:-}" ]]; then
+            [[ "${PUBLISH_EXISTING_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.+-]+)?$ ]]
+            test "${PUBLISH_EXISTING_TAG#v}" = "$VERSION"
           fi
           echo "RELEASE_VERSION=${VERSION}" >> "$GITHUB_ENV"
 
@@ -465,7 +493,7 @@ jobs:
             fi
             cat > "$STAGE_CTX/Dockerfile" <<DOCKERFILE
           FROM ${BASE_RUNTIME}
-          RUN apt-get update && apt-get install -y --no-install-recommends 'libgomp1=14*' 'libcurl4t64=8.5.*' 'ca-certificates=202*' \
+          RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends 'libgomp1=14*' 'libcurl4t64=8.5.*' 'ca-certificates=202*' \
            && rm -rf /var/lib/apt/lists/* \
            && groupadd --system --gid 10001 jdecision \
            && useradd --system --uid 10001 --gid 10001 --home-dir /opt/llama-decisions --shell /sbin/nologin jdecision
@@ -521,12 +549,12 @@ jobs:
           output-file: j-decision-image.cdx.json
 
       - name: Install cosign for keyless container image signing
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       - name: Push dual container images to GHCR and sign immutable digests with cosign
         id: push_images
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         env:
           GHCR_TOKEN: ${{ github.token }}
           GHCR_ACTOR: ${{ github.actor }}
@@ -552,7 +580,7 @@ jobs:
           done
 
       - name: Attest SLSA provenance for j-decision GHCR image
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: 'ghcr.io/j-tech-sa/j-decision'
@@ -560,7 +588,7 @@ jobs:
           push-to-registry: true
 
       - name: Attest SLSA provenance for llama-decisions CPU GHCR image
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: 'ghcr.io/j-tech-sa/llama-decisions'
@@ -568,7 +596,7 @@ jobs:
           push-to-registry: true
 
       - name: Attest SLSA provenance for llama-decisions CUDA GHCR image
-        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_RELEASE_PUBLISH == 'true'
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: 'ghcr.io/j-tech-sa/llama-decisions'
