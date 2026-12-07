@@ -374,6 +374,7 @@ jobs:
           path: dist-bin
           format: cyclonedx-json
           output-file: dist-bin/llama-server-decisions-${{ matrix.backend }}.cdx.json
+          upload-release-assets: false
 
       - name: Install cosign for keyless archive signing
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
@@ -594,6 +595,7 @@ jobs:
           image: 'ghcr.io/j-tech-sa/j-decision:${{ env.RELEASE_VERSION }}'
           format: cyclonedx-json
           output-file: j-decision-image.cdx.json
+          upload-release-assets: false
 
       - name: Install cosign for keyless container image signing
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
