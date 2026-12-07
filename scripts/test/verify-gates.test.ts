@@ -1571,4 +1571,39 @@ snapshots:
     assert.equal(githubHeadingSlug(huge), 'heading');
     assert.ok(performance.now() - t0 < 500, 'githubHeadingSlug must stay linear on unclosed angle brackets');
   });
+
+  it('audits npx --yes / -y @j-tech-sa/decision-cli invocations in auditCliFlagsAndCompose', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jdec-npx-lint-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpRoot, 'README.md'),
+        [
+          '```bash',
+          'npx --yes @j-tech-sa/decision-cli demo --json',
+          'npx -y @j-tech-sa/decision-cli@1.0.0 serve --backend llama --backend-url http://127.0.0.1:18080 --model-id google/gemma-4-E4B-it --cot-mode off',
+          '```',
+        ].join('\n') + '\n',
+        'utf8',
+      );
+      const cleanRes = auditCliFlagsAndCompose(tmpRoot);
+      assert.equal(cleanRes.ok, true, `Expected valid npx --yes invocations to pass, got: ${cleanRes.violations.join('; ')}`);
+
+      fs.writeFileSync(
+        path.join(tmpRoot, 'README.md'),
+        [
+          '```bash',
+          'npx --yes @j-tech-sa/decision-cli serve --totally-bogus-flag 123',
+          'npx -y @j-tech-sa/decision-cli@1.0.0 bogus-subcmd',
+          '```',
+        ].join('\n') + '\n',
+        'utf8',
+      );
+      const failRes = auditCliFlagsAndCompose(tmpRoot);
+      assert.equal(failRes.ok, false);
+      assert.ok(failRes.violations.some((v) => v.includes('[CLI-FLAG-LINT]') && v.includes('--totally-bogus-flag')));
+      assert.ok(failRes.violations.some((v) => v.includes('[CLI-FLAG-LINT]') && v.includes('bogus-subcmd')));
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });
