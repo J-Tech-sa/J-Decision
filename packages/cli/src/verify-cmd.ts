@@ -173,7 +173,14 @@ function verifyConformalObject(raw: Record<string, unknown>, filePath: string): 
 function verifyOodObject(raw: Record<string, unknown>, filePath: string): ArtifactDigestCheck {
   try {
     const tree = WhitenedMahalanobisBallTree.fromJSON(raw);
-    if (tree.featureSource === 'signed_ngram_jl_128d' && tree.dimension !== 128) {
+    const sourceDim = tree.inputDimension ?? tree.dimension;
+    if (
+      tree.featureSource === 'signed_ngram_jl_128d' &&
+      (sourceDim !== 128 ||
+        !Number.isInteger(tree.dimension) ||
+        tree.dimension < 1 ||
+        tree.dimension > 128)
+    ) {
       return {
         checked: true,
         ok: false,
@@ -181,7 +188,7 @@ function verifyOodObject(raw: Record<string, unknown>, filePath: string): Artifa
         artifactSha256: tree.artifactSha256,
         featureSource: tree.featureSource,
         dimension: tree.dimension,
-        error: `signed_ngram_jl_128d OOD index must have dimension 128 (got ${tree.dimension}).`,
+        error: `signed_ngram_jl_128d OOD index must have source dimension 128 and projected dimension in [1, 128] (got sourceDim=${sourceDim}, dimension=${tree.dimension}).`,
       };
     }
     const artifact = tree.toJSON();

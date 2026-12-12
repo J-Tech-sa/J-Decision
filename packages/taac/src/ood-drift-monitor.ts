@@ -77,7 +77,7 @@ export function createOodDriftMonitor(options: OodDriftMonitorOptions = {}): Ood
   }
 
   const warnP95DistanceRatio = validatePositive(
-    options.warnP95DistanceRatio ?? 0.90,
+    options.warnP95DistanceRatio ?? 1.05,
     'warnP95DistanceRatio',
   );
   const criticalP95DistanceRatio = validatePositive(

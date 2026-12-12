@@ -393,5 +393,5 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
        --json
      ```
 3. **OOD Drift Monitoring & Closed-Loop Recalibration:**
-   - Scrape Prometheus `GET /metrics` (`j_decision_ood_abstention_rate`, `j_decision_ood_p95_distance_ratio`, `j_decision_ood_drift_status`) wired directly from `createOodDriftMonitor()` (warns at abstention `>= 0.15` or p95 ratio `>= 0.90`; critical at `>= 0.30` or `>= 1.15`).
+   - Scrape Prometheus `GET /metrics` (`j_decision_ood_abstention_rate`, `j_decision_ood_p95_distance_ratio`, `j_decision_ood_drift_status`) wired directly from `createOodDriftMonitor()` (warns at abstention `>= 0.15` or p95 ratio `>= 1.05`; critical at `>= 0.30` or `>= 1.15`).
    - Pre-validate override/calibration datasets offline with `j-decision validate-cal`, re-fit with `j-decision calibrate --from-overrides`, verify via `j-decision verify`, sign `manifest.json`, and atomically promote.

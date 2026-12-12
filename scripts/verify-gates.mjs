@@ -1893,6 +1893,7 @@ const DEFAULT_CLI_SUBCOMMAND_FLAGS = {
   'audit-verify': {
     value: [
       'ed25519-pubkeys',
+      'mldsa65-pubkeys',
       'hmac-keys-env',
       'expect-start-seq',
       'expect-genesis-hash',

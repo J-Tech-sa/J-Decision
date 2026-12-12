@@ -7,6 +7,7 @@ import {
   type DecisionEvaluationResult,
 } from '@j-tech-sa/decision';
 import {
+  ML_DSA_65_PUBLIC_KEY_BYTES,
   detectUnmaskedPii,
   parseHmacKeyRingString,
   verifyAuditLogLines,
@@ -29,6 +30,7 @@ import {
 const AUDIT_VERIFY_FLAGS: FlagSchema = {
   valueFlags: new Set([
     'ed25519-pubkeys',
+    'mldsa65-pubkeys',
     'hmac-keys-env',
     'expect-start-seq',
     'expect-genesis-hash',
@@ -41,13 +43,14 @@ const AUDIT_VERIFY_FLAGS: FlagSchema = {
 
 export const AUDIT_VERIFY_USAGE = `Usage: j-decision audit-verify [options]
 
-Offline cryptographic verifier for keyed HMAC-SHA256 / Ed25519 SIEM audit trails
+Offline cryptographic verifier for keyed HMAC-SHA256 / Ed25519 / Ed25519+ML-DSA-65 SIEM audit trails
 and TurnDecisionReceipt / RiskGateDecision digests (exit 0 pass, 1 tamper/PII fail, 2 usage).
 
 Options:
   --log <path.jsonl>             Repeatable audit JSONL log file(s) to verify in order
   --receipt <response.json>      Repeatable TurnDecisionReceipt / RiskGateDecision / SystemOne response JSON(s)
   --ed25519-pubkeys <json|dir>   JSON map { "keyId": "<PEM>" } or directory of <keyId>.pem/.pub Ed25519 public keys
+  --mldsa65-pubkeys <json|dir>   JSON map { "keyId": "<b64|hex>" } or directory of <keyId>.b64/.hex/.bin ML-DSA-65 public keys (1,952 B)
   --hmac-keys-env <ENV>          Env var holding comma-separated "kid:secret,kid2:secret2" HMAC-SHA256 verification keys
   --expect-start-seq <N>         Require chain(s) to start at exact sequence N (default: 1; detects prefix truncation)
   --expect-genesis-hash <64hex>  Require first entry prevEntryHash to match exact 64-hex digest
@@ -98,7 +101,7 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const SHA256_HEX_REGEX = /^[0-9a-f]{64}$/i;
 const MAX_AUDIT_FILE_BYTES = 128 * 1024 * 1024;
 
-async function readRegularUtf8NoFollow(filePath: string): Promise<string> {
+async function readRegularBytesNoFollow(filePath: string): Promise<Buffer> {
   const fh = await fs.open(
     filePath,
     fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK,
@@ -111,10 +114,160 @@ async function readRegularUtf8NoFollow(filePath: string): Promise<string> {
     if (st.size > MAX_AUDIT_FILE_BYTES) {
       throw new CliUsageError(`File "${filePath}" exceeds ${MAX_AUDIT_FILE_BYTES} byte limit.`);
     }
-    return await fh.readFile('utf8');
+    return await fh.readFile();
   } finally {
     await fh.close();
   }
+}
+
+async function readRegularUtf8NoFollow(filePath: string): Promise<string> {
+  const buf = await readRegularBytesNoFollow(filePath);
+  return buf.toString('utf8');
+}
+
+function isCanonicalBase64String(raw: string): boolean {
+  if (
+    raw.length === 0 ||
+    raw.length % 4 !== 0 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(raw)
+  ) {
+    return false;
+  }
+  return Buffer.from(raw, 'base64').toString('base64') === raw;
+}
+
+function decodeMlDsa65PublicKeyString(
+  raw: string,
+  label: string,
+  format: 'auto' | 'b64' | 'hex' = 'auto',
+): Uint8Array {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    throw new CliUsageError(`Empty ML-DSA-65 public key (${label}).`);
+  }
+  const tryHex =
+    format === 'hex' ||
+    (format === 'auto' && /^[0-9a-fA-F]+$/.test(trimmed) && trimmed.length === ML_DSA_65_PUBLIC_KEY_BYTES * 2);
+  if (tryHex) {
+    if (!/^[0-9a-fA-F]+$/.test(trimmed) || trimmed.length !== ML_DSA_65_PUBLIC_KEY_BYTES * 2) {
+      throw new CliUsageError(
+        `Invalid hex ML-DSA-65 public key (${label}): expected ${ML_DSA_65_PUBLIC_KEY_BYTES * 2} hex chars (${ML_DSA_65_PUBLIC_KEY_BYTES} bytes).`,
+      );
+    }
+    const buf = Buffer.from(trimmed, 'hex');
+    if (buf.byteLength !== ML_DSA_65_PUBLIC_KEY_BYTES) {
+      throw new CliUsageError(
+        `Invalid ML-DSA-65 public key length (${label}): expected ${ML_DSA_65_PUBLIC_KEY_BYTES} bytes, got ${buf.byteLength}.`,
+      );
+    }
+    return new Uint8Array(buf);
+  }
+  if (!isCanonicalBase64String(trimmed)) {
+    throw new CliUsageError(
+      `Invalid ML-DSA-65 public key (${label}): expected canonical Base64 or ${ML_DSA_65_PUBLIC_KEY_BYTES * 2}-char hex encoding of ${ML_DSA_65_PUBLIC_KEY_BYTES} bytes.`,
+    );
+  }
+  const buf = Buffer.from(trimmed, 'base64');
+  if (buf.byteLength !== ML_DSA_65_PUBLIC_KEY_BYTES) {
+    throw new CliUsageError(
+      `Invalid ML-DSA-65 public key length (${label}): expected ${ML_DSA_65_PUBLIC_KEY_BYTES} bytes, got ${buf.byteLength}.`,
+    );
+  }
+  return new Uint8Array(buf);
+}
+
+async function loadMlDsa65PublicKeys(targetPath: string): Promise<Record<string, Uint8Array>> {
+  const st = await fs.lstat(targetPath).catch((err) => {
+    throw new CliUsageError(
+      `Cannot read --mldsa65-pubkeys "${targetPath}": ${err instanceof Error ? err.message : String(err)}`,
+    );
+  });
+  if (st.isSymbolicLink()) {
+    throw new CliUsageError(`Refusing symlink for --mldsa65-pubkeys "${targetPath}".`);
+  }
+
+  const keys: Record<string, Uint8Array> = Object.create(null) as Record<string, Uint8Array>;
+
+  if (st.isDirectory()) {
+    const entries = await fs.readdir(targetPath, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isFile() || !/\.(?:b64|hex|bin)$/i.test(ent.name)) {
+        continue;
+      }
+      const extMatch = ent.name.match(/\.(b64|hex|bin)$/i);
+      const ext = extMatch?.[1]?.toLowerCase();
+      const keyId = ent.name.replace(/\.(?:b64|hex|bin)$/i, '');
+      if (keyId.length === 0 || FORBIDDEN_KEYS.has(keyId)) {
+        continue;
+      }
+      if (Object.hasOwn(keys, keyId)) {
+        throw new CliUsageError(
+          `Duplicate ML-DSA-65 keyId "${keyId}" in --mldsa65-pubkeys directory "${targetPath}".`,
+        );
+      }
+      const fileAbs = path.join(targetPath, ent.name);
+      if (ext === 'bin') {
+        const rawBytes = await readRegularBytesNoFollow(fileAbs);
+        if (rawBytes.byteLength !== ML_DSA_65_PUBLIC_KEY_BYTES) {
+          throw new CliUsageError(
+            `Invalid ML-DSA-65 public key (${ent.name}): expected ${ML_DSA_65_PUBLIC_KEY_BYTES} bytes, got ${rawBytes.byteLength}.`,
+          );
+        }
+        keys[keyId] = new Uint8Array(rawBytes);
+      } else {
+        const rawText = await readRegularUtf8NoFollow(fileAbs);
+        keys[keyId] = decodeMlDsa65PublicKeyString(
+          rawText,
+          ent.name,
+          ext === 'hex' ? 'hex' : 'b64',
+        );
+      }
+    }
+    if (Object.keys(keys).length === 0) {
+      throw new CliUsageError(
+        `No .b64, .hex, or .bin ML-DSA-65 public key files found in directory "${targetPath}".`,
+      );
+    }
+    return keys;
+  }
+
+  if (!st.isFile()) {
+    throw new CliUsageError(
+      `--mldsa65-pubkeys "${targetPath}" must be a JSON file or directory of .b64/.hex/.bin files.`,
+    );
+  }
+
+  const raw = await readRegularUtf8NoFollow(targetPath);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new CliUsageError(
+      `--mldsa65-pubkeys "${targetPath}" must be a JSON object mapping keyId -> Base64/hex string: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new CliUsageError(
+      `--mldsa65-pubkeys "${targetPath}" must be a JSON object mapping keyId -> Base64/hex string.`,
+    );
+  }
+  const obj = parsed as Record<string, unknown>;
+  for (const kId of Object.getOwnPropertyNames(obj)) {
+    if (FORBIDDEN_KEYS.has(kId)) {
+      throw new CliUsageError(`Forbidden key "${kId}" in --mldsa65-pubkeys.`);
+    }
+    const val = obj[kId];
+    if (typeof val !== 'string' || val.trim().length === 0) {
+      throw new CliUsageError(`--mldsa65-pubkeys["${kId}"] must be a non-empty Base64 or hex string.`);
+    }
+    keys[kId] = decodeMlDsa65PublicKeyString(val, kId, 'auto');
+  }
+  if (Object.keys(keys).length === 0) {
+    throw new CliUsageError(`--mldsa65-pubkeys "${targetPath}" must contain at least one key.`);
+  }
+  return keys;
 }
 
 function parseEd25519KeyObject(pem: string, label: string): KeyObject {
@@ -244,11 +397,15 @@ async function loadAnchorManifest(manifestPath: string): Promise<AuditAnchorMani
             throw new CliUsageError('--anchor-manifest "genesisHash" must be 64 hex chars.');
           })()
       : '0'.repeat(64);
-  let tipSigAlg: 'ed25519' | 'hmac-sha256' | undefined;
+  let tipSigAlg: 'ed25519' | 'hmac-sha256' | 'ed25519+ml-dsa-65' | undefined;
   if (obj.tipSigAlg !== undefined) {
-    if (obj.tipSigAlg !== 'ed25519' && obj.tipSigAlg !== 'hmac-sha256') {
+    if (
+      obj.tipSigAlg !== 'ed25519' &&
+      obj.tipSigAlg !== 'hmac-sha256' &&
+      obj.tipSigAlg !== 'ed25519+ml-dsa-65'
+    ) {
       throw new CliUsageError(
-        `--anchor-manifest "tipSigAlg" must be "ed25519" or "hmac-sha256" when provided (got ${String(obj.tipSigAlg)}).`,
+        `--anchor-manifest "tipSigAlg" must be "ed25519", "hmac-sha256", or "ed25519+ml-dsa-65" when provided (got ${String(obj.tipSigAlg)}).`,
       );
     }
     tipSigAlg = obj.tipSigAlg;
@@ -449,6 +606,7 @@ export async function runAuditVerifyCommand(
   }
 
   const ed25519Path = parsed.values.get('ed25519-pubkeys');
+  const mldsa65Path = parsed.values.get('mldsa65-pubkeys');
   const hmacKeysEnv = parsed.values.get('hmac-keys-env');
   const expectStartSeq = parsed.values.has('expect-start-seq')
     ? parseIntegerFlag(parsed.values, 'expect-start-seq', 1, { min: 1 })
@@ -473,6 +631,10 @@ export async function runAuditVerifyCommand(
   if (ed25519Path !== undefined) {
     ed25519PublicKeys = await loadEd25519PublicKeys(ed25519Path);
   }
+  let mlDsa65PublicKeys: Record<string, Uint8Array> | undefined;
+  if (mldsa65Path !== undefined) {
+    mlDsa65PublicKeys = await loadMlDsa65PublicKeys(mldsa65Path);
+  }
   let hmacKeys: Record<string, string> | undefined;
   if (hmacKeysEnv !== undefined) {
     const rawHmac = readRequiredSecretEnv(hmacKeysEnv, '--hmac-keys-env');
@@ -484,9 +646,14 @@ export async function runAuditVerifyCommand(
       );
     }
   }
-  if (logPaths.length > 0 && ed25519PublicKeys === undefined && hmacKeys === undefined) {
+  if (
+    logPaths.length > 0 &&
+    ed25519PublicKeys === undefined &&
+    hmacKeys === undefined &&
+    mlDsa65PublicKeys === undefined
+  ) {
     throw new CliUsageError(
-      'Verifying "--log" requires "--ed25519-pubkeys <json|dir>" and/or "--hmac-keys-env <ENV>".',
+      'Verifying "--log" requires "--ed25519-pubkeys <json|dir>", "--mldsa65-pubkeys <json|dir>", and/or "--hmac-keys-env <ENV>".',
     );
   }
 
@@ -513,6 +680,7 @@ export async function runAuditVerifyCommand(
     const logRes = verifyAuditLogLines(logInputs, {
       ...(hmacKeys !== undefined ? { hmacKeys } : {}),
       ...(ed25519PublicKeys !== undefined ? { ed25519PublicKeys } : {}),
+      ...(mlDsa65PublicKeys !== undefined ? { mlDsa65PublicKeys } : {}),
       ...(expectStartSeq !== undefined ? { expectStartSeq } : {}),
       ...(expectGenesisHash !== undefined ? { expectGenesisHash } : {}),
       ...(anchorManifest !== undefined ? { anchorManifest } : {}),

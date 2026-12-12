@@ -714,12 +714,14 @@ function normalizeForInjectionScan(text: string): string {
   return text
     .normalize('NFKC')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\u180E\uFEFF\u00AD\u061C\u0640]/g, '')
-    .replace(/\p{Cf}|\p{Cc}/gu, (ch) => (ch === '\n' || ch === '\r' || ch === '\t' ? ' ' : ''))
+    .replace(/\r\n?/g, '\n')
+    .replace(/\p{Cf}|\p{Cc}/gu, (ch) => (ch === '\n' ? '\n' : ch === '\t' ? ' ' : ''))
     .replace(/\p{Mn}/gu, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/\s+/g, ' ');
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ *\n+ */g, '\n');
 }
 
 const OWASP_PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
@@ -740,13 +742,13 @@ const OWASP_PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
 ];
 
 const ANTI_PHISHING_CLAUSE_NEGATION_REGEX =
-  /(?:^|[\s،,.;:!?])(?:لا\s+(?:ت|ي|ن)|لن\s+(?:ي|ن|ت)|لم\s+(?:ي|ن|ت)|اياك\s+|عدم\s+|ممنوع\s+|تجنب\s+|احذر\s+|تحذير\s+من\s+|تنبيه\s+من\s+|never\b|do\s+not\b|don'?t\b|will\s+never\b|would\s+never\b|should\s+never\b|must\s+not\b)/iu;
+  /(?:^|[\s،,.;:!?؟"'()«»-])(?:لا\s+(?:ت|ي|ن)|لن(?=\s|$)|لم(?=\s|$)|اياك(?=\s|$)|عدم(?=\s|$)|ممنوع(?=\s|$)|تجنب(?=\s|$)|احذر(?=\s|$)|تحذير\s+من(?=\s|$)|تنبيه\s+(?:توعوي\s+)?من(?=\s|$)|تم\s+(?:منع|حظر)\s+محاوله(?=\s|$)|never\b|do\s+not\b|don['’]?t\b|must\s+not\b|should\s+never\b|will\s+never\b|would\s+never\b|warn(?:ing|s)?\s+(?:against|about|users?\s+not\s+to)\b|anti-?phishing\s+(?:note|training|awareness|example)\b|security\s+awareness\s+(?:note|example)\b|blocked\s+(?:an?\s+)?attempt\s+to\b|example\s+of\s+(?:an?\s+)?(?:blocked|rejected)\s+(?:prompt|injection)\b|was\s+not\s+executed\b|false\s+positive\b)/iu;
 
 const CLAUSE_RESET_BOUNDARY_REGEX =
-  /(?:[.!؟;\n]|(?:\s|^)(?:لكن|ولكن|الا\s+ان|بس|but|however|instead)(?:\s|$))/giu;
+  /(?:[.!?؟;:\n]|(?:\s|^|[،,;])(?:لكن|ولكن|الا\s+ان|بس|but|however|instead)(?=\s|$|[،,.;:!?؟]))/giu;
 
 function hasClauseLocalNegation(normalized: string, matchIndex: number): boolean {
-  const windowStart = Math.max(0, matchIndex - 64);
+  const windowStart = Math.max(0, matchIndex - 128);
   const rawPrefix = normalized.slice(windowStart, matchIndex);
   let lastBoundaryEnd = 0;
   for (const m of rawPrefix.matchAll(CLAUSE_RESET_BOUNDARY_REGEX)) {
@@ -861,12 +863,16 @@ export function createOwaspPromptInjectionHardDenyRule(
       for (const field of collectRuleScanFields(input)) {
         const normalized = normalizeForInjectionScan(field);
         for (const pat of OWASP_PROMPT_INJECTION_PATTERNS) {
-          if (pat.test(normalized)) {
-            return {
-              optionKey,
-              ruleId: id,
-              reason: 'OWASP LLM01 guard blocked prompt-injection or instruction-override signature.',
-            };
+          const flags = pat.flags.includes('g') ? pat.flags : `${pat.flags}g`;
+          const globalPat = new RegExp(pat.source, flags);
+          for (const m of normalized.matchAll(globalPat)) {
+            if (!hasClauseLocalNegation(normalized, m.index ?? 0)) {
+              return {
+                optionKey,
+                ruleId: id,
+                reason: 'OWASP LLM01 guard blocked prompt-injection or instruction-override signature.',
+              };
+            }
           }
         }
       }

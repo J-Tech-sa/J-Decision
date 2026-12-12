@@ -3256,7 +3256,7 @@ describe('J-Decision CLI (verify, calibrate, eval)', () => {
       const vExit = await runCli([vFlag], vIo.io);
       assert.equal(vExit, 0);
       assert.equal(vIo.getStdout().trim(), CLI_VERSION);
-      assert.equal(CLI_VERSION, '1.0.1');
+      assert.equal(CLI_VERSION, '1.1.0');
     }
 
     const demoHelpIo = createBufferIo();

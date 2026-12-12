@@ -35,6 +35,7 @@ export {
   parseVersionedPiiKeys,
   redactUnmaskedPii,
   signAuditEnvelopePreimage,
+  signAuditEnvelopePreimageAsync,
   truncatePreservingTokens,
   verifyAuditEnvelopeSignature,
   verifyAuditLogLines,
@@ -48,6 +49,8 @@ export {
   type AuditVerificationIssue,
   type DetectPiiOptions,
   type ExtractedTrapVector,
+  type HybridAuditVerificationKey,
+  type MlDsa65SignFn,
   type PdplPiiCategory,
   type PdplPiiMatch,
   type ShadowAppendFromVerdictInput,
@@ -60,21 +63,37 @@ export {
   type SignedAuditEnvelopeV2,
   type VerifyAuditLogLinesOptions,
   type VerifyAuditLogLinesResult,
+  type VerifyAuditLogOptions,
   type VersionedPiiKey,
 } from './shadow-logger.ts';
 
 export {
+  ML_DSA_65_PARAMS,
+  ML_DSA_65_PUBLIC_KEY_BYTES,
+  ML_DSA_65_SIGNATURE_BYTES,
+  buildMlDsaPureDomainMessage,
+  mlDsa65VerifyFromMu,
+  mlDsa65VerifyInternal,
+  verifyMlDsa65,
+  type MlDsa65VerifyOptions,
+} from './ml-dsa-65-verify.ts';
+
+export {
   DEFAULT_HARD_DENY_OPTION_KEYS,
   collectRuleScanFields,
+  createCidrScopeRule,
   createDangerousCommandHardDenyRule,
   createPdplPiiHardDenyRule,
   createTaacDefaultLayer0Rules,
+  createUtcWindowRule,
   createZatcaTinHardDenyRule,
   resolveHardDenyOptionKey,
+  type CidrScopeLayer0RuleOptions,
   type DangerousCommandLayer0RuleOptions,
   type PdplLayer0Mode,
   type PdplLayer0RuleOptions,
   type TaacDefaultLayer0RulesOptions,
+  type UtcWindowLayer0RuleOptions,
   type ZatcaTinLayer0RuleOptions,
 } from './layer0-rules.ts';
 
