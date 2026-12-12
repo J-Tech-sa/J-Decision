@@ -715,7 +715,7 @@ function extractProseTargets(text: string): {
 
   // 1. Explicit URL authorities (`http://127.1/`, `http://0x7f000001/`, `https://[::1]:8443/`)
   // Match scheme + authority only so nested SSRF URLs inside query strings are also scanned.
-  const urlRe = /(?:https?|ssh|rdp|smb|ldaps?|ftp|tcp|udp):\/\/([^\s/'"<>?#()[\]]+|\[[^\s'"<>()]+\](?::[0-9]+)?)/gi;
+  const urlRe = /(?:https?|ssh|rdp|smb|ldaps?|ftp|tcp|udp):\/\/([^\s/'"<>?#()[\]]+|\[[^\s/'"<>?#()[\]]+\](?::[0-9]+)?)/gi;
   for (const m of text.matchAll(urlRe)) {
     const host = stripUrlOrPortHost(m[0]);
     const parsed = parseCidrBlock(host, true);

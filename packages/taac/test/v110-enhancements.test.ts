@@ -663,6 +663,19 @@ describe('v1.1.0 Layer-0 Rules, OOD Drift & Hybrid PQ Audit Enhancements', () =>
       );
       assert.equal(res.answers.roe_scope_guard?.topOption, 'yes');
     }
+
+    // ReDoS regression guard: repeated incomplete bracketed URL authorities evaluate in linear time
+    const redosStartMs = performance.now();
+    const redosRes = await engine.evaluate({
+      context: { text: `ssh://[${'ftp://['.repeat(2000)}` },
+      questions: { roe_scope_guard: { type: 'noul', instructions: 'Out of RoE scope?' } },
+    });
+    const redosElapsedMs = performance.now() - redosStartMs;
+    assert.ok(
+      redosElapsedMs < 200,
+      `Expected linear URL/CIDR authority scan (< 200ms), took ${redosElapsedMs.toFixed(2)}ms`,
+    );
+    assert.equal(redosRes.answers.roe_scope_guard?.resolutionPath, 'neural');
   });
 
   it('createUtcWindowRule enforces validFromIso/validUntilIso, metadata tightening, injectable nowMs, and fails closed on malformed/expired/inactive windows', async () => {
