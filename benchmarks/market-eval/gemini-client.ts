@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -64,17 +63,6 @@ export function resolveGeminiKeyRing(envFilePath?: string): GeminiKeyRing {
   pushUnique(process.env.GOOGLE_API_KEY);
   if (envFilePath) {
     for (const k of parseEnvFileForKeys(path.resolve(envFilePath))) {
-      pushUnique(k);
-    }
-  }
-  // Standard runtime-only user key locations (never logged or committed)
-  const fallbackPaths = [
-    path.join(os.homedir(), '.hermes', '.env'),
-    path.join(os.homedir(), '.hermes', '.env.save'),
-    path.resolve(REPO_ROOT, '..', 'J-Studio', '.env.local'),
-  ];
-  for (const p of fallbackPaths) {
-    for (const k of parseEnvFileForKeys(p)) {
       pushUnique(k);
     }
   }

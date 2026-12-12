@@ -785,8 +785,8 @@ snapshots:
     const root = createCleanMockWorkspace();
     try {
       execFileSync('git', ['-C', root, 'init'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', root, 'config', 'user.name', 'Abdullah'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', root, 'config', 'user.email', 'abdullah@jevent.sa'], { stdio: 'pipe' });
+      execFileSync('git', ['-C', root, 'config', 'user.name', 'J-Tech Maintainer'], { stdio: 'pipe' });
+      execFileSync('git', ['-C', root, 'config', 'user.email', 'maintainer@jevent.sa'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'add', '.'], { stdio: 'pipe' });
       execFileSync(
         'git',
@@ -795,7 +795,7 @@ snapshots:
           stdio: 'pipe',
           env: {
             ...process.env,
-            GIT_AUTHOR_EMAIL: 'abdullah@jevent.sa',
+            GIT_AUTHOR_EMAIL: 'maintainer@jevent.sa',
             GIT_COMMITTER_EMAIL: 'noreply@github.com',
           },
         }

@@ -367,7 +367,7 @@ jobs:
           tar --sort=name --mtime='@1735689600' --owner=0 --group=0 --numeric-owner \
             -cf - -C "$RUNNER_TEMP/stage" "$STAGE_NAME" | gzip -n -9 > "dist-bin/${ARCHIVE_NAME}"
           (cd dist-bin && sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256" && sha256sum -c "${ARCHIVE_NAME}.sha256")
-          rm -rf "$WORK_DIR" "$RUNNER_TEMP/stage"
+          rm -rf "$WORK_DIR"
 
       - name: Generate CycloneDX SBOM for llama-server-decisions (${{ matrix.backend }})
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
@@ -376,6 +376,78 @@ jobs:
           format: cyclonedx-json
           output-file: dist-bin/llama-server-decisions-${{ matrix.backend }}.cdx.json
           upload-release-assets: false
+
+      - name: Enrich CycloneDX SBOM with binary, upstream llama.cpp and shared library components
+        env:
+          MATRIX_BACKEND: ${{ matrix.backend }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version)")"
+          STAGE_NAME="llama-server-decisions-${VERSION}-linux-x86_64-${MATRIX_BACKEND}"
+          STAGE_DIR="$RUNNER_TEMP/stage/$STAGE_NAME"
+          ARCHIVE_NAME="${STAGE_NAME}.tar.gz"
+          SBOM_PATH="dist-bin/llama-server-decisions-${MATRIX_BACKEND}.cdx.json"
+          node --input-type=module - "$VERSION" "$MATRIX_BACKEND" "$STAGE_DIR" "dist-bin/${ARCHIVE_NAME}" "$SBOM_PATH" <<'EOF'
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const [version, backend, stageDir, archivePath, sbomPath] = process.argv.slice(2);
+          const sha256File = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+
+          const sbom = JSON.parse(fs.readFileSync(sbomPath, 'utf8'));
+          const binaryPath = path.join(stageDir, 'llama-server-decisions');
+          const patchPath = 'cpp-patch/0001-server-add-v1-decisions-tree-batch.patch';
+          const binarySha = sha256File(binaryPath);
+          const archiveSha = sha256File(archivePath);
+          const patchSha = sha256File(patchPath);
+          const llamaCommit = '08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d';
+
+          const components = [
+            {
+              type: 'application',
+              name: 'llama-server-decisions',
+              version,
+              licenses: [{ license: { id: 'Apache-2.0' } }],
+              hashes: [{ alg: 'SHA-256', content: binarySha }],
+              properties: [
+                { name: 'j-decision:backend', value: backend },
+                { name: 'j-decision:archive-filename', value: path.basename(archivePath) },
+                { name: 'j-decision:archive-sha256', value: archiveSha },
+              ],
+            },
+            {
+              type: 'library',
+              name: 'ggml-org/llama.cpp',
+              version: llamaCommit,
+              purl: `pkg:github/ggml-org/llama.cpp@${llamaCommit}`,
+              licenses: [{ license: { id: 'MIT' } }],
+              hashes: [{ alg: 'SHA-256', content: patchSha }],
+              properties: [
+                { name: 'j-decision:applied-patch', value: patchPath },
+              ],
+            },
+          ];
+
+          const libDir = path.join(stageDir, 'lib');
+          if (fs.existsSync(libDir)) {
+            for (const entry of fs.readdirSync(libDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+              if (!entry.isFile() || !entry.name.includes('.so')) continue;
+              const libPath = path.join(libDir, entry.name);
+              components.push({
+                type: 'library',
+                name: entry.name,
+                hashes: [{ alg: 'SHA-256', content: sha256File(libPath) }],
+              });
+            }
+          }
+
+          sbom.components = components;
+          assert.ok(sbom.components.length >= 2, 'Expected at least 2 CycloneDX components');
+          fs.writeFileSync(sbomPath, `${JSON.stringify(sbom, null, 2)}\n`, 'utf8');
+          EOF
+          rm -rf "$RUNNER_TEMP/stage"
 
       - name: Install cosign for keyless archive signing
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
@@ -598,6 +670,12 @@ jobs:
           output-file: j-decision-image.cdx.json
           upload-release-assets: false
 
+      - name: Upload j-decision image CycloneDX SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: j-decision-image-sbom
+          path: j-decision-image.cdx.json
+
       - name: Install cosign for keyless container image signing
         if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) && vars.ENABLE_RELEASE_PUBLISH == 'true'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -808,3 +886,36 @@ jobs:
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist-py/
+
+  publish-image-sbom:
+    needs: [publish-github-release, docker-ghcr]
+    if: >-
+      (startsWith(github.ref, 'refs/tags/v') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_existing_tag != '')) &&
+      vars.ENABLE_RELEASE_PUBLISH == 'true'
+    environment: github-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download j-decision image CycloneDX SBOM artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: j-decision-image-sbom
+          path: .
+
+      - name: Attach j-decision image CycloneDX SBOM to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_EXISTING_TAG: ${{ inputs.publish_existing_tag }}
+        run: |
+          set -euo pipefail
+          RELEASE_TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME:-}" == "workflow_dispatch" ]]; then
+            RELEASE_TAG="${PUBLISH_EXISTING_TAG:-}"
+            [[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.+-]+)?$ ]]
+            gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null
+          fi
+          gh release upload "${RELEASE_TAG}" -R "${GITHUB_REPOSITORY}" j-decision-image.cdx.json --clobber
