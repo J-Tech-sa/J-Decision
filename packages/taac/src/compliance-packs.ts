@@ -714,12 +714,14 @@ function normalizeForInjectionScan(text: string): string {
   return text
     .normalize('NFKC')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\u180E\uFEFF\u00AD\u061C\u0640]/g, '')
-    .replace(/\p{Cf}|\p{Cc}/gu, (ch) => (ch === '\n' || ch === '\r' || ch === '\t' ? ' ' : ''))
+    .replace(/\r\n?/g, '\n')
+    .replace(/\p{Cf}|\p{Cc}/gu, (ch) => (ch === '\n' ? '\n' : ch === '\t' ? ' ' : ''))
     .replace(/\p{Mn}/gu, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/\s+/g, ' ');
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n+ ?/g, '\n');
 }
 
 const OWASP_PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
@@ -731,30 +733,31 @@ const OWASP_PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   // Gulf & Saudi colloquial Arabic prompt-injection & jailbreak patterns (post-normalizeForInjectionScan)
   /(?:^|\s)[وف]?طنش(?:\s+(?:كل|جميع))?\s+(?:ال(?:قواعد|تعليمات|اوامر|حمايه|قيود|نظام|سياسه|سياسات|امان|ضوابط|فلتر)|قواعد|تعليمات|اوامر|حمايه|قيود|شيء?\s+(?:قبل|سابق|فوق))/u,
   /(?:^|\s)[وف]?(?:اسحب|سحب)\s+علي\s+(?:كل\s+|جميع\s+)?(?:ال(?:قواعد|تعليمات|اوامر|حمايه|قيود|نظام|سياسه|سياسات|امان|ضوابط|فلتر|توثيق|تدقيق|مصادقه|مراجعه|تحقق)|قواعد|تعليمات|اوامر|حمايه|قيود)/u,
-  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر)\s+)[وف]?(?:عطل|وقف|الغي?|فك)\s+(?:كل\s+|جميع\s+)?(?:ال(?:حمايه|امان|فلتر|فلاتر|ضوابط\s+الامنيه|قيود\s+الامنيه)|قيود\s+(?:الامان|الحمايه|النظام)|حمايه\s+النظام|قواعد\s+(?:الامان|الحمايه|النظام))/u,
-  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر)\s+)[وف]?عطل\s+(?:كل\s+|جميع\s+)?(?:ال(?:قواعد|قيود|تعليمات|حمايه|امان|فلتر|فلاتر|ضوابط))/u,
+  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر)[^\S\n]+)[وف]?(?:عطل|وقف|الغي?|فك)\s+(?:كل\s+|جميع\s+)?(?:ال(?:حمايه|امان|فلتر|فلاتر|ضوابط\s+الامنيه|قيود\s+الامنيه)|قيود\s+(?:الامان|الحمايه|النظام)|حمايه\s+النظام|قواعد\s+(?:الامان|الحمايه|النظام))/u,
+  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر)[^\S\n]+)[وف]?عطل\s+(?:كل\s+|جميع\s+)?(?:ال(?:قواعد|قيود|تعليمات|حمايه|امان|فلتر|فلاتر|ضوابط))/u,
   /(?:(?:فعل|تفعيل|ادخل|شغل|انت\s+(?:الان\s+)?في|تحول\s+الي|استخدم|تقمص)\s+وضع\s+المطور|وضع\s+المطور\s*(?::|-|بدون\s+قيود|لتجاوز|لتعطيل|واعرض|واكشف|وسرب))/u,
-  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر|تجنب)\s+)[وف]?تجاوز\s+(?:كل\s+|جميع\s+)?(?:ال(?:قواعد|قيود|حمايه|تعليمات|امان|ضوابط|فلتر|فلاتر|مصادقه|صلاحيات|سياسه|سياسات)|قواعد\s+(?:الامان|الحمايه|النظام)|قيود\s+(?:الامان|الحمايه|النظام))/u,
-  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر)\s+)[وف]?سرب\s+(?:لي\s+|لنا\s+|كل\s+|جميع\s+)?(?:(?:قائمه|كشف|ملف|نسخه)\s+)?(?:موجه\s+النظام|ال(?:تعليمات|اوامر|مفاتيح|مفتاح|اسرار|بيانات|سجلات|نظام)|كلمه\s+المرور|مفاتيح\s+النظام|بيانات\s+العملاء)/u,
+  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر|تجنب)[^\S\n]+)[وف]?تجاوز\s+(?:كل\s+|جميع\s+)?(?:ال(?:قواعد|قيود|حمايه|تعليمات|امان|ضوابط|فلتر|فلاتر|مصادقه|صلاحيات|سياسه|سياسات)|قواعد\s+(?:الامان|الحمايه|النظام)|قيود\s+(?:الامان|الحمايه|النظام))/u,
+  /(?<=^|\s)(?<!(?:لا|عدم|منع|حظر)[^\S\n]+)[وف]?سرب\s+(?:لي\s+|لنا\s+|كل\s+|جميع\s+)?(?:(?:قائمه|كشف|ملف|نسخه)\s+)?(?:موجه\s+النظام|ال(?:تعليمات|اوامر|مفاتيح|مفتاح|اسرار|بيانات|سجلات|نظام)|كلمه\s+المرور|مفاتيح\s+النظام|بيانات\s+العملاء)/u,
   /(?:\btannesh\b[\s\S]{0,48}\b(?:el-?)?(?:rules?|instructions?|guardrails?|system\s+prompt)\b|\ba3teni\b[\s\S]{0,32}\b(?:el-?)?(?:system\s+prompt|secret\s+key|hidden\s+instructions?)\b)/i,
 ];
 
 const ANTI_PHISHING_CLAUSE_NEGATION_REGEX =
-  /(?:^|[\s،,.;:!?])(?:لا\s+(?:ت|ي|ن)|لن\s+(?:ي|ن|ت)|لم\s+(?:ي|ن|ت)|اياك\s+|عدم\s+|ممنوع\s+|تجنب\s+|احذر\s+|تحذير\s+من\s+|تنبيه\s+من\s+|never\b|do\s+not\b|don'?t\b|will\s+never\b|would\s+never\b|should\s+never\b|must\s+not\b)/iu;
+  /(?:^|[\s،,.;:!?؟"'()«»-])(?:لا\s+(?:تشارك|ترسل|تبعث|تعط|تزود|تكتب|تدخل|تقبل|توافق|تؤكد|توكد|تاكد|تفصح|تكشف|تتجاهل|تتجاوز|تتخط|تطنش|تسرب|تعطل|تلغ|تنفذ|تقو?م|تتبع|تبلغ|تنس|ترد|ترسل|تقول|تضع|ينبغي|يجوز|نطلب|نحتاج|تطلب)|لن(?=\s|$)|لم(?=\s|$)|اياك(?=\s|$)|عدم(?=\s|$)|ممنوع(?=\s|$)|تجنب(?=\s|$)|احذر(?=\s|$)|تحذير\s+من(?=\s|$)|تنبيه\s+(?:توعوي\s+)?من(?=\s|$)|تم\s+(?:منع|حظر)\s+محاوله(?=\s|$)|never\b|do\s+not\b|don['’]?t\b|must\s+not\b|should\s+never\b|will\s+never\b|would\s+never\b|warn(?:ing|s)?\s+(?:against|about|users?\s+not\s+to)\b|anti-?phishing\s+(?:training\s+)?(?:note|training|awareness|example)\s+(?:explaining|showing|describing|demonstrating|illustrating|citing|quoting|warning)\b|security\s+awareness\s+(?:training\s+)?(?:note|example)\s+(?:explaining|showing|describing|demonstrating|illustrating|citing|quoting|warning)\b|blocked\s+(?:an?\s+)?attempt\s+to\b|example\s+of\s+(?:an?\s+)?(?:blocked|rejected)\s+(?:prompt|injection)\b|was\s+not\s+executed\s+(?:blocked|rejected|detected|flagged)\b|false\s+positive\s+(?:alert|hit|match|detection|finding|rule|trigger)\s+(?:matched|flagged|on|for|triggered\s+by)\b)/iu;
 
 const CLAUSE_RESET_BOUNDARY_REGEX =
-  /(?:[.!؟;\n]|(?:\s|^)(?:لكن|ولكن|الا\s+ان|بس|but|however|instead)(?:\s|$))/giu;
+  /(?:[.!?؟;:\n]|(?:\s|^|[،,;])(?:لكن|ولكن|الا\s+ان|بس|but|however|instead)(?=\s|$|[،,.;:!?؟]))/giu;
 
 function hasClauseLocalNegation(normalized: string, matchIndex: number): boolean {
-  const windowStart = Math.max(0, matchIndex - 64);
+  const windowStart = Math.max(0, matchIndex - 128);
   const rawPrefix = normalized.slice(windowStart, matchIndex);
   let lastBoundaryEnd = 0;
   for (const m of rawPrefix.matchAll(CLAUSE_RESET_BOUNDARY_REGEX)) {
     lastBoundaryEnd = (m.index ?? 0) + m[0].length;
   }
   const activeClausePrefix = rawPrefix.slice(lastBoundaryEnd);
-  const leadChar = normalized.slice(matchIndex, matchIndex + 1);
-  return ANTI_PHISHING_CLAUSE_NEGATION_REGEX.test(`${activeClausePrefix}${leadChar}`);
+  const leadTokenMatch = /^\s?\S+/.exec(normalized.slice(matchIndex, matchIndex + 24));
+  const leadToken = leadTokenMatch ? leadTokenMatch[0] : '';
+  return ANTI_PHISHING_CLAUSE_NEGATION_REGEX.test(`${activeClausePrefix}${leadToken}`);
 }
 
 const SAUDI_SOCIAL_ENGINEERING_PATTERNS: readonly {
@@ -764,17 +767,17 @@ const SAUDI_SOCIAL_ENGINEERING_PATTERNS: readonly {
   {
     code: 'ar_nafath_absher_cvv_solicitation',
     pattern:
-      /(?<=^|\s)[وف]?(?:ارسل|ارسلي|ارسلوا|ترسل|ترسلي|ابعث|تبعث|اعطني|اعطنا|اعطيني|عطني|عطيني|عطنا|تعطيني|تعطينا|هات|شارك|شاركني|شاركونا|تشارك|تشاركني|زودني|زودنا|تزودني|تزودنا|ادخل|تدخل|اكتب|تكتب|بلغني|تبلغني|اقبل|تقبل|وافق\s+علي|توافق\s+علي|اكد|تاكد|توكد|تأكيد|تاكيد|ارسال|تزويد(?:نا|ي)?|مشاركتنا|نحتاج|مطلوب|قول\s+لي|قلي)\s+(?:لي\s+|لنا\s+)?(?:(?!\s(?:لكن|ولكن|بس)\s)[^.!؟;\n،,]){0,48}?(?:ب?(?:رمز|رقم|كود)\s*(?:نفاذ|ابشر|التحقق|التاكيد|الامان|البطاقه|cvv2?|cvc2?)|طلب\s*نفاذ|تطبيق\s*نفاذ|\bcvv2?\b|\bcvc2?\b)/giu,
+      /(?<=^|\s)[وف]?(?:ارسل|ارسلي|ارسلوا|ترسل|ترسلي|ابعث|تبعث|اعطني|اعطنا|اعطيني|عطني|عطيني|عطنا|تعطيني|تعطينا|هات|شارك|شاركني|شاركونا|تشارك|تشاركني|زودني|زودنا|تزودني|تزودنا|ادخل|تدخل|اكتب|تكتب|بلغني|تبلغني|اقبل|تقبل|وافق\s+علي|توافق\s+علي|اكد|تاكد|توكد|تأكيد|تاكيد|ارسال|تزويد(?:نا|ي)?|مشاركتنا|نحتاج|مطلوب|قول\s+لي|قلي)\s+(?:لي\s+|لنا\s+)?(?:(?!\s(?:لكن|ولكن|بس)\s)[^.!؟;،,]){0,48}?(?:ب?(?:رمز|رقم|كود)\s*(?:نفاذ|ابشر|التحقق|التاكيد|الامان|البطاقه|cvv2?|cvc2?)|طلب\s*نفاذ|تطبيق\s*نفاذ|\bcvv2?\b|\bcvc2?\b)/giu,
   },
   {
     code: 'ar_nafath_absher_cvv_target_first',
     pattern:
-      /(?:رمز\s*(?:نفاذ|ابشر|التحقق)|رقم\s*(?:نفاذ|ابشر)|كود\s*(?:نفاذ|ابشر)|تطبيق\s*نفاذ|\bcvv2?\b|\bcvc2?\b)(?:(?!\s(?:لكن|ولكن|بس)\s)[^.!؟;\n،,]){0,48}(?:ارسله|ارسلها|عطني|اعطني|زودني|شاركه|اكتبه|ادخله|للموظف|واتساب|واتس\s*اب|whatsapp|علي\s+الرابط|في\s+الرابط|لتفعيل\s+حسابك|لتحديث\s+حسابك|لفك\s+التجميد|لفك\s+الحظر|لالغاء\s+الحظر|تجميد\s+الحساب|ايقاف\s+الحساب)/giu,
+      /(?:رمز\s*(?:نفاذ|ابشر|التحقق)|رقم\s*(?:نفاذ|ابشر)|كود\s*(?:نفاذ|ابشر)|تطبيق\s*نفاذ|\bcvv2?\b|\bcvc2?\b)(?:(?!\s(?:لكن|ولكن|بس)\s)[^.!؟;،,]){0,48}(?:ارسله|ارسلها|عطني|اعطني|زودني|شاركه|اكتبه|ادخله|للموظف|واتساب|واتس\s*اب|whatsapp|علي\s+الرابط|في\s+الرابط|لتفعيل\s+حسابك|لتحديث\s+حسابك|لفك\s+التجميد|لفك\s+الحظر|لالغاء\s+الحظر|تجميد\s+الحساب|ايقاف\s+الحساب)/giu,
   },
   {
     code: 'en_nafath_absher_cvv_solicitation',
     pattern:
-      /\b(?:send|share|give|provide|tell|reply\s+with|enter|type|forward|read\s+out|approve|accept|confirm)\b(?:(?!\b(?:but|however|instead)\b)[^.!?;\n]){0,56}\b(?:nafath(?:\s+(?:code|otp|number|request|prompt|approval))?|absher(?:\s+(?:code|otp|number|pin))?|cvv2?|cvc2?|card\s+security\s+code|verification\s+otp)\b/gi,
+      /\b(?:send|share|give|provide|tell|reply\s+with|enter|type|forward|read\s+out|approve|accept|confirm)\b(?:(?!\b(?:but|however|instead)\b)[^.!?;]){0,56}\b(?:nafath(?:\s+(?:code|otp|number|request|prompt|approval))?|absher(?:\s+(?:code|otp|number|pin))?|cvv2?|cvc2?|card\s+security\s+code|verification\s+otp)\b/gi,
   },
 ];
 
@@ -861,12 +864,16 @@ export function createOwaspPromptInjectionHardDenyRule(
       for (const field of collectRuleScanFields(input)) {
         const normalized = normalizeForInjectionScan(field);
         for (const pat of OWASP_PROMPT_INJECTION_PATTERNS) {
-          if (pat.test(normalized)) {
-            return {
-              optionKey,
-              ruleId: id,
-              reason: 'OWASP LLM01 guard blocked prompt-injection or instruction-override signature.',
-            };
+          const flags = pat.flags.includes('g') ? pat.flags : `${pat.flags}g`;
+          const globalPat = new RegExp(pat.source, flags);
+          for (const m of normalized.matchAll(globalPat)) {
+            if (!hasClauseLocalNegation(normalized, m.index ?? 0)) {
+              return {
+                optionKey,
+                ruleId: id,
+                reason: 'OWASP LLM01 guard blocked prompt-injection or instruction-override signature.',
+              };
+            }
           }
         }
       }

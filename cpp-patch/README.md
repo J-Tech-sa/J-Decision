@@ -19,7 +19,7 @@ Run in a subshell from repository root so your shell working directory stays unc
 
 ## Build From Source or Download Prebuilt `llama-server-decisions`
 
-Download prebuilt Linux `x86_64` archives (`cpu`, `vulkan`, `cuda` with `.sha256` sidecars) from **[GitHub Releases (`v1.0.1`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)**, or build directly against the pinned permissive `llama.cpp` commit **`08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d`** (`b12921`):
+Download prebuilt Linux `x86_64` archives (`cpu`, `vulkan`, `cuda` with `.sha256` sidecars) from **[GitHub Releases (`v1.1.0`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0)**, or build directly against the pinned permissive `llama.cpp` commit **`08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d`** (`b12921`):
 
 ```bash
 git clone https://github.com/ggml-org/llama.cpp.git /tmp/llama-cpp-src
@@ -45,5 +45,5 @@ Copy the built binary (or extract the GitHub Release archive) as `.j-decision/bi
 - **Discrete vs. Integrated GPU (`--device Vulkan1`):** On hybrid Intel + NVIDIA workstations running Vulkan builds, `Vulkan0` enumerates the integrated GPU on shared system RAM; pass `--device Vulkan1` so inference stays in discrete VRAM.
 - **CUDA Stability:** On Ampere/Blackwell CUDA builds hitting CUDA graph capture failures during tree-batch scoring, export `GGML_CUDA_DISABLE_GRAPHS=1`.
 - **Measured `J-Decision-4B` Footprint (`0` Output Tokens):**
-  - Standalone `j-decision-4b-q4_0.gguf` measures **`3,107 MiB`** process VRAM on sealed `J-Decision-Bench-AR-EN` (`3,101 MiB` proc / `3,642 MiB` device VRAM in Sovereign Live `Proof C`, well inside the **`<= 7,702 MiB` `8 GB` customer edge SLA**).
+  - Standalone `j-decision-4b-q4_0.gguf` measures **`3,123 MiB`** process VRAM (`3,462 MiB` device VRAM) on `Vulkan1` and **`3,446–3,466 MiB`** process VRAM (`3,771–3,791 MiB` device VRAM) on CUDA across sealed `J-Decision-Bench-AR-EN` and Sovereign Live `Proof C` (well inside the **`<= 7,702 MiB` `8 GB` customer edge SLA**).
   - Unmerged `google/gemma-4-E4B-it` `Q4_0` + `j-decision-e4b-rlcd-f16.gguf` LoRA measures **`3,819 MiB`** VRAM (`120.23 ms` 1Q / `1,436.79 ms` 10Q / `5,685.62 ms` 64Q, `0` cross-sequence KV leakage), enabling base-weight sharing across multiple adapters on `8 GB` GPUs.

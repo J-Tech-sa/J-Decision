@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "j-decision"
-version = "1.0.1"
+version = "1.1.0"
 description = "Zero-dependency Python client SDK for the J-Decision Sovereign Control Plane (/v1/systemone)"
 readme = "README.md"
 requires-python = ">=3.10"

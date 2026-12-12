@@ -4,6 +4,36 @@ All notable releases of **`J-Decision`** are documented here. Dates use ISO-8601
 
 ---
 
+## [1.1.0] — 2026-12-12
+
+Minor feature release delivering bilingual Layer-0 clause-local negation parity, reusable CIDR scope & UTC authorization-window rules, OOD dimension consistency & Luhn decimal-boundary hardening, keyed hybrid `ed25519+ml-dsa-65` post-quantum audit trail signing/verification, and a `Tier 1 -> Tier 2` escalation cascade helper (`0` third-party runtime dependencies, `0.0 B` default WAN egress). (`J-Tech-sa/J-Decision-4B` checkpoint weights and `artifacts-v1/` on Hugging Face remain unchanged at `v1.0.0`.)
+
+### `@j-tech-sa/decision-taac`
+- **Bilingual Clause-Local Negation Parity & Reusable CIDR / UTC Authorization-Window Rules:**
+  - Expanded `ANTI_PHISHING_CLAUSE_NEGATION_REGEX` and `hasClauseLocalNegation()` (`128`-char lookback window) across English and Arabic defensive warning/negation frames, updated `createOwaspPromptInjectionHardDenyRule()` to inspect every `matchAll` occurrence individually, preserved multiline social-engineering detection, and enforced strict fail-closed resets on punctuation and adversative conjunctions (`.`, `!`, `?`, `؟`, `;`, `\n`, `:`, `but`, `however`, `instead`, `لكن`, `ولكن`, `الا ان`, `بس`).
+  - Added `createCidrScopeRule()` enforcing `BigInt` IPv4/IPv6 CIDR containment, POSIX `inet_aton` obfuscated IPv4 normalization (octal, hex, decimal `uint32`), `protectedCidrs` / `protectedIndicators`, `metadataTargetKeys` (fail-closed on empty/malformed/nested SSRF URLs), and optional prose target scanning (fail-closed on malformed CIDR prefix lengths).
+  - Added `createUtcWindowRule()` enforcing strict ISO-8601 UTC authorization windows (`validFromIso` / `validUntilIso`), tightening per-request metadata overrides, injectable `nowMs` clocks, and fail-closed rejection on malformed, inactive, or expired windows.
+- **Luhn Float Boundary Fix & Drift Monitor Calibration:**
+  - Restricted the PDPL `credit_card` detector to `[ \t_-]*` separators with decimal-boundary lookarounds (`(?<![0-9A-Za-z.])` / `(?![0-9A-Za-z]|\.[0-9])`), eliminating false PAN matches on floating-point decimals (e.g. `0.5454545454545454`, `5454545454545454.12`) while preserving compact, space, hyphen, underscore, and sentence-ending period PANs.
+  - Updated `createOodDriftMonitor()` default `warnP95DistanceRatio` from `0.90` to `1.05` (keeping `criticalP95DistanceRatio` at `1.15`).
+- **Keyed Hybrid `ed25519+ml-dsa-65` Post-Quantum Audit Signing & Pure-TS Verification:**
+  - Added zero-dependency `verifyMlDsa65()` (`ML_DSA_65_PUBLIC_KEY_BYTES = 1952`, `ML_DSA_65_SIGNATURE_BYTES = 3309`) implementing pure TypeScript NIST FIPS 204 offline `ML-DSA-65` verification over Node native `SHAKE128`/`SHAKE256`.
+  - Extended `AuditSigAlg`, `AuditSigningKeyConfig` (`mlDsa65Sign` async callback keeping private PQ keys in native/HSM custody), `ShadowOverrideLogger`, `signAuditEnvelopePreimage()`, `signAuditEnvelopePreimageAsync()`, `verifyAuditEnvelopeSignature()`, and `verifyAuditLogLines()` (`mlDsa65PublicKeys`, optional `mlDsa65Verify`, with fail-closed algorithm-downgrade rejection for PQ-enrolled `keyId`s) for canonical `ed25519.<base64_64B>.mldsa65.<base64_3309B>` dual signatures.
+
+### `@j-tech-sa/decision-llama`
+- **Tiered Decision Cascade Helper (`createTieredDecisionCascade`):**
+  - Added `createTieredDecisionCascade()` orchestrating `Tier 1` (`4B`) -> `Tier 2` (`12B` local or `32B` remote pooled RPC) escalation when `verdict.abstained || gate?.action === 'stepUp'` (or custom `shouldEscalate`) without leaking Layer-0 `hard_deny` blocks.
+  - Enforced `hardwareCeilingGuard` (`CascadeHardwareCeilingError`) failing closed whenever `!tier2.isRemote` and combined local VRAM exceeds `maxLocalVramMib` (catching local `4B + 32B` on single-GPU `24 GB` hosts).
+
+### `@j-tech-sa/decision-cli`
+- **Projected `signed_ngram_jl_128d` OOD Consistency (`verify` & `calibrate`):**
+  - Updated `j-decision verify` to accept projected `signed_ngram_jl_128d` OOD artifacts where `inputDimension ?? dimension === 128` and projected `dimension` is in `[1, 128]`.
+  - Updated `j-decision calibrate` to fail closed with `CliUsageError` when `--ood-projection-dim > 128` is requested for `signed_ngram_jl_128d`.
+- **Hybrid PQ Audit CLI Verification (`audit-verify --mldsa65-pubkeys`):**
+  - Added `--mldsa65-pubkeys <json|dir>` (`O_NOFOLLOW` regular-file loader supporting JSON `{ keyId: base64OrHex }` maps and directories of `.b64`/`.hex`/`.bin` 1,952-byte keys) and enabled `'ed25519+ml-dsa-65'` in `tipSigAlg` anchor manifests.
+
+---
+
 ## [1.0.1] — 2026-12-07
 
 Patch release ensuring canonical full `Apache-2.0` licensing, package README parity, and zero-warning SLSA/Cosign release attestation across every immutable registry artifact (`npm`, `PyPI`, `GHCR`, and `GitHub Releases`). (`J-Tech-sa/J-Decision-4B` checkpoint weights and `artifacts-v1/` on Hugging Face remain unchanged at `v1.0.0`.)

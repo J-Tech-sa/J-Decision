@@ -43,7 +43,7 @@ node packages/cli/dist/bin.js calibrate \
   --json
 ```
 
-If serving stock `vLLM` or `Ollama` without native Layer-23 extraction, pass `--embedder-url http://127.0.0.1:8081 --embedder-model-id google/embeddinggemma-2` during `calibrate` and `--ood-embedder-url http://127.0.0.1:8081 --ood-embedder-model-id google/embeddinggemma-2` during `serve`.
+If serving stock `vLLM` or `Ollama` without native Layer-23 extraction, pass `--embedder-url http://127.0.0.1:8081 --embedder-model-id google/embeddinggemma-2` during `calibrate` and `--ood-embedder-url http://127.0.0.1:8081 --ood-embedder-model-id google/embeddinggemma-2` during `serve`. For lexical `signed_ngram_jl_128d` OOD artifacts with dimensionality reduction (`--ood-projection-dim`), keep the projected dimension within `[1, 128]` (`j-decision calibrate` fails closed on `> 128`, and `j-decision verify` validates `inputDimension === 128` with `dimension` in `[1, 128]`). In production drift monitoring, `createOodDriftMonitor()` defaults `warnP95DistanceRatio` to `1.05` and `criticalP95DistanceRatio` to `1.15`.
 
 ---
 
@@ -71,6 +71,7 @@ If serving stock `vLLM` or `Ollama` without native Layer-23 extraction, pass `--
 | **`ERR_PDPL_UNMASKED_PII`** | `ShadowOverrideLogger` (`mode: 'reject'`) | Unmasked Saudi National ID, Iqama, IBAN, phone, email, Luhn card, or ZATCA TIN (`3...3`) passed to strict logger without masking or salt. | Pass `pii_ref:<16hex>` tokens or configure `--shadow-hash-salt-env` (`>= 32` characters) with default redaction (`mode: 'redact'`). |
 | **`ERR_WAN_EGRESS_FORBIDDEN`** | Transport Security Guard (TS & Python) | Non-loopback host configured without `allowLan` / `--allow-lan`, DNS rebinding to WAN IP, URL credentials (`@`), IPv6 `%zone`, or cloud metadata IMDS (`169.254.0.0/16`, `fd00:ec2::/32`). | Bind Mode `0660` POSIX UDS (`--listen-socket` / `socket_path`) or loopback `127.0.0.1` / `::1`; enable `--allow-lan` strictly for vetted RFC1918 / IPv6 ULA / Docker Compose networks. |
 | **`ERR_REQUEST_ABORTED`** (`AbortError`) | Mid-flight `AbortSignal` / Client Disconnect | Caller triggered `AbortController.abort()` or closed the HTTP/UDS stream mid-flight; active sockets were destroyed immediately. | Treat as expected cancellation on caller timeouts/disconnects; retry idempotently only if caller still requires a decision. |
+| **`ERR_HARDWARE_VRAM_CEILING_EXCEEDED`** (`CascadeHardwareCeilingError`) | `createTieredDecisionCascade()` (`hardwareCeilingGuard`) | Local Tier 1 + Tier 2 estimated VRAM (or standalone local Tier 2 VRAM) exceeded `maxLocalVramMib` (default `23,983 MiB` for single `24 GB` hosts), e.g. local `4B + 32B`. | Set `tier2.isRemote: true` for pooled/remote `32B` RPC nodes, or pair local `4B` with a `12B` Tier 2 model that fits within `maxLocalVramMib`. |
 
 ---
 

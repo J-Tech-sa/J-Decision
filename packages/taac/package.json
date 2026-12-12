@@ -1,6 +1,6 @@
 {
   "name": "@j-tech-sa/decision-taac",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Fail-closed RiskGate middleware, GCC & Global deterministic Layer-0 technical guardrails (PDPL Article 29, structural ZATCA Phase-2 Tags 1..9, NCA ECC-2:2024, OWASP), HMAC-salted ShadowOverrideLogger, and OodDriftMonitor.",
   "author": "J-Tech (Saudi Arabia)",
   "license": "Apache-2.0",

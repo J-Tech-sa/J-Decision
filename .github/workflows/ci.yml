@@ -60,9 +60,10 @@ jobs:
       - name: Typecheck and run CLI demo + offline examples
         run: |
           set -euo pipefail
-          test "$(node packages/cli/dist/bin.js --version)" = "1.0.1"
-          test "$(node packages/cli/dist/bin.js -V)" = "1.0.1"
-          test "$(node packages/cli/dist/bin.js -v)" = "1.0.1"
+          EXPECTED_VERSION="$(node -p "require('./package.json').version")"
+          test "$(node packages/cli/dist/bin.js --version)" = "$EXPECTED_VERSION"
+          test "$(node packages/cli/dist/bin.js -V)" = "$EXPECTED_VERSION"
+          test "$(node packages/cli/dist/bin.js -v)" = "$EXPECTED_VERSION"
           node packages/cli/dist/bin.js demo --json | node --input-type=module -e '
             import assert from "node:assert/strict";
             import fs from "node:fs";
@@ -470,7 +471,8 @@ jobs:
             --security-opt=no-new-privileges:true
             --user 10001:10001
           )
-          test "$(docker run "${HARDENED_FLAGS[@]}" j-decision:ci --version)" = "1.0.1"
+          EXPECTED_VERSION="$(node -p "require('./package.json').version")"
+          test "$(docker run "${HARDENED_FLAGS[@]}" j-decision:ci --version)" = "$EXPECTED_VERSION"
           docker run "${HARDENED_FLAGS[@]}" j-decision:ci --help | grep -q "J-Decision CLI"
           docker run "${HARDENED_FLAGS[@]}" j-decision:ci demo --json | node --input-type=module -e '
             import assert from "node:assert/strict";

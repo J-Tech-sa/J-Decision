@@ -602,11 +602,11 @@ describe('ShadowOverrideLogger (PDPL Article 29)', () => {
     await fs.chmod(secureLog, 0o600);
     assert.equal((await secLogger.readAll()).length, 1);
 
-    // 4) All 7 PII bypasses: Cf/Cc/U+206A/U+180E/NUL, multi-space, dot/underscore, +966 (0)50, adjacent prefixes, JSON \uXXXX
+    // 4) All 7 PII bypasses: Cf/Cc/U+206A/U+180E/NUL, multi-space, underscore, +966 (0)50, adjacent prefixes, JSON \uXXXX
     const bypassCases: ReadonlyArray<readonly [string, string]> = [
       ['invisible U+206A/U+180E/NUL ID 101\u206A\u180E\x002345672', 'national_id'],
       ['multi-space card 4532   0151\t\t1283  0366', 'credit_card'],
-      ['dot card 4532.0151.1283.0366', 'credit_card'],
+      ['underscore card 4532_0151_1283_0366', 'credit_card'],
       ['underscore IBAN SA03_8000_0000_6080_1016_7519', 'saudi_iban'],
       ['dot phone 050.123.4567', 'phone'],
       ['paren phone +966 (0)50 123 4567', 'phone'],

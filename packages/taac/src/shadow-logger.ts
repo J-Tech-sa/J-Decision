@@ -20,6 +20,11 @@ import {
   type LanguageTag,
   type QuestionPrimitiveType,
 } from '@j-tech-sa/decision';
+import {
+  ML_DSA_65_PUBLIC_KEY_BYTES,
+  ML_DSA_65_SIGNATURE_BYTES,
+  verifyMlDsa65,
+} from './ml-dsa-65-verify.ts';
 
 export type PdplPiiCategory =
   | 'saudi_iban'
@@ -68,7 +73,11 @@ export type ShadowEventKind =
   | 'chain_rotation_checkpoint'
   | 'chain_key_rotation';
 
-export type AuditSigAlg = 'hmac-sha256' | 'ed25519';
+export type AuditSigAlg = 'hmac-sha256' | 'ed25519' | 'ed25519+ml-dsa-65';
+
+export type MlDsa65SignFn = (
+  message: Uint8Array,
+) => Uint8Array | string | Promise<Uint8Array | string>;
 
 export interface VersionedPiiKey {
   readonly version: number;
@@ -80,6 +89,22 @@ export interface AuditSigningKeyConfig {
   readonly sigAlg: AuditSigAlg;
   /** HMAC-SHA256 secret (>= 32 chars) or Ed25519 private key PEM / KeyObject. */
   readonly key: string | Buffer | KeyObject;
+  /**
+   * Required when `sigAlg === 'ed25519+ml-dsa-65'`: callback invoked with the canonical
+   * audit envelope signing bytes so private ML-DSA-65 keys remain in native Rust `fips204`/HSM custody.
+   * Must return 3,309 signature bytes (raw `Uint8Array`, canonical Base64, or 6,618-char hex).
+   */
+  readonly mlDsa65Sign?: MlDsa65SignFn;
+}
+
+export interface HybridAuditVerificationKey {
+  readonly ed25519PublicKey: string | Buffer | KeyObject;
+  readonly mlDsa65PublicKey: Uint8Array | string;
+  readonly mlDsa65Verify?: (
+    message: Uint8Array,
+    signature: Uint8Array,
+    publicKey: Uint8Array,
+  ) => boolean;
 }
 
 export interface AuditChainRotationCheckpointPayload {
@@ -591,12 +616,19 @@ const PII_RULES: readonly PiiRule[] = [
   {
     category: 'credit_card',
     pattern:
-      /(?:(?<![0-9A-Za-z])|(?<=card|pan|cc))(?:[0-9](?:[ \t._-]+)?){12,18}[0-9](?![0-9A-Za-z])/gi,
+      /(?:(?<![0-9A-Za-z.])|(?<=card|pan|cc))(?:[0-9][ \t_-]*){12,18}[0-9](?![0-9A-Za-z]|\.[0-9])/gi,
     validate: (m, text, start, end) => {
       if (isInsideHexDigest(text, start, end)) {
         return false;
       }
-      const compact = m.replace(/[ \t._-]+/g, '');
+      if (
+        m.includes('.') ||
+        text[start - 1] === '.' ||
+        (text[end] === '.' && /[0-9]/.test(text[end + 1] ?? ''))
+      ) {
+        return false;
+      }
+      const compact = m.replace(/[ \t_-]+/g, '');
       // Do not allow Luhn-valid Saudi ZATCA Phase-2 15-digit VAT/TINs (`3...3`)
       // or 14-digit Saudi international phone numbers (`009665...`) to be shadowed as credit cards.
       if (
@@ -609,7 +641,7 @@ const PII_RULES: readonly PiiRule[] = [
       }
       return isValidLuhn(compact);
     },
-    canonicalize: (m) => m.replace(/[ \t._-]+/g, ''),
+    canonicalize: (m) => m.replace(/[ \t_-]+/g, ''),
   },
   {
     category: 'zatca_tin',
@@ -1312,6 +1344,92 @@ interface NormalizedSigningKey {
   readonly sigAlg: AuditSigAlg;
   readonly hmacKey?: Buffer;
   readonly ed25519PrivateKey?: KeyObject;
+  readonly mlDsa65Sign?: MlDsa65SignFn;
+}
+
+function isCanonicalBase64(raw: string): boolean {
+  if (
+    raw.length === 0 ||
+    raw.length % 4 !== 0 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(raw)
+  ) {
+    return false;
+  }
+  return Buffer.from(raw, 'base64').toString('base64') === raw;
+}
+
+function encodeMlDsa65SignatureToBase64(raw: Uint8Array | string): string {
+  if (raw instanceof Uint8Array) {
+    if (raw.byteLength !== ML_DSA_65_SIGNATURE_BYTES) {
+      throw new Error(
+        `ML-DSA-65 signature must be exact ${ML_DSA_65_SIGNATURE_BYTES} bytes (got ${raw.byteLength}).`,
+      );
+    }
+    return Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString('base64');
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (/^[0-9a-fA-F]+$/.test(trimmed) && trimmed.length === ML_DSA_65_SIGNATURE_BYTES * 2) {
+      const buf = Buffer.from(trimmed, 'hex');
+      if (buf.byteLength === ML_DSA_65_SIGNATURE_BYTES) {
+        return buf.toString('base64');
+      }
+    }
+    if (isCanonicalBase64(trimmed)) {
+      const buf = Buffer.from(trimmed, 'base64');
+      if (buf.byteLength === ML_DSA_65_SIGNATURE_BYTES) {
+        return trimmed;
+      }
+    }
+    throw new Error(
+      `ML-DSA-65 string signature must decode to exact ${ML_DSA_65_SIGNATURE_BYTES} bytes (canonical Base64 or hex).`,
+    );
+  }
+  throw new Error('mlDsa65Sign must return a Uint8Array, Buffer, canonical Base64 string, or hex string.');
+}
+
+function parseMlDsa65PublicKeyBytes(raw: Uint8Array | string): Uint8Array | null {
+  if (raw instanceof Uint8Array) {
+    return raw.byteLength === ML_DSA_65_PUBLIC_KEY_BYTES
+      ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
+      : null;
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (/^[0-9a-fA-F]+$/.test(trimmed) && trimmed.length === ML_DSA_65_PUBLIC_KEY_BYTES * 2) {
+      const buf = Buffer.from(trimmed, 'hex');
+      return buf.byteLength === ML_DSA_65_PUBLIC_KEY_BYTES ? new Uint8Array(buf) : null;
+    }
+    if (!isCanonicalBase64(trimmed)) {
+      return null;
+    }
+    const buf = Buffer.from(trimmed, 'base64');
+    return buf.byteLength === ML_DSA_65_PUBLIC_KEY_BYTES ? new Uint8Array(buf) : null;
+  }
+  return null;
+}
+
+function parseHybridEd25519MlDsa65WireSignature(
+  wire: string,
+): { readonly edSigBytes: Buffer; readonly mlSigBytes: Uint8Array } | null {
+  const parts = wire.split('.');
+  if (parts.length !== 4 || parts[0] !== 'ed25519' || parts[2] !== 'mldsa65') {
+    return null;
+  }
+  const edB64 = parts[1]!;
+  const mlB64 = parts[3]!;
+  if (!isCanonicalBase64(edB64) || !isCanonicalBase64(mlB64)) {
+    return null;
+  }
+  const edSigBytes = Buffer.from(edB64, 'base64');
+  const mlBuf = Buffer.from(mlB64, 'base64');
+  if (edSigBytes.byteLength !== 64 || mlBuf.byteLength !== ML_DSA_65_SIGNATURE_BYTES) {
+    return null;
+  }
+  return {
+    edSigBytes,
+    mlSigBytes: new Uint8Array(mlBuf.buffer, mlBuf.byteOffset, mlBuf.byteLength),
+  };
 }
 
 function normalizeAuditSigningKey(config: AuditSigningKeyConfig): NormalizedSigningKey {
@@ -1351,7 +1469,7 @@ function normalizeAuditSigningKey(config: AuditSigningKeyConfig): NormalizedSign
     }
     throw new Error(`Audit HMAC signing key "${config.keyId}" must be a string or Buffer.`);
   }
-  if (config.sigAlg === 'ed25519') {
+  if (config.sigAlg === 'ed25519' || config.sigAlg === 'ed25519+ml-dsa-65') {
     const keyObj =
       typeof config.key === 'string' || Buffer.isBuffer(config.key)
         ? createPrivateKey(config.key)
@@ -1361,6 +1479,19 @@ function normalizeAuditSigningKey(config: AuditSigningKeyConfig): NormalizedSign
         `Audit Ed25519 signing key "${config.keyId}" must be an Ed25519 private key (got ${String(keyObj.asymmetricKeyType)}).`,
       );
     }
+    if (config.sigAlg === 'ed25519+ml-dsa-65') {
+      if (typeof config.mlDsa65Sign !== 'function') {
+        throw new Error(
+          `Audit hybrid signing key "${config.keyId}" (sigAlg: "ed25519+ml-dsa-65") requires an mlDsa65Sign callback.`,
+        );
+      }
+      return {
+        keyId: config.keyId,
+        sigAlg: 'ed25519+ml-dsa-65',
+        ed25519PrivateKey: keyObj,
+        mlDsa65Sign: config.mlDsa65Sign,
+      };
+    }
     return {
       keyId: config.keyId,
       sigAlg: 'ed25519',
@@ -1368,7 +1499,7 @@ function normalizeAuditSigningKey(config: AuditSigningKeyConfig): NormalizedSign
     };
   }
   throw new Error(
-    `Unsupported audit sigAlg "${String(config.sigAlg)}"; expected "hmac-sha256" or "ed25519".`,
+    `Unsupported audit sigAlg "${String(config.sigAlg)}"; expected "hmac-sha256", "ed25519", or "ed25519+ml-dsa-65".`,
   );
 }
 
@@ -1402,7 +1533,9 @@ function buildAuditSigningMessage(chainId: string, seq: number, entrySha256: str
 }
 
 /**
- * Signs a domain-separated audit envelope preimage using HMAC-SHA256 (lowercase hex) or Ed25519 (canonical Base64).
+ * Synchronously signs a domain-separated audit envelope preimage using HMAC-SHA256 (hex),
+ * Ed25519 (canonical Base64), or synchronous `ed25519+ml-dsa-65`.
+ * For async `mlDsa65Sign` providers, use `signAuditEnvelopePreimageAsync()`.
  */
 export function signAuditEnvelopePreimage(
   input: {
@@ -1417,32 +1550,83 @@ export function signAuditEnvelopePreimage(
   if (normalized.sigAlg === 'hmac-sha256') {
     return createHmac('sha256', normalized.hmacKey!).update(msg).digest('hex');
   }
-  return cryptoSign(null, msg, normalized.ed25519PrivateKey!).toString('base64');
+  const edSigB64 = cryptoSign(null, msg, normalized.ed25519PrivateKey!).toString('base64');
+  if (normalized.sigAlg === 'ed25519') {
+    return edSigB64;
+  }
+  const rawMlSig = normalized.mlDsa65Sign!(new Uint8Array(msg.buffer, msg.byteOffset, msg.byteLength));
+  if (
+    typeof rawMlSig === 'object' &&
+    rawMlSig !== null &&
+    'then' in rawMlSig &&
+    typeof (rawMlSig as PromiseLike<unknown>).then === 'function'
+  ) {
+    throw new Error(
+      'signAuditEnvelopePreimage() received an async Promise from mlDsa65Sign; use signAuditEnvelopePreimageAsync() instead.',
+    );
+  }
+  const mlSigB64 = encodeMlDsa65SignatureToBase64(rawMlSig as Uint8Array | string);
+  return `ed25519.${edSigB64}.mldsa65.${mlSigB64}`;
 }
 
-function signWithNormalizedKey(
+/**
+ * Asynchronously signs a domain-separated audit envelope preimage (supporting async Rust/HSM
+ * `mlDsa65Sign` providers for `'ed25519+ml-dsa-65'`).
+ */
+export async function signAuditEnvelopePreimageAsync(
+  input: {
+    readonly chainId: string;
+    readonly seq: number;
+    readonly entrySha256: string;
+  },
+  signingKey: AuditSigningKeyConfig,
+): Promise<string> {
+  const normalized = normalizeAuditSigningKey(signingKey);
+  return signWithNormalizedKey(input.chainId, input.seq, input.entrySha256, normalized);
+}
+
+async function signWithNormalizedKey(
   chainId: string,
   seq: number,
   entrySha256: string,
   key: NormalizedSigningKey,
-): string {
+): Promise<string> {
   const msg = buildAuditSigningMessage(chainId, seq, entrySha256);
   if (key.sigAlg === 'hmac-sha256') {
     return createHmac('sha256', key.hmacKey!).update(msg).digest('hex');
   }
-  return cryptoSign(null, msg, key.ed25519PrivateKey!).toString('base64');
+  const edSigB64 = cryptoSign(null, msg, key.ed25519PrivateKey!).toString('base64');
+  if (key.sigAlg === 'ed25519') {
+    return edSigB64;
+  }
+  const rawMlSig = await key.mlDsa65Sign!(new Uint8Array(msg.buffer, msg.byteOffset, msg.byteLength));
+  const mlSigB64 = encodeMlDsa65SignatureToBase64(rawMlSig);
+  return `ed25519.${edSigB64}.mldsa65.${mlSigB64}`;
+}
+
+function isHybridVerificationKey(
+  value: string | Buffer | KeyObject | HybridAuditVerificationKey,
+): value is HybridAuditVerificationKey {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Buffer.isBuffer(value) &&
+    'ed25519PublicKey' in value &&
+    'mlDsa65PublicKey' in value
+  );
 }
 
 /**
- * Verifies the cryptographic HMAC-SHA256 or Ed25519 signature of a `SignedAuditEnvelopeV2`.
+ * Verifies the cryptographic HMAC-SHA256, Ed25519, or hybrid `ed25519+ml-dsa-65`
+ * signature of a `SignedAuditEnvelopeV2`.
  */
 export function verifyAuditEnvelopeSignature(
   envelope: SignedAuditEnvelopeV2,
-  verificationKey: string | Buffer | KeyObject,
+  verificationKey: string | Buffer | KeyObject | HybridAuditVerificationKey,
 ): boolean {
   const msg = buildAuditSigningMessage(envelope.chainId, envelope.seq, envelope.entrySha256);
   if (envelope.sigAlg === 'hmac-sha256') {
-    if (!SHA256_HEX_REGEX.test(envelope.signature)) {
+    if (!SHA256_HEX_REGEX.test(envelope.signature) || isHybridVerificationKey(verificationKey)) {
       return false;
     }
     const keyBuf =
@@ -1462,9 +1646,12 @@ export function verifyAuditEnvelopeSignature(
     return timingSafeEqual(actual, expected);
   }
   if (envelope.sigAlg === 'ed25519') {
+    if (isHybridVerificationKey(verificationKey)) {
+      return false;
+    }
     try {
       const sigBytes = Buffer.from(envelope.signature, 'base64');
-      if (sigBytes.byteLength !== 64 || sigBytes.toString('base64') !== envelope.signature) {
+      if (sigBytes.byteLength !== 64 || !isCanonicalBase64(envelope.signature)) {
         return false;
       }
       const pubKey =
@@ -1475,6 +1662,39 @@ export function verifyAuditEnvelopeSignature(
         return false;
       }
       return cryptoVerify(null, msg, pubKey, sigBytes);
+    } catch {
+      return false;
+    }
+  }
+  if (envelope.sigAlg === 'ed25519+ml-dsa-65') {
+    if (!isHybridVerificationKey(verificationKey)) {
+      return false;
+    }
+    try {
+      const parsedWire = parseHybridEd25519MlDsa65WireSignature(envelope.signature);
+      if (parsedWire === null) {
+        return false;
+      }
+      const edPubKey =
+        typeof verificationKey.ed25519PublicKey === 'string' ||
+        Buffer.isBuffer(verificationKey.ed25519PublicKey)
+          ? createPublicKey(verificationKey.ed25519PublicKey)
+          : verificationKey.ed25519PublicKey;
+      if (edPubKey.asymmetricKeyType !== 'ed25519') {
+        return false;
+      }
+      if (!cryptoVerify(null, msg, edPubKey, parsedWire.edSigBytes)) {
+        return false;
+      }
+      const mlPubKeyBytes = parseMlDsa65PublicKeyBytes(verificationKey.mlDsa65PublicKey);
+      if (mlPubKeyBytes === null) {
+        return false;
+      }
+      const msgView = new Uint8Array(msg.buffer, msg.byteOffset, msg.byteLength);
+      const mlVerifier =
+        verificationKey.mlDsa65Verify ??
+        ((m: Uint8Array, sig: Uint8Array, pk: Uint8Array) => verifyMlDsa65(pk, m, sig));
+      return mlVerifier(msgView, parsedWire.mlSigBytes, mlPubKeyBytes);
     } catch {
       return false;
     }
@@ -1649,8 +1869,14 @@ function parseAuditEnvelopeV2Object(
   if (!VALID_KEY_ID_REGEX.test(keyId)) {
     throw new Error(`Audit envelope field "keyId" at ${lineContext} is invalid.`);
   }
-  if (obj.sigAlg !== 'hmac-sha256' && obj.sigAlg !== 'ed25519') {
-    throw new Error(`Audit envelope field "sigAlg" at ${lineContext} must be 'hmac-sha256' or 'ed25519'.`);
+  if (
+    obj.sigAlg !== 'hmac-sha256' &&
+    obj.sigAlg !== 'ed25519' &&
+    obj.sigAlg !== 'ed25519+ml-dsa-65'
+  ) {
+    throw new Error(
+      `Audit envelope field "sigAlg" at ${lineContext} must be 'hmac-sha256', 'ed25519', or 'ed25519+ml-dsa-65'.`,
+    );
   }
   const signature = assertNonEmptyString(obj.signature, 'signature');
   if (typeof obj.payload !== 'object' || obj.payload === null || Array.isArray(obj.payload)) {
@@ -1675,9 +1901,13 @@ function parseAuditEnvelopeV2Object(
     const timestampIso = assertIsoTimestamp(payloadObj.timestampIso, 'payload.timestampIso');
     const previousKeyId = assertNonEmptyString(payloadObj.previousKeyId, 'payload.previousKeyId');
     const nextKeyId = assertNonEmptyString(payloadObj.nextKeyId, 'payload.nextKeyId');
-    if (payloadObj.nextSigAlg !== 'hmac-sha256' && payloadObj.nextSigAlg !== 'ed25519') {
+    if (
+      payloadObj.nextSigAlg !== 'hmac-sha256' &&
+      payloadObj.nextSigAlg !== 'ed25519' &&
+      payloadObj.nextSigAlg !== 'ed25519+ml-dsa-65'
+    ) {
       throw new Error(
-        `Audit envelope payload.nextSigAlg at ${lineContext} must be 'hmac-sha256' or 'ed25519'.`,
+        `Audit envelope payload.nextSigAlg at ${lineContext} must be 'hmac-sha256', 'ed25519', or 'ed25519+ml-dsa-65'.`,
       );
     }
     payload = {
@@ -1962,10 +2192,10 @@ export class ShadowOverrideLogger {
     this.siemSink(lineWithNewline.endsWith('\n') ? lineWithNewline.slice(0, -1) : lineWithNewline);
   }
 
-  private buildNextEnvelope(
+  private async buildNextEnvelope(
     payload: AuditEnvelopePayload,
     signingKey: NormalizedSigningKey,
-  ): SignedAuditEnvelopeV2 {
+  ): Promise<SignedAuditEnvelopeV2> {
     const nextSeq = this.seq + 1;
     const prevHash = this.seq === 0 ? this.genesisHash : this.prevEntryHash;
     const entrySha256 = computeAuditEnvelopeEntrySha256({
@@ -1977,7 +2207,7 @@ export class ShadowOverrideLogger {
       sigAlg: signingKey.sigAlg,
       payload,
     });
-    const signature = signWithNormalizedKey(this.chainId, nextSeq, entrySha256, signingKey);
+    const signature = await signWithNormalizedKey(this.chainId, nextSeq, entrySha256, signingKey);
     return {
       schemaVersion: 2,
       chainId: this.chainId,
@@ -2021,9 +2251,9 @@ export class ShadowOverrideLogger {
     }
   }
 
-  private async maybeRotateFileLocked(nextLineBytes: number): Promise<void> {
+  private async maybeRotateFileLocked(nextLineBytes: number): Promise<boolean> {
     if (this.maxFileBytes === undefined) {
-      return;
+      return false;
     }
     let currentSize = 0;
     try {
@@ -2039,13 +2269,13 @@ export class ShadowOverrideLogger {
         'code' in err &&
         (err as { code?: unknown }).code === 'ENOENT'
       ) {
-        return;
+        return false;
       }
       throw err;
     }
 
     if (currentSize === 0 || currentSize + nextLineBytes <= this.maxFileBytes) {
-      return;
+      return false;
     }
 
     // Reserve next unused part filename
@@ -2077,7 +2307,7 @@ export class ShadowOverrideLogger {
         rotatedToFile: path.basename(this.filePath),
         reason: `max_file_bytes_${this.maxFileBytes}`,
       };
-      const checkpointEnv = this.buildNextEnvelope(checkpointPayload, this.activeSigningKey);
+      const checkpointEnv = await this.buildNextEnvelope(checkpointPayload, this.activeSigningKey);
       const checkpointLine = `${JSON.stringify(checkpointEnv)}\n`;
       await this.writeDurableLineToPath(this.filePath, checkpointLine);
       this.commitEnvelopeState(checkpointEnv);
@@ -2086,6 +2316,7 @@ export class ShadowOverrideLogger {
 
     await fs.rename(this.filePath, candidatePath);
     this.rotatedFiles.push(candidatePath);
+    return true;
   }
 
   private enqueueDurableOperation<T>(fn: () => Promise<T>): Promise<T> {
@@ -2128,7 +2359,7 @@ export class ShadowOverrideLogger {
         nextSigAlg: normalizedNext.sigAlg,
         ...(reason !== undefined && reason.trim().length > 0 ? { reason: reason.trim() } : {}),
       };
-      const env = this.buildNextEnvelope(payload, outgoing);
+      const env = await this.buildNextEnvelope(payload, outgoing);
       const line = `${JSON.stringify(env)}\n`;
       await this.writeDurableLineToPath(this.filePath, line);
       this.commitEnvelopeState(env);
@@ -2154,7 +2385,7 @@ export class ShadowOverrideLogger {
         timestampIso: new Date().toISOString(),
         ...(reason !== undefined && reason.trim().length > 0 ? { reason: reason.trim() } : {}),
       };
-      const env = this.buildNextEnvelope(payload, this.activeSigningKey!);
+      const env = await this.buildNextEnvelope(payload, this.activeSigningKey!);
       const line = `${JSON.stringify(env)}\n`;
       await this.writeDurableLineToPath(this.filePath, line);
       this.commitEnvelopeState(env);
@@ -2376,10 +2607,12 @@ export class ShadowOverrideLogger {
     await this.enqueueDurableOperation(async () => {
       await this.ensurePrivateParentDir();
       if (this.activeSigningKey !== undefined) {
-        const preliminaryEnv = this.buildNextEnvelope(entry, this.activeSigningKey);
+        const preliminaryEnv = await this.buildNextEnvelope(entry, this.activeSigningKey);
         const preliminaryBytes = Buffer.byteLength(`${JSON.stringify(preliminaryEnv)}\n`, 'utf8');
-        await this.maybeRotateFileLocked(preliminaryBytes);
-        const finalEnv = this.buildNextEnvelope(entry, this.activeSigningKey);
+        const rotated = await this.maybeRotateFileLocked(preliminaryBytes);
+        const finalEnv = rotated
+          ? await this.buildNextEnvelope(entry, this.activeSigningKey)
+          : preliminaryEnv;
         const line = `${JSON.stringify(finalEnv)}\n`;
         await this.writeDurableLineToPath(this.filePath, line);
         this.commitEnvelopeState(finalEnv);
@@ -2599,6 +2832,12 @@ export interface AuditChainVerificationSummary {
 export interface VerifyAuditLogLinesOptions {
   readonly hmacKeys?: Readonly<Record<string, string | Buffer>>;
   readonly ed25519PublicKeys?: Readonly<Record<string, string | Buffer | KeyObject>>;
+  readonly mlDsa65PublicKeys?: Readonly<Record<string, Uint8Array | string>>;
+  readonly mlDsa65Verify?: (
+    message: Uint8Array,
+    signature: Uint8Array,
+    publicKey: Uint8Array,
+  ) => boolean;
   readonly expectStartSeq?: number;
   readonly expectGenesisHash?: string;
   readonly anchorManifest?: AuditAnchorManifest;
@@ -2606,6 +2845,8 @@ export interface VerifyAuditLogLinesOptions {
   readonly strictMonotonicTime?: boolean;
   readonly filterChainId?: string;
 }
+
+export type VerifyAuditLogOptions = VerifyAuditLogLinesOptions;
 
 export interface VerifyAuditLogLinesResult {
   readonly ok: boolean;
@@ -2885,29 +3126,76 @@ export function verifyAuditLogLines(
         activeSigAlg = env.sigAlg;
       }
 
-      // 4. Cryptographic signature verification (HMAC-SHA256 or Ed25519)
-      const keyMaterial =
-        env.sigAlg === 'hmac-sha256'
-          ? options.hmacKeys !== undefined && Object.hasOwn(options.hmacKeys, env.keyId)
-            ? options.hmacKeys[env.keyId]
-            : undefined
-          : options.ed25519PublicKeys !== undefined &&
-              Object.hasOwn(options.ed25519PublicKeys, env.keyId)
+      // 4. Cryptographic signature verification (HMAC-SHA256, Ed25519, or hybrid Ed25519+ML-DSA-65)
+      if (env.sigAlg === 'ed25519+ml-dsa-65') {
+        const edKey =
+          options.ed25519PublicKeys !== undefined &&
+          Object.hasOwn(options.ed25519PublicKeys, env.keyId)
             ? options.ed25519PublicKeys[env.keyId]
             : undefined;
-
-      if (keyMaterial === undefined) {
-        issues.push({
-          ...loc,
-          code: 'UNKNOWN_KEY_ID',
-          message: `Unknown signing keyId="${env.keyId}" (${env.sigAlg}) at seq=${env.seq} in chain "${chainId}".`,
-        });
-      } else if (!verifyAuditEnvelopeSignature(env, keyMaterial)) {
+        const mlKey =
+          options.mlDsa65PublicKeys !== undefined &&
+          Object.hasOwn(options.mlDsa65PublicKeys, env.keyId)
+            ? options.mlDsa65PublicKeys[env.keyId]
+            : undefined;
+        if (edKey === undefined || mlKey === undefined) {
+          const missingParts = [
+            ...(edKey === undefined ? ['ed25519'] : []),
+            ...(mlKey === undefined ? ['ml-dsa-65'] : []),
+          ].join(' & ');
+          issues.push({
+            ...loc,
+            code: 'UNKNOWN_KEY_ID',
+            message: `Unknown signing keyId="${env.keyId}" (${env.sigAlg}; missing ${missingParts} public key) at seq=${env.seq} in chain "${chainId}".`,
+          });
+        } else if (
+          !verifyAuditEnvelopeSignature(env, {
+            ed25519PublicKey: edKey,
+            mlDsa65PublicKey: mlKey,
+            ...(options.mlDsa65Verify !== undefined
+              ? { mlDsa65Verify: options.mlDsa65Verify }
+              : {}),
+          })
+        ) {
+          issues.push({
+            ...loc,
+            code: 'INVALID_SIGNATURE',
+            message: `Invalid ${env.sigAlg} signature for keyId="${env.keyId}" at seq=${env.seq} in chain "${chainId}".`,
+          });
+        }
+      } else if (
+        options.mlDsa65PublicKeys !== undefined &&
+        Object.hasOwn(options.mlDsa65PublicKeys, env.keyId)
+      ) {
         issues.push({
           ...loc,
           code: 'INVALID_SIGNATURE',
-          message: `Invalid ${env.sigAlg} signature for keyId="${env.keyId}" at seq=${env.seq} in chain "${chainId}".`,
+          message: `Algorithm downgrade rejected for keyId="${env.keyId}" at seq=${env.seq} in chain "${chainId}": keyId is registered for hybrid "ed25519+ml-dsa-65" in mlDsa65PublicKeys and cannot verify downgraded sigAlg="${env.sigAlg}".`,
         });
+      } else {
+        const keyMaterial =
+          env.sigAlg === 'hmac-sha256'
+            ? options.hmacKeys !== undefined && Object.hasOwn(options.hmacKeys, env.keyId)
+              ? options.hmacKeys[env.keyId]
+              : undefined
+            : options.ed25519PublicKeys !== undefined &&
+                Object.hasOwn(options.ed25519PublicKeys, env.keyId)
+              ? options.ed25519PublicKeys[env.keyId]
+              : undefined;
+
+        if (keyMaterial === undefined) {
+          issues.push({
+            ...loc,
+            code: 'UNKNOWN_KEY_ID',
+            message: `Unknown signing keyId="${env.keyId}" (${env.sigAlg}) at seq=${env.seq} in chain "${chainId}".`,
+          });
+        } else if (!verifyAuditEnvelopeSignature(env, keyMaterial)) {
+          issues.push({
+            ...loc,
+            code: 'INVALID_SIGNATURE',
+            message: `Invalid ${env.sigAlg} signature for keyId="${env.keyId}" at seq=${env.seq} in chain "${chainId}".`,
+          });
+        }
       }
 
       keyIdsUsed.add(env.keyId);

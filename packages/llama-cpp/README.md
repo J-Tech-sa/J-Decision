@@ -4,8 +4,8 @@ Zero-dependency TypeScript inference adapters connecting **`J-Decision`** to loc
 
 - **Zero Third-Party Runtime Dependencies** (`node:http`, `node:https`, `node:net`, `node:fs` only)
 - **Node.js:** `>= 22.18.0`
-- **Registry:** [npm `@j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) (`v1.0.1`, published with Sigstore provenance)
-- **Prebuilt `llama-server-decisions` Binaries:** [GitHub Release `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1) (`cpu`, `vulkan`, `cuda` `sm_75..sm_120a`, Cosign-signed + `.sha256` + SBOM)
+- **Registry:** [npm `@j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) (`v1.1.0`, published with Sigstore provenance)
+- **Prebuilt `llama-server-decisions` Binaries:** [GitHub Release `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) (`cpu`, `vulkan`, `cuda` `sm_75..sm_120a`, Cosign-signed + `.sha256` + SBOM)
 - **License:** `Apache-2.0`
 
 ---
@@ -26,6 +26,7 @@ pnpm add @j-tech-sa/decision @j-tech-sa/decision-llama
 - **`createVllmBackend`:** OpenAI-compatible local `vLLM` completions adapter (`logprobs`, optional sidecar embedding adapter for OOD detection).
 - **`createOllamaBackend`:** Local Ollama daemon adapter (`logprobs` + optional sidecar embedding adapter).
 - **`createSystemOneClient`:** Zero-dependency TypeScript client for `j-decision serve` (`POST /v1/systemone`, `GET /health`, `GET /ready`) over Mode `0660` POSIX UDS or loopback HTTP with Bearer auth, automatic `Infinity` restoration, and mid-flight socket destruction via `signal?: AbortSignal` (client-level or per-request).
+- **`createTieredDecisionCascade` & `CascadeHardwareCeilingError`:** Orchestrates `Tier 1 (4B)` -> `Tier 2 (12B local or 32B remote pooled RPC)` escalation on abstained or `stepUp` verdicts while never leaking Layer-0 `hard_deny` blocks to Tier 2, enforcing fail-closed local VRAM ceiling checks (`hardwareCeilingGuard`, default `maxLocalVramMib = 23_983`).
 
 > **GPU & Deployment Tip:** On hybrid Intel + NVIDIA workstations running Vulkan builds of `llama-server-decisions`, pass `--device Vulkan1` so inference binds to the discrete GPU instead of `Vulkan0` integrated shared memory. Keep fast `--cot-mode off` System-1 workers separate from opt-in `--parallel 1` CoT instances.
 

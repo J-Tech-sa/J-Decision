@@ -4,8 +4,8 @@ Core bilingual decision engine, stratified out-of-fold calibration, LAC split co
 
 - **Zero Third-Party Runtime Dependencies** (pure TypeScript / Node.js `>= 22.18.0` built-ins only)
 - **Zero Default WAN Egress (`0.0 B`)**
-- **Registry:** [npm `@j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) (`v1.0.1`, published with Sigstore provenance)
-- **Repository & Release:** [`J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) · [GitHub Release `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)
+- **Registry:** [npm `@j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) (`v1.1.0`, published with Sigstore provenance)
+- **Repository & Release:** [`J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) · [GitHub Release `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0)
 - **License:** `Apache-2.0`
 
 ---
@@ -25,7 +25,7 @@ pnpm add @j-tech-sa/decision
 - **`createDecisionEngine`:** Orchestrates deterministic Layer-0 rules, prompt permutation stabilization, System-1 single-pass candidate logit scoring (`0` output tokens by default), OOD distance checks, out-of-fold temperature calibration, and conformal set construction (`usePriorDebiasing` defaults to `false`).
 - **`fitStratifiedTemperatureCalibrator`:** Hierarchical (`global + language + question_type`) 5-fold out-of-fold temperature scaling (`oofProbabilities`).
 - **`fitSplitConformalQuantiles` & `fitSelectiveThresholdForMaxError`:** LAC conformal quantiles plus fixed-grid Bonferroni Learn-then-Test (LTT) selective acceptance thresholds (`computeMinZeroErrorSampleSize` enforces statistical sample minimums such as `>= 51` at `alpha = 0.10`, `>= 104` at `alpha = 0.05`, `delta = 0.10`).
-- **`WhitenedMahalanobisBallTree` & `fitWhitenedOodIndex`:** Sparse JL / `pca_residual` + regularized whitened Mahalanobis ball tree for Layer-23 hidden-state or embedder-vector OOD abstention (`0.9701–0.9754` pure OOD AUROC on sealed `J-Decision-Bench-AR-EN`; `1.0000` on `Proof C` and extended holdout `v2`).
+- **`WhitenedMahalanobisBallTree` & `fitWhitenedOodIndex`:** Sparse JL / `pca_residual` + regularized whitened Mahalanobis ball tree for Layer-23 hidden-state, embedder-vector, or projected `signed_ngram_jl_128d` (`inputDimension === 128`, projected `dimension` in `[1, 128]`) OOD abstention (`0.9701–0.9754` pure OOD AUROC on sealed `J-Decision-Bench-AR-EN`; `1.0000` on `Proof C` and extended holdout `v2`).
 - **`verifyModelProvenance`:** Gate-J fail-closed SPDX license provenance validator (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`).
 
 ---

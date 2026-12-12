@@ -52,7 +52,7 @@
 
 [`w10-b6-encoder-comparison.json`](../benchmarks/market-eval/results/wave10/w10-b6-encoder-comparison.json) empirically compares `J-Decision-4B` against fine-tuned static CPU encoders (`UBC-NLP/MARBERTv2` AR, `answerdotai/ModernBERT-base` EN) and 4 zero-shot NLI/cross-encoder baselines (`joeddav/xlm-roberta-large-xnli`, `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`, `facebook/bart-large-mnli`):
 
-| Axis | `J-Decision` (`v1.0.1`) | Fine-Tuned Static CPU Encoder + `MAPIE` (`MARBERTv2` / `ModernBERT`) | Zero-Shot NLI / Cross-Encoder (`XLM-R` / `DeBERTa-v3` / `BART`) | Constrained JSON (`Outlines` / `JSON Schema`) & Cloud APIs |
+| Axis | `J-Decision` (`v1.1.0`) | Fine-Tuned Static CPU Encoder + `MAPIE` (`MARBERTv2` / `ModernBERT`) | Zero-Shot NLI / Cross-Encoder (`XLM-R` / `DeBERTa-v3` / `BART`) | Constrained JSON (`Outlines` / `JSON Schema`) & Cloud APIs |
 | :--- | :--- | :--- | :--- | :--- |
 | **Air-Gapped Residency (`0.0 B` WAN)** | Mode `0660` UDS / loopback · `3,123–3,466 MiB` edge (`Q4_0`) | `0.0 MiB` GPU (`ONNX` INT8 CPU: `6.43 ms` P50 `MARBERTv2`, `11.87 ms` `ModernBERT`) | Local GPU (`0.0 B` WAN) | Local JSON (`0.0 B` WAN) or External Cloud (`$33.83/1M` `Decision-1`) |
 | **Zero-Shot Unseen Schemas (`K=4..255`)** | Arbitrary runtime `boolean`/`choice`/`score` (`<= 2` passes via `Radix-62`) | **Inapplicable** for unseen dynamic schemas (`K=100..255` requires re-labeling + retraining; `ModernBERT` `49.37%` INT8 acc on `k4`) | **`36.5`–`72.5 pp` lower** (`26.67%`–`62.33%` vs `99.17%` `J-Decision-4B` on bilingual `1,200`, `100%` truncated `> 512–1,024` tok) | Schema compilation + decoding (`JSON 32B` drops unsafe recall to `80.67%` vs `100%` zero-tok) or Cloud API |

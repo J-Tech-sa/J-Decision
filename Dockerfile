@@ -1,12 +1,12 @@
 # J-Decision Air-Gap Production Dockerfile (`docker build --network=none` clean)
 #
 # Two zero-WAN build modes are supported (zero `corepack prepare`, zero online `pnpm install`):
-#   1. Default zero-network build (`docker build --network=none -t j-decision:1.0.1 .`):
+#   1. Default zero-network build (`docker build --network=none -t j-decision:1.1.0 .`):
 #      Compiles all 4 zero-dependency TypeScript workspaces via Node 22 built-in
 #      `module.stripTypeScriptTypes` (`scripts/build-airgap.mjs`).
 #   2. Optional vendored offline pnpm+tsc build (air-gapped CI with full `tsc` emit):
 #      Place vendored pnpm tarball + offline pnpm store archive inside the build context and pass:
-#      `docker build --network=none --build-arg PNPM_TGZ=offline/pnpm-11.9.0.tgz --build-arg PNPM_STORE_TAR=offline/pnpm-store.tar.gz -t j-decision:1.0.1 .`
+#      `docker build --network=none --build-arg PNPM_TGZ=offline/pnpm-11.9.0.tgz --build-arg PNPM_STORE_TAR=offline/pnpm-store.tar.gz -t j-decision:1.1.0 .`
 
 FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS builder
 WORKDIR /app

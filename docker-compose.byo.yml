@@ -17,7 +17,7 @@
 #   llama + OOD:     J_DECISION_BACKEND=llama J_DECISION_BACKEND_URL=http://llama:8080 J_DECISION_MODEL_ID=J-Tech-sa/J-Decision-4B docker compose -f docker-compose.byo.yml --profile llama --profile embedder up -d
 #
 # Environment Variables:
-#   J_DECISION_IMAGE              Optional digest-pinned image override (e.g. ghcr.io/j-tech-sa/j-decision:1.0.1@sha256:<digest>; default builds local image)
+#   J_DECISION_IMAGE              Optional digest-pinned image override (e.g. ghcr.io/j-tech-sa/j-decision:1.1.0@sha256:<digest>; default builds local image)
 #   J_DECISION_SHADOW_HASH_SALT   Required (32+ bytes hex/random) for keyed HMAC-SHA256 PDPL Art. 29 PII masking
 #   J_DECISION_LISTEN_API_KEY     Required (32+ bytes hex/random) for inbound Bearer authentication on /v1/systemone
 #   J_DECISION_BACKEND            vllm | llama | ollama (default: vllm)
@@ -50,8 +50,8 @@ services:
       context: .
       dockerfile: Dockerfile
     # Locally built by default; for registry rollouts pin an immutable SHA-256 digest via:
-    #   J_DECISION_IMAGE=ghcr.io/j-tech-sa/j-decision:1.0.1@sha256:<verified-release-digest>
-    image: ${J_DECISION_IMAGE:-j-decision:1.0.1}
+    #   J_DECISION_IMAGE=ghcr.io/j-tech-sa/j-decision:1.1.0@sha256:<verified-release-digest>
+    image: ${J_DECISION_IMAGE:-j-decision:1.1.0}
     restart: unless-stopped
     depends_on:
       vllm:

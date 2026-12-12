@@ -27,7 +27,7 @@
 
 <div dir="rtl">
 
-> **خط الأساس المعتمد:** **`v1.0.1`** · متاح مباشرة على [**`npm`** (`@j-tech-sa/decision*`, `4 / 4` مع إثبات `Sigstore`)](https://www.npmjs.com/org/j-tech-sa) · [**`PyPI`** (`j-decision 1.0.1` عبر `OIDC Trusted Publishing`)](https://pypi.org/project/j-decision/1.0.1/) · [**إصدار GitHub `v1.0.1`** (`12` ملفاً موقّعاً بـ `Cosign` لمعماريات `CPU` و`Vulkan` و`CUDA` مع فواتير `CycloneDX`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1) · **صور حاويات `GHCR` عامة ومتاحة للسحب دون مصادقة** (`ghcr.io/j-tech-sa/j-decision:1.0.1` و`:latest` و`llama-decisions:1.0.1-cpu|cuda`) · **متاح على [`Hugging Face` (`J-Tech-sa/J-Decision-4B`، `25 / 25` ملفاً مرخصاً `Apache-2.0`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` اعتماديات وقت تشغيل خارجية** · خروج شبكي افتراضي **`0.0 B`** · ترخيص **`Apache-2.0`**
+> **خط الأساس المعتمد:** **`v1.1.0`** · متاح مباشرة على [**`npm`** (`@j-tech-sa/decision*`, `4 / 4` مع إثبات `Sigstore`)](https://www.npmjs.com/org/j-tech-sa) · [**`PyPI`** (`j-decision 1.1.0` عبر `OIDC Trusted Publishing`)](https://pypi.org/project/j-decision/1.1.0/) · [**إصدار GitHub `v1.1.0`** (`12` ملفاً موقّعاً بـ `Cosign` لمعماريات `CPU` و`Vulkan` و`CUDA` مع فواتير `CycloneDX`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) · **صور حاويات `GHCR` عامة ومتاحة للسحب دون مصادقة** (`ghcr.io/j-tech-sa/j-decision:1.1.0` و`:latest` و`llama-decisions:1.1.0-cpu|cuda`) · **متاح على [`Hugging Face` (`J-Tech-sa/J-Decision-4B`، `25 / 25` ملفاً مرخصاً `Apache-2.0` — تبقى أوزان النموذج وملفات `artifacts-v1/` دون تغيير عند `v1.0.0`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` اعتماديات وقت تشغيل خارجية** · خروج شبكي افتراضي **`0.0 B`** · ترخيص **`Apache-2.0`**
 
 ## التثبيت السريع
 
@@ -51,8 +51,8 @@ npx --yes @j-tech-sa/decision-cli demo --json
 pip install j-decision
 
 # الحاويات (GHCR — عامة ومتاحة للسحب دون مصادقة، مفحوصة بـ Trivy وموقّعة بـ Cosign ومتوافقة مع SLSA)
-docker pull ghcr.io/j-tech-sa/j-decision:1.0.1
-docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 ghcr.io/j-tech-sa/j-decision:1.0.1 demo --json
+docker pull ghcr.io/j-tech-sa/j-decision:1.1.0
+docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 ghcr.io/j-tech-sa/j-decision:1.1.0 demo --json
 # تحميل وزن الحافة القياسي ومصنفات Q4_0 المتطابقة من Hugging Face (ترخيص Apache-2.0)
 hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --include "artifacts-v1/q4_0/*" --local-dir ./models
 ```
@@ -67,8 +67,8 @@ hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --inclu
 
 - **معايرة رياضية وتغطية ثقة مضمونة (`SAC@1%` و `SAC@5%` و `LAC Conformal`):** حساب احتمالات الخيارات مباشرةً عبر الاحتمالات اللوغاريتمية (`0` رموز مخرجات في مسار النظام الأول `System-1`)، مع معايرة درجة الحرارة الطبقية خارج العينة، وحدود خطأ مضمونة عبر `Bonferroni LTT`، ومجموعات تنبؤ متوافقة (`LAC`).
 - **كشف الانحراف خارج التوزيع (`OOD`) بالبصمة الداخلية (`pca_residual`):** إسقاط متجهات الحالة المخفية عبر مصفوفة `Whitened Mahalanobis` لإيقاف القرارات غير المألوفة أو المتعارضة تلقائياً قبل التنفيذ (`ABSTAIN / OOD_MANIFOLD_SHIFT`).
-- **حوكمة وامتثال تنظيمي فوري (`Layer 0`):** فحص حتمي قبل الاستدلال وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)** لسيادة البيانات وحجب البيانات الشخصية غير المقنّعة، وقواعد **المرحلة الثانية لهيئة الزكاة والضريبة والجمارك (`ZATCA Phase-2 Tags 1..9` / `/^[3][0-9]{13}[3]$/`)**، وضوابط **الهيئة الوطنية للأمن السيبراني (`NCA ECC-2:2024`)**.
-- **تدرج سيادي ذكي (`Tier 1 -> Tier 2`):** معالجة **`75.83%`** من الطلبات محلياً بدقة حسم محلي **`93.99%`** وصفر إنذارات كاذبة حميدة (`0/360`) على بطاقة `8 GB` بتكلفة سحابية **`$0.00`**، وتصعيد الحالات الصعبة أو الخارجة عن النطاق فقط إلى نماذج محلية أكبر (`IFM/Jais-3-32B` أو `google/gemma-4-12b-it`).
+- **حوكمة وامتثال تنظيمي فوري (`Layer 0`) وسجلات تدقيق مقاومة للحوسبة الكمية:** فحص حتمي قبل الاستدلال وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)** لسيادة البيانات وحجب البيانات الشخصية غير المقنّعة، وقواعد **المرحلة الثانية لهيئة الزكاة والضريبة والجمارك (`ZATCA Phase-2 Tags 1..9` / `/^[3][0-9]{13}[3]$/`)**، وضوابط **الهيئة الوطنية للأمن السيبراني (`NCA ECC-2:2024`)**، مع تكافؤ النفي السياقي ثنائي اللغة، وقواعد نطاق الشبكة (`createCidrScopeRule`) ونوافذ التفويض الزمنية (`createUtcWindowRule`)، وتوقيع وتحقق هجين (`ed25519+ml-dsa-65` / `NIST FIPS 204`) دون اتصال عبر `verifyMlDsa65` و`audit-verify --mldsa65-pubkeys`.
+- **تدرج سيادي ذكي (`createTieredDecisionCascade` — `Tier 1 -> Tier 2`):** معالجة **`75.83%`** من الطلبات محلياً بدقة حسم محلي **`93.99%`** وصفر إنذارات كاذبة حميدة (`0/360`) على بطاقة `8 GB` بتكلفة سحابية **`$0.00`**، وتصعيد الحالات الصعبة أو الخارجة عن النطاق فقط مع حماية حتمية لسقف ذاكرة البطاقة المحلية (`hardwareCeilingGuard`) إلى نماذج محلية `12B` أو حوض بعيد `32B` (`IFM/Jais-3-32B` أو `google/gemma-4-12b-it`).
 - **تحقق صارم من الرخص غير العدائية (`Gate J`) وعملاء أصليون دون اعتماديات:** حظر الاعتماديات المقيدة (`GPL`/`AGPL`/`SSPL`) مع عملاء `TypeScript` (مع إيقاف المقابس فوراً عبر `AbortSignal`) وعملاء `Python` المتزامن وغير المتزامن (`JDecisionClient` و`AsyncJDecisionClient` عبر `asyncio`) دون أي اعتماديات وقت تشغيل خارجية.
 
 ---
@@ -177,7 +177,7 @@ Connect our Python service to the local J-Decision control plane using the stdli
 
 ## البدء السريع بالتشغيل المحلي (`Q4_0` مع `--cot-mode off`)
 
-حمّل ثنائي [`llama-server-decisions`](cpp-patch/README.md) الموقّع بـ `Cosign` لمعماريات `cpu` أو `vulkan` أو `cuda` من **[إصدار GitHub `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)** (أو ابنِهِ من المصدر)، وحمّل حزمة الأوزان وملفات المعايرة الموثّقة (`25 / 25` ملفاً مرخصاً `Apache-2.0`) من **[`Hugging Face` (`J-Tech-sa/J-Decision-4B`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** أو شغّل أي خادم محلي متوافق (`vLLM` أو `Ollama` أو `llama-server`):
+حمّل ثنائي [`llama-server-decisions`](cpp-patch/README.md) الموقّع بـ `Cosign` لمعماريات `cpu` أو `vulkan` أو `cuda` من **[إصدار GitHub `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0)** (أو ابنِهِ من المصدر)، وحمّل حزمة الأوزان وملفات المعايرة الموثّقة (`25 / 25` ملفاً مرخصاً `Apache-2.0` عند `v1.0.0`) من **[`Hugging Face` (`J-Tech-sa/J-Decision-4B`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** أو شغّل أي خادم محلي متوافق (`vLLM` أو `Ollama` أو `llama-server`):
 
 <div dir="ltr">
 
@@ -188,11 +188,11 @@ hf download J-Tech-sa/J-Decision-4B \
   --include "artifacts-v1/q4_0/*" \
   --local-dir ./models
 
-# 1) فك ضغط أرشيف ثنائي GitHub Release v1.0.1 (<backend> = cpu أو vulkan أو cuda) وتشغيل الخادم المحلي
+# 1) فك ضغط أرشيف ثنائي GitHub Release v1.1.0 (<backend> = cpu أو vulkan أو cuda) وتشغيل الخادم المحلي
 # (على أجهزة Vulkan الهجينة Intel/NVIDIA أضف --device Vulkan1 لاستهداف البطاقة المنفصلة)
-tar -xzf llama-server-decisions-1.0.1-linux-x86_64-<backend>.tar.gz
+tar -xzf llama-server-decisions-1.1.0-linux-x86_64-<backend>.tar.gz
 
-./llama-server-decisions-1.0.1-linux-x86_64-<backend>/llama-server-decisions \
+./llama-server-decisions-1.1.0-linux-x86_64-<backend>/llama-server-decisions \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
@@ -249,11 +249,11 @@ asyncio.run(main())
 | الحزمة / الدليل | الدور التشغيلي | الاعتماديات الخارجية | السجل المباشر | الوثائق المحلية |
 | :--- | :--- | :---: | :--- | :--- |
 | **`@j-tech-sa/decision`** | المعايرة الطبقية، `Bonferroni LTT`، التنبؤ المتوافق `LAC`، كشف `OOD`، التحقق من المنشأ `Gate-J` | `0` | [`npm @j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech-sa/decision-llama`** | محولات `llama.cpp` و`vLLM` و`Ollama`، ومقابس `Mode 0660 UDS`، وإيقاف `AbortSignal` | `0` | [`npm @j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
-| **`@j-tech-sa/decision-taac`** | قواعد `PDPL Art. 29` و`ZATCA Tags 1..9` و`NCA ECC-2:2024` وبوابة المخاطر | `0` | [`npm @j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
-| **`@j-tech-sa/decision-cli`** | أوامر `demo` و`probe` و`calibrate` و`serve` و`eval` و`verify` و`audit-verify` و`validate-cal` | حزم النطاق فقط | [`npm @j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
-| **`j-decision` (`Python`)** | عملاء `JDecisionClient` و`AsyncJDecisionClient` عبر المكتبة القياسية فقط | `0` | [`PyPI j-decision 1.0.1`](https://pypi.org/project/j-decision/1.0.1/) | [`sdks/python/README.md`](sdks/python/README.md) |
-| **`llama-server-decisions`** | ملفات `Linux x86_64` (`cpu`، `vulkan`، `cuda sm_75..sm_120a`) مع توقيع `Cosign` و`SBOM` | `llama.cpp` (`MIT`) | [إصدار GitHub `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1) | [`cpp-patch/README.md`](cpp-patch/README.md) |
+| **`@j-tech-sa/decision-llama`** | محولات `llama.cpp` و`vLLM` و`Ollama`، ومقابس `Mode 0660 UDS`، والتدرج `createTieredDecisionCascade`، وإيقاف `AbortSignal` | `0` | [`npm @j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
+| **`@j-tech-sa/decision-taac`** | قواعد `PDPL Art. 29` و`ZATCA Tags 1..9` و`NCA ECC-2:2024` و`CIDR/UTC`، وبوابة المخاطر، وتدقيق `ed25519+ml-dsa-65` | `0` | [`npm @j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
+| **`@j-tech-sa/decision-cli`** | أوامر `demo` و`probe` و`calibrate` و`serve` و`eval` و`verify` و`audit-verify` (`--mldsa65-pubkeys`) و`validate-cal` | حزم النطاق فقط | [`npm @j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
+| **`j-decision` (`Python`)** | عملاء `JDecisionClient` و`AsyncJDecisionClient` عبر المكتبة القياسية فقط | `0` | [`PyPI j-decision 1.1.0`](https://pypi.org/project/j-decision/1.1.0/) | [`sdks/python/README.md`](sdks/python/README.md) |
+| **`llama-server-decisions`** | ملفات `Linux x86_64` (`cpu`، `vulkan`، `cuda sm_75..sm_120a`) مع توقيع `Cosign` و`SBOM` | `llama.cpp` (`MIT`) | [إصدار GitHub `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) | [`cpp-patch/README.md`](cpp-patch/README.md) |
 
 ## الأدلة والوثائق والمنظومة
 

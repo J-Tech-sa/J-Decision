@@ -4,7 +4,7 @@ Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII
 
 - **Zero Third-Party Runtime Dependencies**
 - **Fail-Closed Salted Hashing (`hashSalt.length >= 32`):** Protects raw PII across logs & audit streams
-- **Registry:** [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) (`v1.0.1`, published with Sigstore provenance)
+- **Registry:** [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) (`v1.1.0`, published with Sigstore provenance)
 - **License:** `Apache-2.0`
 
 ---
@@ -24,9 +24,10 @@ pnpm add @j-tech-sa/decision @j-tech-sa/decision-taac
 - **`createComplianceRulePack` (`gcc_and_global` / `gcc` / `global`):**
   - **Saudi PDPL Article 29:** Blocks unmasked natural-person identifiers (`9` categories in `NATURAL_PERSON_PDPL_CATEGORIES`) and explicit unauthorized cross-border export directives (EN + AR).
   - **ZATCA Phase-2 Tags `1..9`:** Validates e-invoicing B2B (`Tags 1..8`) and B2C (`Tags 1..9`) structural TLV QR payloads (non-ECDSA structural pre-check, including Tag 2 `/^[3][0-9]{13}[3]$/`); bare corporate VAT TINs in prose can be hard-denied opt-in via `denyBareZatcaTin: true`.
-  - **NCA ECC-2:2024 & OWASP Guards:** Intercepts credential leaks, audit tampering, prompt injection, and shell/SSRF exfiltration payloads deterministically (`0 ms` GPU).
-- **`createDecisionRiskGate`:** Combines deterministic hard-deny rules, OOD manifold abstention / trap spheres, conformal non-singleton checks, and confidence thresholds (`allow` / `stepUp` / `deny`).
-- **`redactUnmaskedPii` & `ShadowOverrideLogger`:** Redacts natural-person PII before storage or downstream escalation (pass `{ includeCorporateTin: true }` to also redact 15-digit corporate ZATCA VAT TINs `/^[3][0-9]{13}[3]$/`); requires `hashSalt` of at least `MIN_SHADOW_HASH_SALT_LENGTH` (`32` characters), failing closed unless `allowUnsaltedHash: true` is explicitly passed for isolated ephemeral tests.
+  - **NCA ECC-2:2024 & OWASP Guards:** Intercepts credential leaks, audit tampering, prompt injection (with bilingual EN/AR clause-local negation parity and fail-closed punctuation/adversative resets), and shell/SSRF exfiltration payloads deterministically (`0 ms` GPU).
+  - **Reusable Authorization-Scope Rules (`createCidrScopeRule` & `createUtcWindowRule`):** Enforces `BigInt` IPv4/IPv6 CIDR containment (with POSIX `inet_aton` octal/hex/uint32 IPv4 normalization, protected CIDR/indicator blocks, and fail-closed metadata/nested-URL inspection) and strict ISO-8601 UTC authorization windows with tightening-only metadata overrides.
+- **`createDecisionRiskGate` & `createOodDriftMonitor`:** Combines deterministic hard-deny rules, OOD manifold abstention / trap spheres, conformal non-singleton checks, and confidence thresholds (`allow` / `stepUp` / `deny`), paired with `createOodDriftMonitor()` (default `warnP95DistanceRatio: 1.05`, `criticalP95DistanceRatio: 1.15`).
+- **`redactUnmaskedPii`, `ShadowOverrideLogger`, & `verifyMlDsa65`:** Redacts natural-person PII (with decimal-boundary-safe Luhn card matching excluding floats while preserving sentence-ending periods; pass `{ includeCorporateTin: true }` for corporate ZATCA VAT TINs `/^[3][0-9]{13}[3]$/`); requires `hashSalt` of at least `MIN_SHADOW_HASH_SALT_LENGTH` (`32` characters) unless `allowUnsaltedHash: true` is passed for ephemeral tests; and supports keyed `hmac-sha256`, `ed25519`, and hybrid `ed25519+ml-dsa-65` post-quantum audit signing/verification via pure-TS NIST FIPS 204 `verifyMlDsa65()` (`ML_DSA_65_PUBLIC_KEY_BYTES = 1952`, `ML_DSA_65_SIGNATURE_BYTES = 3309`) with fail-closed downgrade rejection in `verifyAuditLogLines()`.
 
 ---
 

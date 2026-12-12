@@ -1,6 +1,6 @@
 {
   "name": "@j-tech-sa/decision-llama",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Zero-dependency local runtime adapters (llama.cpp, vLLM, Ollama), Mode 0660 UDS / loopback HTTP /v1/systemone server, /v1/decisions batching, embedder client, and LlamaDecisionSupervisor for J-Decision.",
   "author": "J-Tech (Saudi Arabia)",
   "license": "Apache-2.0",

@@ -2108,6 +2108,15 @@ export async function runCalibrateCommand(
     }
 
     const rawVectorDim = vectors[0]?.length ?? 0;
+    if (
+      resolvedFeatureSource === 'signed_ngram_jl_128d' &&
+      explicitOodProjectionDim !== undefined &&
+      explicitOodProjectionDim > 128
+    ) {
+      throw new CliUsageError(
+        `Invalid "--ood-projection-dim" (${explicitOodProjectionDim}) for featureSource "signed_ngram_jl_128d": projected dimension must be <= 128.`,
+      );
+    }
     const oodProjectionDimUsed =
       explicitOodProjectionDim !== undefined
         ? explicitOodProjectionDim
