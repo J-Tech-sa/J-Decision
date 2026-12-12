@@ -3,7 +3,7 @@
 Command-line toolkit and Sovereign Decision Control Plane daemon (`j-decision`) providing `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify`, and `validate-cal` workflows with `0.0 B` default WAN egress.
 
 - **Node.js:** `>= 22.18.0`
-- **Registry & Release:** [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) (`v1.0.1`, published with Sigstore provenance) · [GitHub Release `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)
+- **Registry & Release:** [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) (`v1.1.0`, published with Sigstore provenance) · [GitHub Release `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0)
 - **License:** `Apache-2.0`
 
 ---
@@ -62,7 +62,7 @@ j-decision calibrate \
   --json
 ```
 
-*(Recommended: provide `>= 150–300` rows for tight Bonferroni LTT `SAC@5%` bounds; at `delta = 0.10`, `20`-point Bonferroni LTT requires `>= 51` zero-error samples at `alpha = 0.10` and `>= 104` at `alpha = 0.05`.)*
+*(Recommended: provide `>= 150–300` rows for tight Bonferroni LTT `SAC@5%` bounds; at `delta = 0.10`, `20`-point Bonferroni LTT requires `>= 51` zero-error samples at `alpha = 0.10` and `>= 104` at `alpha = 0.05`. For lexical `signed_ngram_jl_128d`, `--ood-projection-dim` must be `<= 128`.)*
 
 ### 4. Start the Sovereign Decision Server (`serve`)
 
@@ -99,6 +99,8 @@ j-decision eval \
 
 ### 6. Offline Artifact Inspection (`verify`)
 
+Verifies canonical SHA-256 digests and structural invariants of `calibrator.json`, `conformal.json`, and `ood-index.json` (including projected `signed_ngram_jl_128d` artifacts with source `inputDimension === 128` and projected `dimension` in `[1, 128]`):
+
 ```bash
 j-decision verify \
   --calibrator ./artifacts/calibrator.json \
@@ -109,13 +111,14 @@ j-decision verify \
 
 ### 7. Verify Cryptographic Audit Trails & Receipts (`audit-verify`)
 
-Offline cryptographic verifier for keyed `HMAC-SHA256` / `Ed25519` SIEM shadow audit hash chains and `TurnDecisionReceipt` / `RiskGateDecision` digests (`0` pass, `1` tamper/PII failure, `2` usage error). Supports repeatable `--log` and `--receipt` inputs, `--ed25519-pubkeys <json|dir>`, `--hmac-keys-env <ENV>`, prefix/suffix truncation checks (`--expect-start-seq`, `--expect-genesis-hash`, `--anchor-manifest`), `--chain-id`, `--verify-pii-clean` (Saudi PDPL Article 29 scan), and `--strict-monotonic-time`:
+Offline cryptographic verifier for keyed `HMAC-SHA256`, `Ed25519`, and hybrid `ed25519+ml-dsa-65` (NIST FIPS 204 post-quantum) SIEM shadow audit hash chains and `TurnDecisionReceipt` / `RiskGateDecision` digests (`0` pass, `1` tamper/PII/downgrade failure, `2` usage error). Supports repeatable `--log` and `--receipt` inputs, `--ed25519-pubkeys <json|dir>`, `--mldsa65-pubkeys <json|dir>` (JSON `{ keyId: b64OrHex }` or directory of `.b64`/`.hex`/`.bin` 1,952-byte keys), `--hmac-keys-env <ENV>`, prefix/suffix truncation checks (`--expect-start-seq`, `--expect-genesis-hash`, `--anchor-manifest`), `--chain-id`, `--verify-pii-clean` (Saudi PDPL Article 29 scan), and `--strict-monotonic-time`:
 
 ```bash
 j-decision audit-verify \
   --log ./audit/shadow.jsonl \
   --receipt ./audit/verdict-response.json \
   --ed25519-pubkeys ./audit/pubkeys/ \
+  --mldsa65-pubkeys ./audit/mldsa65-pubkeys.json \
   --anchor-manifest ./audit/anchor-manifest.json \
   --verify-pii-clean \
   --strict-monotonic-time \

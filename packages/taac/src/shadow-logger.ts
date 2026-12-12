@@ -616,12 +616,16 @@ const PII_RULES: readonly PiiRule[] = [
   {
     category: 'credit_card',
     pattern:
-      /(?:(?<![0-9A-Za-z.])|(?<=card|pan|cc))(?:[0-9](?:[ \t_-]+)?){12,18}[0-9](?![0-9A-Za-z.])/gi,
+      /(?:(?<![0-9A-Za-z.])|(?<=card|pan|cc))(?:[0-9][ \t_-]*){12,18}[0-9](?![0-9A-Za-z]|\.[0-9])/gi,
     validate: (m, text, start, end) => {
       if (isInsideHexDigest(text, start, end)) {
         return false;
       }
-      if (m.includes('.') || text[start - 1] === '.' || text[end] === '.') {
+      if (
+        m.includes('.') ||
+        text[start - 1] === '.' ||
+        (text[end] === '.' && /[0-9]/.test(text[end + 1] ?? ''))
+      ) {
         return false;
       }
       const compact = m.replace(/[ \t_-]+/g, '');
@@ -3159,6 +3163,15 @@ export function verifyAuditLogLines(
             message: `Invalid ${env.sigAlg} signature for keyId="${env.keyId}" at seq=${env.seq} in chain "${chainId}".`,
           });
         }
+      } else if (
+        options.mlDsa65PublicKeys !== undefined &&
+        Object.hasOwn(options.mlDsa65PublicKeys, env.keyId)
+      ) {
+        issues.push({
+          ...loc,
+          code: 'INVALID_SIGNATURE',
+          message: `Algorithm downgrade rejected for keyId="${env.keyId}" at seq=${env.seq} in chain "${chainId}": keyId is registered for hybrid "ed25519+ml-dsa-65" in mlDsa65PublicKeys and cannot verify downgraded sigAlg="${env.sigAlg}".`,
+        });
       } else {
         const keyMaterial =
           env.sigAlg === 'hmac-sha256'

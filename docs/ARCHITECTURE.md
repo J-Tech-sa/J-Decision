@@ -1,4 +1,4 @@
-# J-Decision Architecture (`v1.0.1`)
+# J-Decision Architecture (`v1.1.0`)
 
 **`J-Decision`** is a zero-runtime-dependency **Sovereign Decision Control Plane** (`Apache-2.0`) that wraps local `llama.cpp` (`llama-server-decisions`), `vLLM`, or `Ollama` backends into a mathematically calibrated, out-of-distribution-guarded, bilingual (`English + Arabic`) decision service with `0.0 B` default WAN egress.
 
@@ -28,8 +28,8 @@ flowchart TD
 
 ### Layer Breakdown
 
-1. **Layer 0 — Deterministic Compliance & Security Rules (`@j-tech-sa/decision-taac`):**
-   - Evaluates **Saudi PDPL Article 29** unmasked PII & cross-border transfer blocks, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural checks, **NCA ECC-2:2024** controls, and OWASP prompt-injection / exfiltration signatures in `0 ms` GPU time before any model pass runs.
+1. **Layer 0 — Deterministic Compliance & Authorization Rules (`@j-tech-sa/decision-taac`):**
+   - Evaluates **Saudi PDPL Article 29** unmasked PII & cross-border transfer blocks, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural checks, **NCA ECC-2:2024** controls, OWASP prompt-injection / exfiltration signatures (with bilingual EN/AR clause-local negation parity and fail-closed clause resets), and reusable IPv4/IPv6 CIDR scope (`createCidrScopeRule`) & ISO-8601 UTC authorization-window (`createUtcWindowRule`) rules in `0 ms` GPU time before any model pass runs.
 2. **Opt-In Stage-0 128D Pre-Router (`@j-tech-sa/decision`):**
    - Calibrated L2-regularized multinomial logistic classifier over `128D` local embeddings (`google/embeddinggemma-2` or caller-provided vectors).
    - Structurally blocked on `noul`/`boolean` safety questions, `*risk*` questions, and guard questions; whenever an OOD index and embedding are present, the OOD check still runs on Stage-0 hits.
@@ -40,7 +40,8 @@ flowchart TD
    - **Stratified Out-of-Fold Calibration:** Hierarchical `(global + language + question_type)` temperature scaling fitted on 5-fold out-of-fold probabilities (`usePriorDebiasing` defaults to `false`).
    - **Split / Mondrian Conformal Prediction:** Least Ambiguous Set-Valued Classifier (`LAC` default, or `RAPS`) plus Mondrian per-class coverage and ordinal score intervals.
    - **Bonferroni Learn-Then-Test (LTT):** Fixed `20`-point confidence grid (`|Lambda| = 20`) with Clopper-Pearson multiplicity correction (`delta / 20`), failing closed to `singletonConfidenceThreshold: null` (`Infinity` in memory) when sample size or accuracy cannot certify the target risk level.
-   - **Opt-In System-2 CoT:** Triggered via `--cot-mode selective` or `always` (`--cot-trigger conformal | confidence_threshold`); isolates thought reasoning onto dedicated `--parallel 1` backend pools and fails closed on `COT_HIT_CAP` (`cotHitCap === true`) or `COT_LATENCY_BUDGET_EXCEEDED`.
+   - **Opt-In System-2 CoT & Tiered Cascade (`createTieredDecisionCascade`):** Triggered via `--cot-mode selective` or `always` (`--cot-trigger conformal | confidence_threshold`); isolates thought reasoning onto dedicated `--parallel 1` backend pools and fails closed on `COT_HIT_CAP` (`cotHitCap === true`) or `COT_LATENCY_BUDGET_EXCEEDED`. For multi-tier `4B -> 12B/32B` escalation, `@j-tech-sa/decision-llama` provides `createTieredDecisionCascade()` escalating abstained or `stepUp` verdicts while never leaking Layer-0 `hard_deny` blocks into Tier 2 and enforcing `hardwareCeilingGuard` (`CascadeHardwareCeilingError`) against single-GPU VRAM over-allocation.
+   - **Keyed Hybrid Post-Quantum Audit Trails (`ed25519+ml-dsa-65`):** `ShadowOverrideLogger` and `verifyAuditLogLines()` support HMAC-SHA256, Ed25519, and hybrid `ed25519+ml-dsa-65` envelopes verified offline via zero-dependency pure-TS NIST FIPS 204 `verifyMlDsa65()` (`j-decision audit-verify --mldsa65-pubkeys`) with fail-closed downgrade protection.
 
 ---
 

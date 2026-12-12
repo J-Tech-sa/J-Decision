@@ -13,6 +13,8 @@ import {
   ML_DSA_65_SIGNATURE_BYTES,
   ShadowOverrideLogger,
   buildMlDsaPureDomainMessage,
+  computeAuditEnvelopeEntrySha256,
+  signAuditEnvelopePreimage,
 } from '@j-tech-sa/decision-taac';
 import {
   CliUsageError,
@@ -485,7 +487,7 @@ function signMlDsa65ForTest(secretKey: Uint8Array, message: Uint8Array): Uint8Ar
   throw new Error('sign failed');
 }
 
-describe('v1.1.0 CLI Enhancements (D2 OOD Dim & D3 --mldsa65-pubkeys)', () => {
+describe('v1.1.0 CLI Enhancements (Projected OOD Dimension & Hybrid PQ --mldsa65-pubkeys)', () => {
   const tempDirs: string[] = [];
 
   afterEach(async () => {
@@ -494,7 +496,7 @@ describe('v1.1.0 CLI Enhancements (D2 OOD Dim & D3 --mldsa65-pubkeys)', () => {
     }
   });
 
-  it('D2: verify-cmd accepts projected signed_ngram_jl_128d artifacts and calibrate-cmd rejects --ood-projection-dim > 128', async () => {
+  it('verify-cmd accepts projected signed_ngram_jl_128d artifacts and calibrate-cmd rejects --ood-projection-dim > 128', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'j-decision-cli-ood-'));
     tempDirs.push(dir);
 
@@ -587,7 +589,7 @@ describe('v1.1.0 CLI Enhancements (D2 OOD Dim & D3 --mldsa65-pubkeys)', () => {
     );
   });
 
-  it('D3: audit-verify --mldsa65-pubkeys verifies hybrid ed25519+ml-dsa-65 audit logs & anchor manifests from JSON and directory (.b64/.hex/.bin) while failing closed on symlinks/tamper', async () => {
+  it('audit-verify --mldsa65-pubkeys verifies hybrid ed25519+ml-dsa-65 audit logs & anchor manifests from JSON and directory (.b64/.hex/.bin) while failing closed on symlinks, tamper, and downgrade', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'j-decision-cli-pq-'));
     tempDirs.push(dir);
 
@@ -614,7 +616,7 @@ describe('v1.1.0 CLI Enhancements (D2 OOD Dim & D3 --mldsa65-pubkeys)', () => {
       modelTopOption: 'no',
       humanSelectedOption: 'no',
       language: 'en',
-      domain: 'soc',
+      domain: 'operations',
       contextSnippet: 'Clean CLI PQ audit record',
       eventKind: 'verdict_audit',
     });
@@ -730,5 +732,120 @@ describe('v1.1.0 CLI Enhancements (D2 OOD Dim & D3 --mldsa65-pubkeys)', () => {
     assert.equal(rcWrong, 1);
     const report = JSON.parse(ioWrong.getStdout()) as { issues: Array<{ code: string }> };
     assert.ok(report.issues.some((i) => i.code === 'INVALID_SIGNATURE'));
+
+    // 5. Algorithm-downgrade rejection via CLI: ed25519-only log for PQ-enrolled keyId "hyb1" -> exit 1
+    const baseEnvelopes = await logger.readAllEnvelopes();
+    const dgHash = computeAuditEnvelopeEntrySha256({
+      schemaVersion: 2,
+      chainId: 'cli-downgrade',
+      seq: 1,
+      prevEntryHash: '0'.repeat(64),
+      keyId: 'hyb1',
+      sigAlg: 'ed25519',
+      payload: baseEnvelopes[0]!.payload,
+    });
+    const dgSig = signAuditEnvelopePreimage(
+      { chainId: 'cli-downgrade', seq: 1, entrySha256: dgHash },
+      { keyId: 'hyb1', sigAlg: 'ed25519', key: edPrivPem },
+    );
+    const dgLogPath = path.join(dir, 'downgraded.jsonl');
+    await fs.writeFile(
+      dgLogPath,
+      `${JSON.stringify({
+        schemaVersion: 2,
+        chainId: 'cli-downgrade',
+        seq: 1,
+        prevEntryHash: '0'.repeat(64),
+        entrySha256: dgHash,
+        keyId: 'hyb1',
+        sigAlg: 'ed25519',
+        signature: dgSig,
+        payload: baseEnvelopes[0]!.payload,
+      })}\n`,
+      { mode: 0o600 },
+    );
+    const ioDowngrade = createBufferIo();
+    const rcDowngrade = await runCli(
+      [
+        'audit-verify',
+        '--log',
+        dgLogPath,
+        '--ed25519-pubkeys',
+        edKeysJson,
+        '--mldsa65-pubkeys',
+        mlKeysB64Json,
+        '--json',
+      ],
+      ioDowngrade.io,
+    );
+    assert.equal(rcDowngrade, 1);
+    const dgReport = JSON.parse(ioDowngrade.getStdout()) as {
+      issues: Array<{ code: string; message: string }>;
+    };
+    assert.ok(
+      dgReport.issues.some(
+        (i) => i.code === 'INVALID_SIGNATURE' && /Algorithm downgrade rejected/i.test(i.message),
+      ),
+    );
+
+    // 6. Legitimate pre-PQ keyId (k1) -> chain_key_rotation -> hybrid keyId (hyb1) verifies exit 0
+    const prePqEd = generateKeyPairSync('ed25519');
+    const prePqEdPriv = prePqEd.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const prePqEdPub = prePqEd.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const rotLogPath = path.join(dir, 'cli-rot-hybrid.jsonl');
+    const rotLogger = new ShadowOverrideLogger({
+      filePath: rotLogPath,
+      hashSalt: 'v1:cli-pq-test-salt-0123456789abcdef01234',
+      signingKey: { keyId: 'k1', sigAlg: 'ed25519', key: prePqEdPriv },
+      podName: 'cli-rot-pod',
+    });
+    await rotLogger.append({
+      requestSha256: 'f'.repeat(64),
+      questionId: 'q_safe',
+      modelTopOption: 'no',
+      humanSelectedOption: 'no',
+      language: 'en',
+      domain: 'operations',
+      contextSnippet: 'Pre-PQ CLI entry',
+      eventKind: 'verdict_audit',
+    });
+    await rotLogger.rotateSigningKey(
+      {
+        keyId: 'hyb1',
+        sigAlg: 'ed25519+ml-dsa-65',
+        key: edPrivPem,
+        mlDsa65Sign: async (msg) => signMlDsa65ForTest(mlKp.secretKey, msg),
+      },
+      'enable_hybrid_pq',
+    );
+    await rotLogger.append({
+      requestSha256: '1'.repeat(64),
+      questionId: 'q_safe',
+      modelTopOption: 'no',
+      humanSelectedOption: 'no',
+      language: 'en',
+      domain: 'operations',
+      contextSnippet: 'Hybrid CLI entry after rotation',
+      eventKind: 'verdict_audit',
+    });
+    const combinedEdJson = path.join(dir, 'ed-pubkeys-rot.json');
+    await fs.writeFile(combinedEdJson, JSON.stringify({ k1: prePqEdPub, hyb1: edPubPem }), {
+      mode: 0o600,
+    });
+    const ioRot = createBufferIo();
+    const rcRot = await runCli(
+      [
+        'audit-verify',
+        '--log',
+        rotLogPath,
+        '--ed25519-pubkeys',
+        combinedEdJson,
+        '--mldsa65-pubkeys',
+        mlKeysB64Json,
+        '--json',
+      ],
+      ioRot.io,
+    );
+    assert.equal(rcRot, 0, `Expected pre-PQ -> hybrid rotation CLI verify to pass: ${ioRot.getStdout()} ${ioRot.getStderr()}`);
   });
 });

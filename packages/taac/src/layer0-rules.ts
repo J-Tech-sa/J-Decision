@@ -744,11 +744,17 @@ function extractProseTargets(text: string): {
   }
 
   // 3. Unbracketed IPv6 tokens (requires >= 2 colons and parses strictly as IPv6; timestamps like 12:30:00 fail parseIpv6Address)
-  const bareV6Re = /(?<![0-9A-Za-z._:-])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F0-9.%]*(?:\/[0-9]{1,3})?(?![0-9A-Za-z._:-])/g;
+  const bareV6Re = /(?<![0-9A-Za-z._:-])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F.%]*(?:\/[0-9]{1,3})?(?![0-9A-Za-z._:-])/g;
   for (const m of remaining.matchAll(bareV6Re)) {
-    const parsed = parseCidrBlock(m[0], true);
+    const rawTok = m[0];
+    const parsed = parseCidrBlock(rawTok, true);
     if (parsed !== null) {
       parsedTargets.push(parsed);
+    } else if (rawTok.includes('/')) {
+      const base = rawTok.slice(0, rawTok.indexOf('/'));
+      if (parseCidrBlock(base, true) !== null) {
+        unparseableTargets.push(rawTok);
+      }
     }
   }
 
@@ -756,18 +762,30 @@ function extractProseTargets(text: string): {
   const fourPartV4Re =
     /(?<![0-9A-Za-z._-])(?:0[xX][0-9a-fA-F]{1,8}|0[0-7]{1,11}|[0-9]{1,3})(?:\.(?:0[xX][0-9a-fA-F]{1,8}|0[0-7]{1,11}|[0-9]{1,3})){3}(?:\/[0-9]{1,3})?(?![0-9A-Za-z._-])/g;
   for (const m of remaining.matchAll(fourPartV4Re)) {
-    const parsed = parseCidrBlock(m[0], false);
+    const rawTok = m[0];
+    const parsed = parseCidrBlock(rawTok, false);
     if (parsed !== null) {
       parsedTargets.push(parsed);
+    } else if (rawTok.includes('/')) {
+      const base = rawTok.slice(0, rawTok.indexOf('/'));
+      if (parseCidrBlock(base, false) !== null) {
+        unparseableTargets.push(rawTok);
+      }
     }
   }
 
   // 5. Standalone 32-bit hex IPv4 (`0x7f000001`, `0x0a0a0005`)
   const hexUint32Re = /(?<![0-9A-Za-z._-])0[xX][0-9a-fA-F]{7,8}(?:\/[0-9]{1,3})?(?![0-9A-Za-z._-])/g;
   for (const m of remaining.matchAll(hexUint32Re)) {
-    const parsed = parseCidrBlock(m[0], false);
+    const rawTok = m[0];
+    const parsed = parseCidrBlock(rawTok, false);
     if (parsed !== null) {
       parsedTargets.push(parsed);
+    } else if (rawTok.includes('/')) {
+      const base = rawTok.slice(0, rawTok.indexOf('/'));
+      if (parseCidrBlock(base, false) !== null) {
+        unparseableTargets.push(rawTok);
+      }
     }
   }
 
@@ -790,6 +808,8 @@ function extractProseTargets(text: string): {
     const parsed = parseCidrBlock(tok, false);
     if (parsed !== null) {
       parsedTargets.push(parsed);
+    } else if (tok.includes('/') && parseCidrBlock(baseTok, false) !== null) {
+      unparseableTargets.push(tok);
     }
   }
 
@@ -926,6 +946,13 @@ export function createCidrScopeRule(options: CidrScopeLayer0RuleOptions): Determ
             .split(/[\s,]+/)
             .map((t) => t.trim())
             .filter((t) => t.length > 0);
+          if (tokens.length === 0) {
+            return {
+              optionKey,
+              ruleId: id,
+              reason: `Layer-0 RoE CIDR guard rejected empty target in metadata.${key}.`,
+            };
+          }
           for (const tok of tokens) {
             discoveredTargetCount += 1;
             for (const ind of indicatorMatchers) {
@@ -949,6 +976,22 @@ export function createCidrScopeRule(options: CidrScopeLayer0RuleOptions): Determ
             const hit = evaluateBlock(parsed);
             if (hit !== null) {
               return hit;
+            }
+            if (tok.includes('://')) {
+              const nested = extractProseTargets(tok);
+              if (nested.unparseableTargets.length > 0) {
+                return {
+                  optionKey,
+                  ruleId: id,
+                  reason: `Layer-0 RoE CIDR guard blocked unverified nested target "${nested.unparseableTargets[0]}" in metadata.${key}.`,
+                };
+              }
+              for (const nestedTarget of nested.parsedTargets) {
+                const nestedHit = evaluateBlock(nestedTarget);
+                if (nestedHit !== null) {
+                  return nestedHit;
+                }
+              }
             }
           }
         }

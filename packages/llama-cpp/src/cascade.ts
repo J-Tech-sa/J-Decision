@@ -202,6 +202,17 @@ export function assertCascadeHardwareCeiling(params: {
     return;
   }
 
+  if (t2 !== undefined && t2 > params.maxLocalVramMib) {
+    throw new CascadeHardwareCeilingError(
+      `Tier 2 local VRAM footprint (${t2} MiB) exceeds maxLocalVramMib (${params.maxLocalVramMib} MiB); set tier2.isRemote: true for pooled/remote Tier 2 RPC.`,
+      {
+        ...(t1 !== undefined ? { tier1EstimatedVramMib: t1 } : {}),
+        tier2EstimatedVramMib: t2,
+        maxLocalVramMib: params.maxLocalVramMib,
+      },
+    );
+  }
+
   if (t1 !== undefined && t2 !== undefined) {
     const combined = t1 + t2;
     if (combined > params.maxLocalVramMib) {

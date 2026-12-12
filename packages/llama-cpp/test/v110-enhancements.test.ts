@@ -154,6 +154,31 @@ describe('v1.1.0 Tiered Decision Cascade (4B -> 12B/32B) & hardwareCeilingGuard'
       maxLocalVramMib: 23983,
     });
     assert.equal(remoteCascade.tier2IsRemote, true);
+
+    // Standalone local Tier 2 VRAM > maxLocalVramMib must fail closed even when tier1.estimatedVramMib is omitted
+    assert.throws(
+      () =>
+        createTieredDecisionCascade({
+          tier1: {
+            modelId: 'J-Decision-4B-Q4_0',
+            evaluate: async () => {
+              throw new Error('unused');
+            },
+          },
+          tier2: {
+            modelId: 'IFM/Jais-3-32B',
+            isRemote: false,
+            estimatedVramMib: 25_000,
+            evaluate: async () => {
+              throw new Error('unused');
+            },
+          },
+          maxLocalVramMib: 23983,
+        }),
+      (err: unknown) =>
+        err instanceof CascadeHardwareCeilingError &&
+        err.code === 'ERR_HARDWARE_VRAM_CEILING_EXCEEDED',
+    );
   });
 
   it('keeps high-confidence decisions on Tier 1, escalates abstained/stepUp verdicts to Tier 2, and never leaks Layer-0 hard_deny to Tier 2', async () => {

@@ -1,6 +1,6 @@
 # J-Decision Production Deployment, Capacity, HA & Air-Gap Guide
 
-Operational guide for deploying `J-Decision v1.0.1` in air-gapped, loopback, Kubernetes, and protected enterprise LAN environments with `0.0 B` default WAN egress under **Saudi PDPL Article 29** residency bounds and **Saudi NCA ECC-2:2024** transport controls. See also [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](CALIBRATION-AND-TROUBLESHOOTING.md), and [`docker-compose.byo.yml`](../docker-compose.byo.yml).
+Operational guide for deploying `J-Decision v1.1.0` in air-gapped, loopback, Kubernetes, and protected enterprise LAN environments with `0.0 B` default WAN egress under **Saudi PDPL Article 29** residency bounds and **Saudi NCA ECC-2:2024** transport controls. See also [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](CALIBRATION-AND-TROUBLESHOOTING.md), and [`docker-compose.byo.yml`](../docker-compose.byo.yml).
 
 ---
 
@@ -89,7 +89,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: j-decision
-          image: registry.bank.internal/j-tech/j-decision:1.0.1
+          image: registry.bank.internal/j-tech/j-decision:1.1.0
           env:
             - name: POD_NAME
               valueFrom:
@@ -293,7 +293,7 @@ spec:
 replicaCount: 3
 image:
   repository: registry.bank.internal/j-tech/j-decision
-  tag: "1.0.1"
+  tag: "1.1.0"
   pullPolicy: IfNotPresent
 network:
   listenPort: 4460
@@ -333,12 +333,12 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
 1. **Container Images (`docker save` / `docker load`):**
    ```bash
    # Staging host: save images + checksums
-   docker save j-tech/j-decision:1.0.1 j-tech/llama-decisions:1.0.1 | gzip -9 > j-decision-images-1.0.1.tar.gz
-   sha256sum j-decision-images-1.0.1.tar.gz > j-decision-images-1.0.1.tar.gz.sha256
+   docker save j-tech/j-decision:1.1.0 j-tech/llama-decisions:1.1.0 | gzip -9 > j-decision-images-1.1.0.tar.gz
+   sha256sum j-decision-images-1.1.0.tar.gz > j-decision-images-1.1.0.tar.gz.sha256
 
    # Air-gapped target host: verify and load
-   sha256sum -c j-decision-images-1.0.1.tar.gz.sha256
-   gzip -dc j-decision-images-1.0.1.tar.gz | docker load
+   sha256sum -c j-decision-images-1.1.0.tar.gz.sha256
+   gzip -dc j-decision-images-1.1.0.tar.gz | docker load
    ```
 2. **Node.js / TypeScript Offline Tarballs (`.tgz`):**
    ```bash
@@ -358,11 +358,11 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
    ```bash
    # Staging host
    uv build --offline --wheel sdks/python
-   sha256sum sdks/python/dist/j_decision-1.0.1-py3-none-any.whl > sdks/python/dist/WHEEL-SHA256SUMS
+   sha256sum sdks/python/dist/j_decision-1.1.0-py3-none-any.whl > sdks/python/dist/WHEEL-SHA256SUMS
 
    # Air-gapped target host
    sha256sum -c WHEEL-SHA256SUMS
-   pip install --no-deps --no-index ./j_decision-1.0.1-py3-none-any.whl
+   pip install --no-deps --no-index ./j_decision-1.1.0-py3-none-any.whl
    ```
 4. **Model Weights (GGUF) & Ed25519-Signed Calibration Bundles:**
    ```bash
@@ -379,14 +379,15 @@ Execute the following steps on an authorized staging host, verify SHA-256 checks
    - Package `calibrator.json`, `conformal.json`, and `ood-index.json` together with an Ed25519-signed `manifest.json` (`--artifact-manifest` + `--artifact-signing-pubkey`).
    - `ArtifactHotReloader` reads every bundle file via `O_NOFOLLOW`, verifies the Ed25519 signature and per-file SHA-256 digests, and swaps all artifacts transactionally (`j_decision_hot_reload_revision` increments). Any tampered or partial update leaves the last known good revision active and increments `j_decision_hot_reload_errors_total`.
 2. **Keyed SIEM Audit Trail & Offline Verification (`j-decision audit-verify`):**
-   - Each pod writes keyed HMAC-SHA256 or Ed25519 `schemaVersion: 2` hash-chained JSONL envelopes tagged with a unique per-pod `chainId` (`<podName>-<bootUuid>`), safe on multi-pod Kubernetes RWX PVCs without `flock` corruption, flushed via `fsync`/`fdatasync`.
+   - Each pod writes keyed HMAC-SHA256, Ed25519, or hybrid `ed25519+ml-dsa-65` (NIST FIPS 204 post-quantum dual signature) `schemaVersion: 2` hash-chained JSONL envelopes tagged with a unique per-pod `chainId` (`<podName>-<bootUuid>`), safe on multi-pod Kubernetes RWX PVCs without `flock` corruption, flushed via `fsync`/`fdatasync`.
    - PII tokens use versioned `pii_hash:v<N>:<16hex>` keys (`--shadow-hash-salt-file` with `v2:<secret>,v1:<secret>`), and `--redact-snippets-hash-only` (default on `serve`) ensures zero free-text prose is written to logs.
-   - Audit offline at any time with:
+   - Audit offline at any time (add `--mldsa65-pubkeys <json|dir>` for hybrid `ed25519+ml-dsa-65` logs; fails closed on downgrade or tamper):
      ```bash
      j-decision audit-verify \
        --log /var/log/j-decision/audit.part-0001.jsonl \
        --log /var/log/j-decision/audit.jsonl \
        --ed25519-pubkeys /etc/j-decision/keys/audit-pubkeys.json \
+       --mldsa65-pubkeys /etc/j-decision/keys/mldsa65-pubkeys.json \
        --anchor-manifest /var/log/j-decision/anchor-checkpoint.json \
        --verify-pii-clean \
        --strict-monotonic-time \

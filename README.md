@@ -61,13 +61,13 @@ npx --yes @j-tech-sa/decision-cli demo --json
 pip install j-decision
 
 # Containers (GHCR — public anonymous pull; Trivy-gated, Cosign-signed & SLSA-attested)
-docker pull ghcr.io/j-tech-sa/j-decision:1.0.1
-docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 ghcr.io/j-tech-sa/j-decision:1.0.1 demo --json
+docker pull ghcr.io/j-tech-sa/j-decision:1.1.0
+docker run --rm --network=none --read-only --cap-drop=ALL --user 10001:10001 ghcr.io/j-tech-sa/j-decision:1.1.0 demo --json
 # Optional Hugging Face edge checkpoint + matched Q4_0 calibration/OOD artifacts (Apache-2.0)
 hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --include "artifacts-v1/q4_0/*" --local-dir ./models
 ```
 
-> **Release Baseline:** **`v1.0.1`** · **Live on [`npm` (`@j-tech-sa/decision*`, `4/4` Sigstore-attested)](https://www.npmjs.com/org/j-tech-sa)** · **Live on [`PyPI` (`j-decision 1.0.1`, OIDC Trusted Publishing)](https://pypi.org/project/j-decision/1.0.1/)** · **Live [`GitHub Release v1.0.1` (`12` Cosign-signed CPU/Vulkan/CUDA binaries, `.sha256` & CycloneDX SBOMs)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)** · **Live Public `GHCR` Containers (`ghcr.io/j-tech-sa/j-decision:1.0.1`, `:latest`, `llama-decisions:1.0.1-cpu|cuda`)** · **Live on [`Hugging Face` (`J-Tech-sa/J-Decision-4B`, `25 / 25` verified `Apache-2.0` artifacts)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` Third-Party Runtime Dependencies** · **`0.0 B` Default WAN Egress** · **`Apache-2.0`**
+> **Release Baseline:** **`v1.1.0`** · **Live on [`npm` (`@j-tech-sa/decision*`, `4/4` Sigstore-attested)](https://www.npmjs.com/org/j-tech-sa)** · **Live on [`PyPI` (`j-decision 1.1.0`, OIDC Trusted Publishing)](https://pypi.org/project/j-decision/1.1.0/)** · **Live [`GitHub Release v1.1.0` (`12` Cosign-signed CPU/Vulkan/CUDA binaries, `.sha256` & CycloneDX SBOMs)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0)** · **Live Public `GHCR` Containers (`ghcr.io/j-tech-sa/j-decision:1.1.0`, `:latest`, `llama-decisions:1.1.0-cpu|cuda`)** · **Live on [`Hugging Face` (`J-Tech-sa/J-Decision-4B`, `25 / 25` verified `Apache-2.0` artifacts — weights & `artifacts-v1/` unchanged at `v1.0.0`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` Third-Party Runtime Dependencies** · **`0.0 B` Default WAN Egress** · **`Apache-2.0`**
 
 ---
 
@@ -77,8 +77,8 @@ Generative models emit fluent text even when uncalibrated, off-distribution, or 
 
 - **Mathematical Selective Abstention (`SAC@1%` / `SAC@5%` & Conformal Sets):** Computes exact candidate log-probabilities over constrained schemas (`0` output tokens in System-1 mode), applies out-of-fold stratified temperature scaling, Bonferroni Learn-then-Test (LTT) high-confidence thresholds, and Least Ambiguous Set-Valued Classifier (LAC) conformal prediction.
 - **Native OOD Manifold Detection (`pca_residual`):** Projects intermediate hidden-state representations via sparse JL + PCA residual whitened Mahalanobis ball trees to abstain on unfamiliar or adversarial inputs before a bad decision is executed.
-- **Zero-Token Deterministic Compliance Rules:** Enforces **Saudi PDPL Article 29** cross-border & PII masking checks, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural guards, **NCA ECC-2:2024** controls, and OWASP prompt-injection blocks prior to inference (`520/520` statutory holdout + `120/120` Arabic red-team pass).
-- **Sovereign Cascade Economics:** Handles **`75.83%`** of bilingual requests locally at **`93.99%`** auto accuracy on a **`3,123 MiB`** (`Vulkan1`) / **`3,466 MiB`** (CUDA) `4B Q4_0` footprint (`<= 7,702 MiB` `8 GB` customer edge SLA) and escalates only uncertain, OOD, or complex cases to larger local `12B` / `32B` models (`$0.00` cloud spend, `0.0 B` WAN egress).
+- **Zero-Token Deterministic Compliance & Authorization Rules:** Enforces **Saudi PDPL Article 29** cross-border & PII masking checks, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural guards, **NCA ECC-2:2024** controls, bilingual clause-local OWASP prompt-injection negation parity, reusable IPv4/IPv6 CIDR scope (`createCidrScopeRule`) and ISO-8601 UTC window (`createUtcWindowRule`) rules, and keyed hybrid `ed25519+ml-dsa-65` post-quantum audit trails (`verifyMlDsa65` & `audit-verify --mldsa65-pubkeys`) prior to inference (`520/520` statutory holdout + `120/120` Arabic red-team pass).
+- **Sovereign Cascade Economics (`createTieredDecisionCascade`):** Handles **`75.83%`** of bilingual requests locally at **`93.99%`** auto accuracy on a **`3,123 MiB`** (`Vulkan1`) / **`3,466 MiB`** (CUDA) `4B Q4_0` footprint (`<= 7,702 MiB` `8 GB` customer edge SLA) and orchestrates fail-closed escalation (`hardwareCeilingGuard`) of uncertain, OOD, or complex cases to larger local `12B` or pooled remote `32B` models (`$0.00` cloud spend, `0.0 B` WAN egress).
 - **Gate-J Permissive Provenance:** Enforces non-copyleft permissive origin verification (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`) across `llama.cpp`, TypeScript (`0` third-party runtime dependencies), and Python (`0` third-party runtime dependencies).
 
 ---
@@ -171,7 +171,7 @@ Measured with `0` output tokens and `0.0 B` WAN against SHA-256-locked `benchmar
 
 ## 4-Way Architecture Comparison
 
-| Capability | `J-Decision` (`v1.0.1`) | Encoder Classifiers (`MARBERTv2` / `ModernBERT` + `MAPIE`) | Constrained Decoders (`Outlines` / `JSON Schema`) | Frontier Cloud APIs (`Gemini Decision-1` / `3.1 Pro`) |
+| Capability | `J-Decision` (`v1.1.0`) | Encoder Classifiers (`MARBERTv2` / `ModernBERT` + `MAPIE`) | Constrained Decoders (`Outlines` / `JSON Schema`) | Frontier Cloud APIs (`Gemini Decision-1` / `3.1 Pro`) |
 | :--- | :--- | :--- | :--- | :--- |
 | **Deployment & Sovereignty** | **`0.0 B` WAN** · Mode `0660` UDS · `<= 7,702 MiB` (`Q4_0` `3,123–3,466 MiB`) | `0.0 MiB` GPU (`6.43 ms` `MARBERTv2` INT8 CPU), static label heads require retraining (`>= 2` changes/yr TCO loss) | Local GPU, unconstrained decoding passes (`JSON 32B` `80.67%` unsafe recall) | External cloud API · violates strict air-gapped **PDPL Article 29** residency |
 | **Zero-Shot Arbitrary Schemas (`boolean` / `choice` / `score`)** | Native via single-pass logit scoring + `Radix-62` (`<= 2` passes up to `K=255`) | Inapplicable for unseen dynamic `K=100..255`; zero-shot NLI lags by `36.5–72.5 pp` | Requires schema compilation + sampling passes | Native via API |
@@ -227,7 +227,7 @@ Connect our Python service to the local J-Decision control plane using the stdli
 
 ### 1. Start Local Inference Server (`llama.cpp` Decisions Fork, or Existing `vLLM` / `Ollama`)
 
-Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` archive (`cpu`, `vulkan`, or `cuda` `sm_75..sm_120a` with `.sha256` checksums and CycloneDX SBOMs) from **[GitHub Release `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1)** (or compile from [`cpp-patch/README.md`](cpp-patch/README.md)), extract it, and launch on discrete GPU (`--device Vulkan1` on hybrid Intel/NVIDIA hosts, or CUDA) — no `git clone` required:
+Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` archive (`cpu`, `vulkan`, or `cuda` `sm_75..sm_120a` with `.sha256` checksums and CycloneDX SBOMs) from **[GitHub Release `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0)** (or compile from [`cpp-patch/README.md`](cpp-patch/README.md)), extract it, and launch on discrete GPU (`--device Vulkan1` on hybrid Intel/NVIDIA hosts, or CUDA) — no `git clone` required:
 
 ```bash
 # Download the Q4_0 edge checkpoint and matched artifacts-v1/q4_0/ files from Hugging Face
@@ -237,11 +237,11 @@ hf download J-Tech-sa/J-Decision-4B \
   --include "artifacts-v1/q4_0/*" \
   --local-dir ./models
 
-# Extract the GitHub Release v1.0.1 binary archive (<backend> = cpu, vulkan, or cuda):
-tar -xzf llama-server-decisions-1.0.1-linux-x86_64-<backend>.tar.gz
+# Extract the GitHub Release v1.1.0 binary archive (<backend> = cpu, vulkan, or cuda):
+tar -xzf llama-server-decisions-1.1.0-linux-x86_64-<backend>.tar.gz
 
 # Launch local inference (on hybrid Intel/NVIDIA Vulkan hosts, add --device Vulkan1 to target discrete VRAM):
-./llama-server-decisions-1.0.1-linux-x86_64-<backend>/llama-server-decisions \
+./llama-server-decisions-1.1.0-linux-x86_64-<backend>/llama-server-decisions \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
@@ -318,11 +318,11 @@ J_DECISION_SERVER_URL=http://127.0.0.1:4460 \
 | Package / Artifact | Role | Runtime Dependencies | Live Registry / Release | Local Documentation |
 | :--- | :--- | :---: | :--- | :--- |
 | **`@j-tech-sa/decision`** | Calibration, Bonferroni LTT, LAC conformal, OOD ball tree, Gate-J provenance, `AbortSignal` checks | `0` | [npm `@j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech-sa/decision-llama`** | `llama.cpp`, `vLLM`, `Ollama`, Mode `0660` UDS transport, mid-flight socket `AbortSignal` | `0` | [npm `@j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
-| **`@j-tech-sa/decision-taac`** | Deterministic PDPL Art. 29 / ZATCA Tags `1..9` / NCA ECC-2:2024 rules & RiskGate | `0` | [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
-| **`@j-tech-sa/decision-cli`** | `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify`, `validate-cal` CLI & daemon | Workspace only | [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
-| **`j-decision` (Python)** | Stdlib-only `JDecisionClient` & `AsyncJDecisionClient` (`asyncio` HTTP/UDS, Bearer, retries) | `0` | [PyPI `j-decision 1.0.1`](https://pypi.org/project/j-decision/1.0.1/) | [`sdks/python/README.md`](sdks/python/README.md) |
-| **`llama-server-decisions`** | Prebuilt Linux `x86_64` (`cpu`, `vulkan`, `cuda` `sm_75..sm_120a`) `.tar.gz`, `.sha256`, `.sigstore.json` & SBOMs | Permissive `MIT` `llama.cpp` | [GitHub Release `v1.0.1`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.1) | [`cpp-patch/README.md`](cpp-patch/README.md) |
+| **`@j-tech-sa/decision-llama`** | `llama.cpp`, `vLLM`, `Ollama`, Mode `0660` UDS transport, `createTieredDecisionCascade` (`4B -> 12B/32B`), `AbortSignal` | `0` | [npm `@j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
+| **`@j-tech-sa/decision-taac`** | PDPL Art. 29 / ZATCA Tags `1..9` / NCA ECC-2:2024 / CIDR & UTC guards, RiskGate, hybrid `ed25519+ml-dsa-65` audit | `0` | [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
+| **`@j-tech-sa/decision-cli`** | `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify` (`--mldsa65-pubkeys`), `validate-cal` CLI & daemon | Workspace only | [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
+| **`j-decision` (Python)** | Stdlib-only `JDecisionClient` & `AsyncJDecisionClient` (`asyncio` HTTP/UDS, Bearer, retries) | `0` | [PyPI `j-decision 1.1.0`](https://pypi.org/project/j-decision/1.1.0/) | [`sdks/python/README.md`](sdks/python/README.md) |
+| **`llama-server-decisions`** | Prebuilt Linux `x86_64` (`cpu`, `vulkan`, `cuda` `sm_75..sm_120a`) `.tar.gz`, `.sha256`, `.sigstore.json` & SBOMs | Permissive `MIT` `llama.cpp` | [GitHub Release `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) | [`cpp-patch/README.md`](cpp-patch/README.md) |
 
 **Guides & Cards:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](docs/CALIBRATION-AND-TROUBLESHOOTING.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/BYO-MODELS.md`](docs/BYO-MODELS.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`docs/HF-MODEL-CARD.md`](docs/HF-MODEL-CARD.md) · [`cpp-patch/README.md`](cpp-patch/README.md) · [`training/README.md`](training/README.md) · [`examples/README.md`](examples/README.md)
 
