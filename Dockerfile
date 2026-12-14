@@ -8,7 +8,7 @@
 #      Place vendored pnpm tarball + offline pnpm store archive inside the build context and pass:
 #      `docker build --network=none --build-arg PNPM_TGZ=offline/pnpm-11.9.0.tgz --build-arg PNPM_STORE_TAR=offline/pnpm-store.tar.gz -t j-decision:1.1.0 .`
 
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS builder
+FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
 WORKDIR /app
 
 ARG PNPM_TGZ=""
@@ -40,7 +40,7 @@ RUN set -eu; \
     find packages -name '*.map' -delete; \
     rm -rf /tmp/offline-vendor /tmp/pnpm-bin /tmp/pnpm-store
 
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS runtime
+FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NO_PROXY=* no_proxy=*
 
