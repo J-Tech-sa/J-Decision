@@ -93,6 +93,11 @@ function createCleanMockWorkspace(): string {
     'utf8'
   );
   fs.writeFileSync(
+    path.join(root, 'AGENTS.md'),
+    '# AGENTS.md — Engineering Standards for J-Decision\n',
+    'utf8'
+  );
+  fs.writeFileSync(
     path.join(root, 'pnpm-workspace.yaml'),
     "packages:\n  - 'packages/*'\n\nnodeLinker: isolated\nblockExoticSubdeps: true\n",
     'utf8'
@@ -163,20 +168,29 @@ describe('J-Decision Constitutional Gate Verifier', () => {
       const cleanRes = runCliVerification(root, { publicCutover: true });
       assert.equal(cleanRes.ok, true, `Expected clean workspace to pass, got: ${cleanRes.violations.join('; ')}`);
 
+      const agentsPath = path.join(root, 'AGENTS.md');
+      const originalAgents = fs.readFileSync(agentsPath, 'utf8');
+      fs.rmSync(agentsPath);
+      const missingAgentsRes = runCliVerification(root, { publicCutover: true });
+      assert.equal(missingAgentsRes.ok, false);
+      assert.ok(
+        missingAgentsRes.violations.some((v) => v.includes('[ROOT-MISSING]') && v.includes('AGENTS.md')),
+        `Expected [ROOT-MISSING] for AGENTS.md, got: ${missingAgentsRes.violations.join('; ')}`
+      );
+      fs.writeFileSync(agentsPath, originalAgents, 'utf8');
+
       const internalDir = path.join(root, ['S', 'O', 'T'].join(''));
       fs.mkdirSync(internalDir, { recursive: true });
       fs.writeFileSync(path.join(internalDir, 'PLAN.md'), '# Internal Plan\n', 'utf8');
-      fs.writeFileSync(path.join(root, ['AGENTS', 'md'].join('.')), '# Rules\n', 'utf8');
 
       const devRes = runCliVerification(root, { publicCutover: false });
       assert.equal(devRes.ok, true, `Expected dev workspace to pass, got: ${devRes.violations.join('; ')}`);
 
       const cutoverRes = runCliVerification(root, { publicCutover: true });
       assert.equal(cutoverRes.ok, false);
-      assert.equal(
-        cutoverRes.violations.filter((v) => v.includes('[PUBLIC-CUTOVER]')).length,
-        2
-      );
+      const cutoverViolations = cutoverRes.violations.filter((v) => v.includes('[PUBLIC-CUTOVER]'));
+      assert.equal(cutoverViolations.length, 1);
+      assert.ok(cutoverViolations[0].includes(['S', 'O', 'T', '/'].join('')));
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -213,6 +227,7 @@ describe('J-Decision Constitutional Gate Verifier', () => {
 
       assert.equal(isPrcModelAllowlisted('packages/core/src/provenance.ts'), true);
       assert.equal(isPrcModelAllowlisted('benchmarks/j-decision-bench-ar-en/schema.ts'), true);
+      assert.equal(isPrcModelAllowlisted('AGENTS.md'), false);
       assert.equal(isPrcModelAllowlisted('packages/llama-cpp/src/client.ts'), false);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -259,14 +274,61 @@ describe('J-Decision Constitutional Gate Verifier', () => {
       const sotRef = sotPrefix + 'PLAN.md';
       const agentsRef = ['AGENTS', 'md'].join('.');
       fs.mkdirSync(path.join(root, 'training'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'training', 'README.md'), `See ${agentsRef}\n`, 'utf8');
+      assert.equal(auditPublishableContent(`See ${agentsRef}\n`, 'training/README.md').ok, true);
+
       fs.writeFileSync(path.join(root, 'training', 'README.md'), `See ${sotRef} and ${agentsRef}\n`, 'utf8');
 
       const res = runCliVerification(root);
       assert.equal(res.ok, false);
       assert.ok(res.violations.some((v) => v.includes('NOTES.md') && v.includes('machine-local')));
       assert.ok(res.violations.some((v) => v.includes('packages/core/README.md') && v.includes('machine-local')));
-      assert.ok(res.violations.some((v) => v.includes('training/README.md') && v.includes(sotPrefix)));
-      assert.ok(res.violations.some((v) => v.includes('training/README.md') && v.includes(agentsRef)));
+      assert.ok(res.violations.some((v) => v.includes('[PUBLISH-HYGIENE]') && v.includes('training/README.md') && v.includes(sotPrefix)));
+      assert.equal(
+        res.violations.some((v) => v.includes('training/README.md') && v.includes(agentsRef)),
+        false,
+        `Did not expect AGENTS.md reference in training/README.md to trigger a violation, got: ${res.violations.join('; ')}`
+      );
+
+      // Public root AGENTS.md itself is audited for internal doc refs, machine paths, Arabic brand spellings, PRC domains, and PRC models
+      const arabicBrand = ['جي', 'تك'].join('');
+      const agentsSot = auditPublishableContent(`See ${sotRef}\n`, 'AGENTS.md');
+      assert.equal(agentsSot.ok, false);
+      assert.ok(agentsSot.violations.some((v) => v.includes('[PUBLISH-HYGIENE]') && v.includes(sotPrefix)));
+
+      const agentsHome = auditPublishableContent(`Path ${homeLeak}\n`, 'AGENTS.md');
+      assert.equal(agentsHome.ok, false);
+      assert.ok(agentsHome.violations.some((v) => v.includes('[PUBLISH-HYGIENE]') && v.includes('machine-local')));
+
+      const agentsWs = auditPublishableContent(`Path ${wsLeak}\n`, 'AGENTS.md');
+      assert.equal(agentsWs.ok, false);
+      assert.ok(agentsWs.violations.some((v) => v.includes('[PUBLISH-HYGIENE]') && v.includes('machine-local')));
+
+      const agentsBrand = auditPublishableContent(`# ${arabicBrand}\n`, 'AGENTS.md');
+      assert.equal(agentsBrand.ok, false);
+      assert.ok(agentsBrand.violations.some((v) => v.includes('[BRAND-LAW]')));
+
+      const agentsPrcDomain = auditPublishableContent('Mirror https://modelscope.cn/models/foo\n', 'AGENTS.md');
+      assert.equal(agentsPrcDomain.ok, false);
+      assert.ok(agentsPrcDomain.violations.some((v) => v.includes('[ERR_PRC_ORIGIN_DENIED]')));
+
+      const agentsPrcModel = auditTelemetryAndModels('Use deepseek-r1-7b\n', 'AGENTS.md');
+      assert.equal(agentsPrcModel.ok, false);
+      assert.ok(agentsPrcModel.violations.some((v) => v.includes('[ERR_PRC_ORIGIN_DENIED]')));
+
+      // End-to-end workspace scan also catches violations inside root AGENTS.md
+      fs.writeFileSync(
+        path.join(root, 'AGENTS.md'),
+        `See ${sotRef} at ${homeLeak} (${arabicBrand}) https://modelscope.cn/models/foo deepseek-r1-7b\n`,
+        'utf8'
+      );
+      const agentsWsRes = runCliVerification(root);
+      assert.equal(agentsWsRes.ok, false);
+      assert.ok(agentsWsRes.violations.some((v) => v.includes('AGENTS.md') && v.includes('[PUBLISH-HYGIENE]') && v.includes(sotPrefix)));
+      assert.ok(agentsWsRes.violations.some((v) => v.includes('AGENTS.md') && v.includes('[PUBLISH-HYGIENE]') && v.includes('machine-local')));
+      assert.ok(agentsWsRes.violations.some((v) => v.includes('AGENTS.md') && v.includes('[BRAND-LAW]')));
+      assert.ok(agentsWsRes.violations.some((v) => v.includes('AGENTS.md') && v.includes('[ERR_PRC_ORIGIN_DENIED]') && v.includes('domain/origin')));
+      assert.ok(agentsWsRes.violations.some((v) => v.includes('AGENTS.md') && v.includes('[ERR_PRC_ORIGIN_DENIED]') && v.includes('model identifier')));
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -529,23 +591,21 @@ describe('J-Decision Constitutional Gate Verifier', () => {
     const root = createCleanMockWorkspace();
     try {
       const sotDir = path.join(root, ['S', 'O', 'T'].join(''));
-      const agentsFile = path.join(root, ['AGENTS', 'md'].join('.'));
       fs.mkdirSync(sotDir, { recursive: true });
       fs.writeFileSync(path.join(sotDir, 'PLAN.md'), '# Internal Plan\n', 'utf8');
-      fs.writeFileSync(agentsFile, '# Rules\n', 'utf8');
 
       // Working tree failure uses "public cutover"
       const diskRes = runCliVerification(root, { publicCutover: true });
       assert.equal(diskRes.ok, false);
       assert.ok(diskRes.violations.every((v) => v.includes('public cutover') && !v.includes('Wave 4.1') && !v.includes('Stage 2 Wave 3.5')));
 
-      // Initialize git repo, commit internal files, then remove them from HEAD (leaving historical git objects)
+      // Initialize git repo, commit internal doc files (keeping public AGENTS.md), then remove internal docs from HEAD (leaving historical git objects)
       execFileSync('git', ['-C', root, 'init'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'config', 'user.email', 'test@example.com'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'config', 'user.name', 'Test'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'add', '.'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'commit', '-m', 'add internal'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', root, 'rm', '-rf', ['S', 'O', 'T'].join(''), ['AGENTS', 'md'].join('.')], { stdio: 'pipe' });
+      execFileSync('git', ['-C', root, 'rm', '-rf', ['S', 'O', 'T'].join('')], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'commit', '-m', 'remove internal from head'], { stdio: 'pipe' });
 
       // Working tree has no internal doc files, so dev mode passes, but --public-cutover MUST catch history objects
@@ -556,8 +616,9 @@ describe('J-Decision Constitutional Gate Verifier', () => {
         historyCutoverRes.violations.some((v) => v.includes('[PUBLIC-CUTOVER]') && v.includes('public cutover') && v.includes('Git object history'))
       );
 
-      // Re-init clean orphan history without internal paths and verify --public-cutover passes
+      // Re-init clean orphan history WITH public AGENTS.md (no internal docs) and verify --public-cutover passes
       fs.rmSync(path.join(root, '.git'), { recursive: true, force: true });
+      assert.equal(fs.existsSync(path.join(root, 'AGENTS.md')), true);
       execFileSync('git', ['-C', root, 'init'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'config', 'user.email', 'engineering@j-tech.sa'], { stdio: 'pipe' });
       execFileSync('git', ['-C', root, 'config', 'user.name', 'J-Tech Engineering'], { stdio: 'pipe' });
@@ -1570,6 +1631,58 @@ snapshots:
     const huge = '<'.repeat(100_000) + 'Heading';
     assert.equal(githubHeadingSlug(huge), 'heading');
     assert.ok(performance.now() - t0 < 500, 'githubHeadingSlug must stay linear on unclosed angle brackets');
+  });
+
+  it('preserves Arabic combining marks (\\p{M}) in githubHeadingSlug and validates raw & percent-encoded Arabic anchors', () => {
+    assert.equal(githubHeadingSlug('تجربة فورية خلال 10 ثوانٍ'), 'تجربة-فورية-خلال-10-ثوانٍ');
+    assert.equal(
+      githubHeadingSlug('1. الإثبات السيادي المباشر (`Proof C v2` — `600` طلب / `1,800` قرار محلياً بالكامل)'),
+      '1-الإثبات-السيادي-المباشر-proof-c-v2--600-طلب--1800-قرار-محلياً-بالكامل',
+    );
+
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jdec-ar-toc-'));
+    try {
+      const encodedAnchor = encodeURIComponent('تجربة-فورية-خلال-10-ثوانٍ');
+      fs.writeFileSync(
+        path.join(tmpRoot, 'README.ar.md'),
+        [
+          '# J-Decision',
+          '',
+          '- [تجربة فورية خلال 10 ثوانٍ](#تجربة-فورية-خلال-10-ثوانٍ)',
+          `- [رابط مرمز](#${encodedAnchor})`,
+          '- [الإثبات السيادي المباشر](#1-الإثبات-السيادي-المباشر-proof-c-v2--600-طلب--1800-قرار-محلياً-بالكامل)',
+          '',
+          '## تجربة فورية خلال 10 ثوانٍ',
+          '',
+          '### 1. الإثبات السيادي المباشر (`Proof C v2` — `600` طلب / `1,800` قرار محلياً بالكامل)',
+          '',
+        ].join('\n'),
+        'utf8',
+      );
+
+      const cleanRes = auditMarkdownLinksAndAssets(tmpRoot);
+      assert.equal(cleanRes.ok, true, `Expected Arabic TOC anchors to pass, got: ${cleanRes.violations.join('; ')}`);
+
+      fs.writeFileSync(
+        path.join(tmpRoot, 'README.ar.md'),
+        [
+          '- [رابط مكسور](#تجربة-غير-موجودة)',
+          '',
+          '## تجربة فورية خلال 10 ثوانٍ',
+          '',
+        ].join('\n'),
+        'utf8',
+      );
+
+      const failRes = auditMarkdownLinksAndAssets(tmpRoot);
+      assert.equal(failRes.ok, false);
+      assert.ok(
+        failRes.violations.some((v) => v.includes('[DOC-ANCHOR-404]') && v.includes('#تجربة-غير-موجودة')),
+        `Expected [DOC-ANCHOR-404] for broken Arabic anchor, got: ${failRes.violations.join('; ')}`,
+      );
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 
   it('audits npx --yes / -y @j-tech-sa/decision-cli invocations in auditCliFlagsAndCompose', () => {

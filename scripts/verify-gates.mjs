@@ -342,6 +342,7 @@ const FORBIDDEN_ARABIC_BRAND_SPELLINGS = (() => {
 
 const REQUIRED_ROOT_FILES = [
   'README.md',
+  'AGENTS.md',
   'pnpm-workspace.yaml',
   'package.json',
   'tsconfig.base.json',
@@ -427,7 +428,6 @@ const PRC_MODEL_ALLOWLIST_EXACT = new Set([
   'scripts/verify-gates.mjs',
   'packages/core/src/provenance.ts',
   'packages/core/test/provenance-engine.test.ts',
-  'AGENTS.md',
   'benchmarks/j-decision-bench-ar-en/schema.ts',
   'training/gguf_models_torch.py',
   'scripts/test/verify-gates.test.ts',
@@ -455,13 +455,12 @@ function isPrcModelAllowlisted(relPath) {
 
 function isInternalDocPath(relPath) {
   const norm = relPath.replace(/\\/g, '/');
-  return norm === 'AGENTS.md' || norm === 'SOT' || norm.startsWith('SOT/');
+  return norm === 'SOT' || norm.startsWith('SOT/');
 }
 
 // Written without literal home/workspace path substrings so verify-gates passes its own scan
 const MACHINE_PATH_LEAK_REGEX = /\/(?:home|workspace)\//;
 const INTERNAL_SOT_REF_REGEX = /\bSOT\//;
-const INTERNAL_AGENTS_REF_REGEX = /\bAGENTS\.md\b/;
 
 const EXOTIC_SPEC_PROTOCOL_REGEX =
   /^(git\+|git:\/\/|ssh:\/\/|https?:|github:|gitlab:|bitbucket:|tarball:|file:|npm:)/i;
@@ -1035,9 +1034,6 @@ function auditPublishableContent(content, relPath) {
   if (!isInternalDocPath(normRelPath) && normRelPath !== 'scripts/verify-gates.mjs') {
     if (INTERNAL_SOT_REF_REGEX.test(content)) {
       outViolations.push(`${tag} ${normRelPath} must contain 0 internal SOT/ references`);
-    }
-    if (INTERNAL_AGENTS_REF_REGEX.test(content)) {
-      outViolations.push(`${tag} ${normRelPath} must contain 0 internal AGENTS.md references`);
     }
   }
 
@@ -2312,7 +2308,7 @@ function githubHeadingSlug(rawHeading) {
   t = stripAngleBracketSpans(t.replace(/`/g, '')).trim().toLowerCase();
   let out = '';
   for (const ch of t) {
-    if (/[\p{L}\p{N}_-]/u.test(ch)) {
+    if (/[\p{L}\p{M}\p{N}_-]/u.test(ch)) {
       out += ch;
     } else if (ch === ' ') {
       out += '-';
@@ -2395,7 +2391,13 @@ function auditMarkdownLinksAndAssets(rootDir) {
       }
       if (frag && resolvedTarget.endsWith('.md') && fs.statSync(resolvedTarget).isFile()) {
         const slugs = getSlugs(resolvedTarget);
-        if (!slugs.has(frag)) {
+        let decodedFrag;
+        try {
+          decodedFrag = decodeURIComponent(frag);
+        } catch {
+          decodedFrag = frag;
+        }
+        if (!slugs.has(frag) && !slugs.has(decodedFrag)) {
           violations.push(`[DOC-ANCHOR-404] Broken #${frag} anchor "${tgt}" in ${file.relPath}`);
         }
       }
@@ -3382,9 +3384,6 @@ function runCliVerification(rootDir = ROOT, options = {}) {
     if (fs.existsSync(path.join(resolvedRoot, 'SOT'))) {
       violations.push('[PUBLIC-CUTOVER] Internal SOT/ directory must be removed for public cutover');
     }
-    if (fs.existsSync(path.join(resolvedRoot, 'AGENTS.md'))) {
-      violations.push('[PUBLIC-CUTOVER] Internal AGENTS.md must be removed for public cutover');
-    }
     if (fs.existsSync(path.join(resolvedRoot, '.git'))) {
       try {
         const gitObjects = execFileSync('git', ['-C', resolvedRoot, 'rev-list', '--all', '--objects'], {
@@ -3403,7 +3402,7 @@ function runCliVerification(rootDir = ROOT, options = {}) {
         for (const rawLine of `${gitObjects}\n${reflogPaths}`.split(/\r?\n/)) {
           const line = rawLine.trim();
           if (!line) continue;
-          if (/(?:^|[ \/])(AGENTS\.md|SOT(?:\/|$))/.test(line) && !seenInternal.has(line)) {
+          if (/(?:^|[ \/])SOT(?:\/|$)/.test(line) && !seenInternal.has(line)) {
             seenInternal.add(line);
             violations.push(
               `[PUBLIC-CUTOVER] Git object history contains internal path "${line}" (must be orphan-scrubbed for public cutover)`
