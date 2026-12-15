@@ -98,7 +98,7 @@ The built-in demo exercises in-domain calibrated clearance (`DECIDED / allow / C
 ```bash
 git clone https://github.com/J-Tech-sa/J-Decision.git
 cd J-Decision
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 node packages/cli/dist/bin.js demo --json
 ```
@@ -112,10 +112,10 @@ flowchart LR
     Req["Structured Decision Request\n(context + boolean / choice / score questions)"] --> L0["Layer-0 Deterministic Rules\n(PDPL Art. 29 · ZATCA Tags 1..9 · NCA ECC-2:2024)"]
     L0 -->|Hard Violation| Deny["Instant Block\n(DETERMINISTIC_RULE_BLOCK · 0 ms GPU)"]
     L0 -->|Clean| OOD["Native Hidden-State OOD Guard\n(PCA-Residual Whitened Mahalanobis <= tau)"]
-    OOD -->|Distance > tau| Abstain["Safe Escalation\n(OOD_MANIFOLD_SHIFT -> 12B / 32B Tier 2)"]
+    OOD -->|"Distance > tau"| Abstain["Safe Escalation\n(OOD_MANIFOLD_SHIFT -> 12B / 32B Tier 2)"]
     OOD -->|In-Domain| Clf["System-1 Constrained Classifier\n(--cot-mode off · 0 output tokens)"]
     Clf --> Cal["Out-of-Fold Stratified Calibration\n+ Bonferroni LTT + LAC Conformal Set"]
-    Cal -->|Singleton & Above Threshold| Allow["Local Decision\n(DECIDED / CLEAR_ALLOW)"]
+    Cal -->|"Singleton & Above Threshold"| Allow["Local Decision\n(DECIDED / CLEAR_ALLOW)"]
     Cal -->|Ambiguous Set or Low Confidence| Abstain
 ```
 
@@ -308,7 +308,7 @@ node examples/ts-sdk-quickstart.ts \
   --ood-index benchmarks/market-eval/results/v1.0.0-final/artifacts-v1/q4_0/ood-index.json
 
 J_DECISION_SERVER_URL=http://127.0.0.1:4460 \
-  python3 examples/python-sdk-quickstart.py
+  PYTHONPATH=sdks/python python3 examples/python-sdk-quickstart.py
 ```
 
 ---

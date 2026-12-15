@@ -197,7 +197,7 @@ jobs:
           REPO_ROOT="$PWD"
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
-          python3 -m pip install --require-hashes -r .github/requirements-build.txt
+          python3 -m pip install --disable-pip-version-check --require-hashes -r .github/requirements-build.txt
           python3 - "$REPO_ROOT/sdks/python" "$TMP_DIR" <<'EOF'
           import os
           import shutil
@@ -219,7 +219,7 @@ jobs:
           WHL_PATH="$(find "$TMP_DIR" -maxdepth 1 -name 'j_decision-*.whl' | head -n 1)"
           test -n "$SDIST_PATH" && test -n "$WHL_PATH"
           python3 -m venv "$TMP_DIR/venv"
-          "$TMP_DIR/venv/bin/python" -m pip install --no-deps --no-index "$WHL_PATH"
+          "$TMP_DIR/venv/bin/python" -m pip install --disable-pip-version-check --no-deps --no-index "$WHL_PATH"
           "$TMP_DIR/venv/bin/python" -c "import j_decision; assert j_decision.JDecisionClient is not None"
           (cd "$TMP_DIR" && "$TMP_DIR/venv/bin/python" -m unittest discover -s "$REPO_ROOT/sdks/python/tests" -v)
 
@@ -334,6 +334,7 @@ jobs:
           cmake -S "$WORK_DIR/src" -B "$WORK_DIR/build" -G Ninja \
             "${CMAKE_BACKEND_ARGS[@]}" \
             -DGGML_NATIVE=OFF \
+            -DGGML_CCACHE=OFF \
             -DLLAMA_BUILD_UI=OFF \
             -DLLAMA_USE_PREBUILT_UI=OFF \
             -DLLAMA_BUILD_TESTS=OFF \
@@ -841,7 +842,7 @@ jobs:
           TMP_SRC="$(mktemp -d)"
           trap 'rm -rf "$TMP_SRC"' EXIT
           rm -rf dist-py && mkdir -p dist-py
-          python3 -m pip install --require-hashes -r .github/requirements-build.txt
+          python3 -m pip install --disable-pip-version-check --require-hashes -r .github/requirements-build.txt
           python3 - "$PWD/sdks/python" "$TMP_SRC/sdks-python" "$PWD/dist-py" <<'EOF'
           import os
           import shutil

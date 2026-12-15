@@ -1,4 +1,4 @@
-# Wave 10 Frozen Holdout Suites (`W10-B2`, `W10-B3`, `W10-B4`, `W10-S3`)
+# Extended Frozen Holdout Suites (`W10-B2`, `W10-B3`, `W10-B4`, `W10-S3`)
 
 These holdout suites are frozen and SHA-256-locked **prior** to generating and auditing `J-DecisionBank-AR-EN-150K-v6` so zero train-to-eval contamination can occur across lexical n-grams, character shingles, or neural semantic embeddings:
 

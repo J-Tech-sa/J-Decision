@@ -280,7 +280,7 @@ jobs:
           REPO_ROOT="$PWD"
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
-          python3 -m pip install --require-hashes -r .github/requirements-build.txt
+          python3 -m pip install --disable-pip-version-check --require-hashes -r .github/requirements-build.txt
           python3 - "$REPO_ROOT/sdks/python" "$TMP_DIR" <<'EOF'
           import os
           import shutil
@@ -316,7 +316,7 @@ jobs:
               )
           EOF
           python3 -m venv "$TMP_DIR/venv"
-          "$TMP_DIR/venv/bin/python" -m pip install --no-deps --no-index "$WHL_PATH"
+          "$TMP_DIR/venv/bin/python" -m pip install --disable-pip-version-check --no-deps --no-index "$WHL_PATH"
           "$TMP_DIR/venv/bin/python" -c "import j_decision; assert j_decision.JDecisionClient is not None; assert 'site-packages' in j_decision.__file__"
           (cd "$TMP_DIR" && "$TMP_DIR/venv/bin/python" -m unittest discover -s "$REPO_ROOT/sdks/python/tests" -v)
           # Execute extracted Python quickstart snippets from README & HF model card against offline mock server
@@ -428,6 +428,7 @@ jobs:
           cmake -S "$WORK_DIR/src" -B "$WORK_DIR/build" -G Ninja \
             -DGGML_VULKAN=OFF \
             -DGGML_CUDA=OFF \
+            -DGGML_CCACHE=OFF \
             -DLLAMA_BUILD_UI=OFF \
             -DLLAMA_USE_PREBUILT_UI=OFF \
             -DLLAMA_BUILD_TESTS=OFF \
