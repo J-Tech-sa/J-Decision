@@ -4,6 +4,15 @@
 
 ---
 
+## Contents
+
+- [1. 4-Layer Decision Control Plane](#1-4-layer-decision-control-plane)
+  - [Layer Breakdown](#layer-breakdown)
+- [2. Sovereign IPC, Security & Zero-Dependency Invariants](#2-sovereign-ipc-security--zero-dependency-invariants)
+- [3. Related Documentation](#3-related-documentation)
+
+---
+
 ## 1. 4-Layer Decision Control Plane
 
 ```mermaid
