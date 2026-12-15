@@ -113,7 +113,7 @@ npx --yes @j-tech-sa/decision-cli demo --json
 ```bash
 git clone https://github.com/J-Tech-sa/J-Decision.git
 cd J-Decision
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 node packages/cli/dist/bin.js demo --json
 ```

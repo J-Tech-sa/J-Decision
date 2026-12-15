@@ -332,7 +332,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
 
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _CapturingHandler)
         port = server.server_address[1]
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         try:
             async with AsyncJDecisionClient(
@@ -391,14 +391,14 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(ctx.exception.status_code, 400)
                 self.assertEqual(ctx.exception.code, "ERR_EMPTY_CONTEXT")
         finally:
-            server.shutdown()
+            await asyncio.to_thread(server.shutdown)
             server.server_close()
 
     async def test_async_unix_domain_socket_client(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             sock_path = os.path.join(tmp, "systemone.sock")
             server = _UnixThreadingServer(sock_path, _build_mock_handler())
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
             try:
                 async with AsyncJDecisionClient(socket_path=sock_path) as client:
@@ -410,7 +410,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue(verdict.answers["route"].is_singleton)
                     self.assertFalse(verdict.ood.abstained)
             finally:
-                server.shutdown()
+                await asyncio.to_thread(server.shutdown)
                 server.server_close()
 
     async def test_async_https_self_signed_ssl_context_and_sni(self) -> None:
@@ -420,7 +420,8 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             key_path = os.path.join(tmp, "key.pem")
             cert_path = os.path.join(tmp, "cert.pem")
-            subprocess.run(
+            await asyncio.to_thread(
+                subprocess.run,
                 [
                     openssl_bin,
                     "req",
@@ -450,7 +451,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
             srv_ctx.load_cert_chain(certfile=cert_path, keyfile=key_path)
             server.socket = srv_ctx.wrap_socket(server.socket, server_side=True)
             port = server.server_address[1]
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
             try:
                 client_ctx = ssl.create_default_context(cafile=cert_path)
@@ -467,7 +468,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                     )
                     self.assertEqual(verdict.answers["route"].top_option, "auto")
             finally:
-                server.shutdown()
+                await asyncio.to_thread(server.shutdown)
                 server.server_close()
 
     async def test_async_keepalive_503_retry_cot_policy_and_ready_zero_retry(self) -> None:
@@ -602,7 +603,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
 
         server = _KeepAliveServer(("127.0.0.1", 0), _KeepAliveHandler)
         port = server.server_address[1]
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         try:
             async with AsyncJDecisionClient(
@@ -646,7 +647,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                 assert verdict.gate is not None
                 self.assertEqual(verdict.gate.action, "allow")
         finally:
-            server.shutdown()
+            await asyncio.to_thread(server.shutdown)
             server.server_close()
 
     async def test_async_chunked_eof_response_caps_stale_retry_and_no_timeout_replay(self) -> None:
@@ -728,7 +729,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
 
         server = _KeepAliveServer(("127.0.0.1", 0), _FramingHandler)
         port = server.server_address[1]
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         try:
             async with AsyncJDecisionClient(base_url=f"http://127.0.0.1:{port}", max_response_bytes=128) as client:
@@ -751,7 +752,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                     await client.evaluate("Slow request", {"q": {"type": "noul", "instructions": "Ok?"}})
                 self.assertEqual(state["post_calls"], 1)
         finally:
-            server.shutdown()
+            await asyncio.to_thread(server.shutdown)
             server.server_close()
 
     async def test_async_concurrency_pool_and_aclose(self) -> None:
@@ -826,7 +827,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
 
         server = _KeepAliveServer(("127.0.0.1", 0), _SlowHandler)
         port = server.server_address[1]
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         try:
             async with AsyncJDecisionClient(base_url=f"http://127.0.0.1:{port}", pool_size=4) as client:
@@ -851,7 +852,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(RuntimeError):
                 await client.health()
         finally:
-            server.shutdown()
+            await asyncio.to_thread(server.shutdown)
             server.server_close()
 
     async def test_wave67_fd_leak_backpressure_http_parser_path_api_key_and_ood_distance_parity(self) -> None:
@@ -1238,7 +1239,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
         # 5. Live loopback round-trip over allowed_lan_domains preserves Host header while connecting to pinned IP
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _build_mock_handler())
         port = server.server_address[1]
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         orig_getaddrinfo = socket.getaddrinfo
 
@@ -1257,7 +1258,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(h["status"], "ok")
                     self.assertEqual(h["host"], f"j-decision.prod.svc.cluster.local:{port}")
         finally:
-            server.shutdown()
+            await asyncio.to_thread(server.shutdown)
             server.server_close()
 
     async def test_wave8d_async_accept_language_http_errors_timeout_and_batch(self) -> None:
@@ -1485,7 +1486,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
 
         srv = _QuietThreadingHTTPServer(("127.0.0.1", 0), _Wave8DAsyncHandler)
         port = srv.server_address[1]
-        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         th.start()
         try:
             async with AsyncJDecisionClient(
@@ -1611,7 +1612,7 @@ class AsyncJDecisionClientTest(unittest.IsolatedAsyncioTestCase):
                         timeout_s=0.05,
                     )
         finally:
-            srv.shutdown()
+            await asyncio.to_thread(srv.shutdown)
             srv.server_close()
 
 
