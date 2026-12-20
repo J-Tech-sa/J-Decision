@@ -8,7 +8,7 @@
 #      Place vendored pnpm tarball + offline pnpm store archive inside the build context and pass:
 #      `docker build --network=none --build-arg PNPM_TGZ=offline/pnpm-11.9.0.tgz --build-arg PNPM_STORE_TAR=offline/pnpm-store.tar.gz -t j-decision:1.1.0 .`
 
-FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
+FROM node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS builder
 WORKDIR /app
 
 ARG PNPM_TGZ=""
@@ -40,14 +40,14 @@ RUN set -eu; \
     find packages -name '*.map' -delete; \
     rm -rf /tmp/offline-vendor /tmp/pnpm-bin /tmp/pnpm-store
 
-FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
+FROM node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NO_PROXY=* no_proxy=*
 
 # Keep /app owned by root:root (read-only to jdecision); jdecision only owns runtime state dirs.
 # Strip unused npm, corepack, and yarn packages so runtime carries strictly the Node.js binary + zero-dep dist.
-RUN addgroup -S -g 10001 jdecision \
- && adduser -S -u 10001 -G jdecision -h /app -s /sbin/nologin jdecision \
+RUN groupadd --system --gid 10001 jdecision \
+ && useradd --system --uid 10001 --gid 10001 --home-dir /app --no-create-home --shell /usr/sbin/nologin jdecision \
  && mkdir -p /var/lib/j-decision/artifacts /var/lib/j-decision/shadow /run/j-decision /app/node_modules/@j-tech-sa \
  && chown -R root:root /app \
  && chmod 0755 /app /app/node_modules /app/node_modules/@j-tech-sa \
