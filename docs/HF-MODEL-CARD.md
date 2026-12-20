@@ -33,8 +33,8 @@ tags:
 
 **`J-Decision-4B`** is a bilingual (`English + Arabic`) edge decision model built over **`google/gemma-4-E4B-it`** (`Apache-2.0`) via full `42/42`-layer LoRA fine-tuning, shipped with quant-matched calibration, conformal prediction, and `pca_residual` out-of-distribution (OOD) artifacts for `0.0 B` WAN sovereign deployments.
 
-- **Organization:** J-Tech
-- **License:** `Apache-2.0` (`Gate J` permissive verified — zero copyleft dependencies)
+- **Organization:** [J-Tech](https://starify.thej.sa/) (Saudi Arabia) · [GitHub](https://github.com/J-Tech-sa/J-Decision) · [Discussions](https://github.com/J-Tech-sa/J-Decision/discussions)
+- **License:** `Apache-2.0` (permissive non-copyleft license provenance verified — zero copyleft dependencies)
 - **Footprint:** **`3,123 MiB`** process VRAM (`3,462 MiB` device) on discrete `Vulkan1` / **`3,446–3,466 MiB`** process (`3,771–3,791 MiB` device) on CUDA `sm_120` (`Q4_0` standalone GGUF), well inside an **`8 GB` (`<= 7,702 MiB`) customer edge SLA**
 - **Decision Mode:** Single-pass logit classification + conformal gating (`--cot-mode off` default, **`0` output tokens**, `~30–62 ms` P50 on CUDA / `~42 ms` on `Vulkan1`)
 
@@ -64,7 +64,7 @@ Always pair your chosen GGUF checkpoint with its exact quantization artifact dir
 
 ### Step 1 — Download Weights + Matched Artifacts & Launch `llama-server-decisions` (`Q4_0` on Discrete GPU)
 
-Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` archive (`cpu`, `vulkan`, or `cuda`) from [`J-Tech-sa/J-Decision` Release `v1.0.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.0.0), then fetch the `Q4_0` checkpoint and matched `artifacts-v1/q4_0/` files without a `git clone`:
+Download the prebuilt Cosign-signed `llama-server-decisions` Linux `x86_64` archive (`cpu`, `vulkan`, or `cuda`) from [`J-Tech-sa/J-Decision` Release `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) *(the `J-Decision-4B` checkpoint weights and `artifacts-v1/` remain unchanged at `v1.0.0`)*, then fetch the `Q4_0` checkpoint and matched `artifacts-v1/q4_0/` files without a `git clone`:
 
 ```bash
 hf download J-Tech-sa/J-Decision-4B \
@@ -72,10 +72,10 @@ hf download J-Tech-sa/J-Decision-4B \
   --include "artifacts-v1/q4_0/*" \
   --local-dir ./models
 
-tar -xzf llama-server-decisions-1.0.0-linux-x86_64-<backend>.tar.gz
+tar -xzf llama-server-decisions-1.1.0-linux-x86_64-<backend>.tar.gz
 
 # On hybrid Intel/NVIDIA Vulkan hosts, also pass --device Vulkan1 to target discrete VRAM:
-./llama-server-decisions-1.0.0-linux-x86_64-<backend>/llama-server-decisions \
+./llama-server-decisions-1.1.0-linux-x86_64-<backend>/llama-server-decisions \
   -m ./models/j-decision-4b-q4_0.gguf \
   -ngl 99 -c 4096 --swa-full \
   --host 127.0.0.1 --port 18080
@@ -172,3 +172,17 @@ with JDecisionClient(base_url="http://127.0.0.1:4460") as client:
 Designed for enterprise routing, **Saudi PDPL Article 29** PII & residency compliance, **ZATCA Phase-2 Tags `1..9`** structural invoice checks, and **NCA ECC-2:2024** air-gapped workflows. Not calibrated as a drop-in substitute for human legal/medical sign-off without human-in-the-loop escalation on abstained decisions.
 
 - **When Not to Use (`whenNotToUse`):** Do not deploy `J-Decision-4B` (`--cot-mode off`) for free-form open-ended text generation, multi-hop counterfactual state tracking without opt-in CoT or Tier-2 escalation, or uncalibrated cross-domain workloads without domain calibration.
+
+---
+
+## 5. J-Tech Ecosystem & Community
+
+**`J-Decision`** runs **100% standalone** with `0` third-party runtime dependencies, `0.0 B` default WAN egress, and `0` mandatory dependency on any sibling repository. Built and maintained in Riyadh, Saudi Arabia by **`J-Tech`** ([starify.thej.sa](https://starify.thej.sa/)) as part of **`4` `Apache-2.0` open-source foundations** — **Sense (`J-Sigma`) -> Decide (`J-Decision`) -> Act (`J-TaaC`)**, unified inside Two-Door **`J-Airlock`** — alongside **`2` permanently private sovereign commercial flagships** (`J-Agent` powered by `J-Star`, and `J-Cyber`):
+
+- [**`J-Decision`**](https://github.com/J-Tech-sa/J-Decision) (`v1.1.0` SDK/CLI/binaries; `J-Decision-4B` weights `v1.0.0`) — Calibrated System-1 decision control plane, conformal/OOD abstention, and bilingual EN/AR compliance gates (`Apache-2.0`).
+- [**`J-Sigma`**](https://github.com/J-Tech-sa/J-Sigma) (`v1.0.0`) — Single-event Sigma-to-OCSF `6`-dialect compiler and local SQLite/DuckDB/OpenSearch evaluator (`Apache-2.0`).
+- [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`v0.6.0`) — Governed multi-surface tool contract engine (`1` contract -> REST/OpenAPI `3.1`, progressive MCP, strict-CSP UI, UDS; `Apache-2.0`).
+- [**`J-Airlock`**](https://github.com/J-Tech-sa/J-Airlock) (`v1.0.0`) — Two-Door bidirectional AI operations airlock, reversible MCP/OpenAPI proxy, and `.jflight` post-quantum custody (`Apache-2.0`).
+- **`J-Agent`** (`J-Star`) & **`J-Cyber`** ([starify.thej.sa](https://starify.thej.sa/)) — Permanently private sovereign commercial enterprise platforms.
+
+- **Community & Support:** Ask architecture, calibration, or BYO model questions in [GitHub Discussions](https://github.com/J-Tech-sa/J-Decision/discussions), report bugs or request features in [GitHub Issues](https://github.com/J-Tech-sa/J-Decision/issues), or visit [`https://starify.thej.sa/`](https://starify.thej.sa/).

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        `J-Decision` preserves strict `0` third-party runtime dependencies, `Apache-2.0` / Gate-J permissive licensing, and `0.0 B` default WAN egress.
+        `J-Decision` preserves strict `0` third-party runtime dependencies, `Apache-2.0` permissive non-copyleft license provenance, and `0.0 B` default WAN egress.
   - type: textarea
     id: problem
     attributes:
@@ -41,5 +41,5 @@ body:
       options:
         - label: Compatible with 0 third-party runtime dependencies and 0.0 B default WAN egress
           required: true
-        - label: Compatible with Gate-J permissive licensing (Apache-2.0 / MIT / BSD-3-Clause)
+        - label: Compatible with permissive non-copyleft license provenance (Apache-2.0 / MIT / BSD-3-Clause)
           required: true

@@ -2,7 +2,7 @@
 
 Zero-dependency compliance, deterministic risk gating, Saudi PDPL Article 29 PII redaction, ZATCA Phase-2 Tags `1..9` structural validation, NCA ECC-2:2024 controls, OWASP prompt/shell guards, and salted shadow-override logging for **`J-Decision`**.
 
-- **Zero Third-Party Runtime Dependencies**
+- **100% Standalone & Zero Third-Party Runtime Dependencies:** Independent compliance & RiskGate package with `0` mandatory dependency on `J-TaaC`, `J-Sigma`, `J-Airlock`, `J-Agent`, or `J-Cyber`
 - **Fail-Closed Salted Hashing (`hashSalt.length >= 32`):** Protects raw PII across logs & audit streams
 - **Registry:** [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) (`v1.1.0`, published with Sigstore provenance)
 - **License:** `Apache-2.0`
@@ -59,6 +59,8 @@ console.log(rules.length, typeof riskGate.evaluate, redacted.text);
 
 ---
 
-## Ecosystem Integration (Optional J-TaaC Pairing)
+## Ecosystem Integration (Optional `J-TaaC` & `J-Airlock` Pairing)
 
-`@j-tech-sa/decision-taac` runs strictly standalone with `0` third-party runtime dependencies. When building full-stack applications that need reversible mutating tool execution (`dryRun -> execute -> undo`), optimistic TOCTOU locks, bidirectional `pii_ref` vaults, REST/OpenAPI 3.1, progressive MCP, and Auto-UI, pair **`@j-tech-sa/decision-taac`** with [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) ([`@j-tech-sa/taac`](https://www.npmjs.com/package/@j-tech-sa/taac)).
+`@j-tech-sa/decision-taac` runs **100% standalone** with `0` third-party runtime dependencies and `0` mandatory dependency on `J-TaaC`, `J-Sigma`, `J-Airlock`, `J-Agent`, or `J-Cyber` (its name reflects optional compatibility with `J-TaaC`, not a dependency on `@j-tech-sa/taac`).
+
+When you want to compose the wider **`J-Tech`** open-source spine — **Sense ([`J-Sigma`](https://github.com/J-Tech-sa/J-Sigma)) → Decide (`J-Decision`) → Act ([`J-TaaC`](https://github.com/J-Tech-sa/J-TaaC))**, unified in Two-Door **[`J-Airlock`](https://github.com/J-Tech-sa/J-Airlock)** — `@j-tech-sa/decision-taac` pairs cleanly with [`J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech-sa/taac`) for reversible mutating tool execution (`dryRun -> execute -> undo`), optimistic TOCTOU locks, REST/OpenAPI `3.1`, progressive MCP, and Auto-UI, and with [`J-Airlock`](https://github.com/J-Tech-sa/J-Airlock) (`@j-tech-sa/airlock`) for Two-Door egress/tool airlocking and `.jflight` post-quantum Proof Packs.

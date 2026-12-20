@@ -20,7 +20,7 @@
   <a href="packages/core/package.json"><img alt="Runtime Deps: 0" src="brand/assets/badge-zero-deps.svg" height="20"></a>
   <a href="SECURITY.md"><img alt="WAN Egress: 0.0 B" src="brand/assets/badge-wan.svg" height="20"></a>
   <br>
-  <strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://starify.thej.sa/">Website</a>
+  <strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://github.com/J-Tech-sa/J-Decision">GitHub</a> · <a href="https://github.com/J-Tech-sa/J-Decision/discussions">Discussions</a> · <a href="https://starify.thej.sa/">Website</a>
 </p>
 
 ---
@@ -36,14 +36,14 @@
 - [Set Up J-Decision With Your AI Agent](#set-up-j-decision-with-your-ai-agent)
 - [Quickstart: Serve & Calibrate Locally](#quickstart-serve--calibrate-locally)
 - [Packages, SDKs & Documentation](#packages-sdks--documentation)
-- [The J-Tech Open-Source Ecosystem](#the-j-tech-open-source-ecosystem)
+- [The J-Tech Ecosystem](#the-j-tech-ecosystem)
 - [Security, Provenance & Compliance](#security-provenance--compliance)
 
 ---
 
 ## Install & Release Baseline
 
-**Turn any compatible local model (`llama.cpp`, `vLLM`, `Ollama`) or `J-Decision-4B` into a calibrated, risk-bounded bilingual EN/AR decision engine with `0` output tokens, `0` third-party runtime dependencies, and `0.0 B` default WAN egress.**
+**Turn any compatible open-weight model — including regional Arabic sovereign models like `HUMAIN`'s `ALLaM-7B` and `MBZUAI`'s `IFM/Jais-3-32B`, global open weights (`Gemma 4`, `Phi-4`, `Mistral`), or `J-Decision-4B` — into a calibrated, risk-bounded bilingual EN/AR decision engine over local `llama.cpp`, `vLLM`, or `Ollama` with `0` output tokens, `0` third-party runtime dependencies, `0.0 B` default WAN egress, and `$0.00` recurring external API rent. Works 100% standalone with `0` mandatory dependency on `J-Sigma`, `J-Airlock`, `J-TaaC`, `J-Agent`, or `J-Cyber`.**
 
 ```bash
 # TypeScript / Node.js >= 22.18.0 (zero third-party runtime dependencies)
@@ -73,13 +73,15 @@ hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --inclu
 
 ## What It Solves
 
-Generative models emit fluent text even when uncalibrated, off-distribution, or wrong. **`J-Decision`** turns any compatible local model (`llama.cpp`, `vLLM`, `Ollama`) or `J-Decision-4B` into a **deterministic, risk-bounded decision engine** that runs completely offline:
+Generative models emit fluent text even when uncalibrated, off-distribution, or wrong — while rented cloud decision APIs create recurring per-decision bills, cross-border residency risk, and the Arabic Token Tax. **`J-Decision`** wraps any compatible local open-weight model (`HUMAIN`, `MBZUAI`, global open weights, or `J-Decision-4B`) over `llama.cpp`, `vLLM`, or `Ollama` into a **deterministic, risk-bounded decision control plane** that runs **100% standalone** and completely offline:
 
-- **Mathematical Selective Abstention (`SAC@1%` / `SAC@5%` & Conformal Sets):** Computes exact candidate log-probabilities over constrained schemas (`0` output tokens in System-1 mode), applies out-of-fold stratified temperature scaling, Bonferroni Learn-then-Test (LTT) high-confidence thresholds, and Least Ambiguous Set-Valued Classifier (LAC) conformal prediction.
-- **Native OOD Manifold Detection (`pca_residual`):** Projects intermediate hidden-state representations via sparse JL + PCA residual whitened Mahalanobis ball trees to abstain on unfamiliar or adversarial inputs before a bad decision is executed.
-- **Zero-Token Deterministic Compliance & Authorization Rules:** Enforces **Saudi PDPL Article 29** cross-border & PII masking checks, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural guards, **NCA ECC-2:2024** controls, bilingual clause-local OWASP prompt-injection negation parity, reusable IPv4/IPv6 CIDR scope (`createCidrScopeRule`) and ISO-8601 UTC window (`createUtcWindowRule`) rules, and keyed hybrid `ed25519+ml-dsa-65` post-quantum audit trails (`verifyMlDsa65` & `audit-verify --mldsa65-pubkeys`) prior to inference (`520/520` statutory holdout + `120/120` Arabic red-team pass).
-- **Sovereign Cascade Economics (`createTieredDecisionCascade`):** Handles **`75.83%`** of bilingual requests locally at **`93.99%`** auto accuracy on a **`3,123 MiB`** (`Vulkan1`) / **`3,466 MiB`** (CUDA) `4B Q4_0` footprint (`<= 7,702 MiB` `8 GB` customer edge SLA) and orchestrates fail-closed escalation (`hardwareCeilingGuard`) of uncertain, OOD, or complex cases to larger local `12B` or pooled remote `32B` models (`$0.00` cloud spend, `0.0 B` WAN egress).
-- **Gate-J Permissive Provenance:** Enforces non-copyleft permissive origin verification (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`) across `llama.cpp`, TypeScript (`0` third-party runtime dependencies), and Python (`0` third-party runtime dependencies).
+| What Breaks Without J-Decision | What J-Decision Delivers | Verified Metric |
+| :--- | :--- | :--- |
+| **Overconfident AI guesses silently trigger bad actions** with no mathematical error ceiling | **Guaranteed Error Caps & Safe Abstention:** Scores constrained choices in one pass (`0` output tokens in System-1 mode) with out-of-fold stratified temperature scaling, Bonferroni Learn-then-Test (`SAC@1%` / `SAC@5%`), and `LAC` conformal sets so uncertain calls escalate instead of guessing | **`93.14%`–`94.00%`** sealed AR-EN (`98.08%` ext. holdout) · **`0/360`** benign false alarms (`Proof C v2`) · **`4.55x–12.17x`** raw ECE drop across `5/5` BYO models |
+| **Unfamiliar or adversarial inputs slip past static prompts** and degrade silently in production | **Native Out-of-Distribution (`OOD`) Detection Before Execution:** Projects Layer-23 hidden states (or local embedder vectors) through a `pca_residual` whitened Mahalanobis ball tree to abstain safely before an unsafe decision runs | **`100.0%` (`90/90`)** OOD escalated (`1.0000` AUROC, `Proof C v2`) · **`0.9701`–`0.9754`** sealed pure OOD AUROC |
+| **Cloud compliance gaps, PII leaks & tamperable logs** block regulated deployments | **Zero-GPU Statutory & Authorization Gates + Post-Quantum Audit Trails:** Enforces **Saudi PDPL Article 29** residency & PII redaction, **ZATCA Phase-2 Tags `1..9`** (`/^[3][0-9]{13}[3]$/`) structural guards, **NCA ECC-2:2024**, bilingual OWASP prompt-injection checks, CIDR (`createCidrScopeRule`) & UTC (`createUtcWindowRule`) scope rules, and offline NIST FIPS 204 hybrid `ed25519+ml-dsa-65` audit verification (`verifyMlDsa65` & `audit-verify`) | **`520/520`** statutory holdout · **`120/120`** Arabic red-team · **`135/135`** FIPS 204 ACVP · **`0.0 B`** default WAN egress |
+| **Perpetual cloud API rent & monolithic 32B costs** punish high-volume Arabic and English routing | **Regional Sovereign `BYO` & Tiered Local Cascade (`4B -> 12B / 32B`):** Handles routine requests locally on an `8 GB` GPU (`<= 7,702 MiB` edge SLA) and orchestrates fail-closed escalation (`createTieredDecisionCascade` + `hardwareCeilingGuard`) to local `12B` or pooled `32B` regional models (`MBZUAI` `IFM/Jais-3-32B`, `HUMAIN` `ALLaM-7B`, `Gemma 4`) | **`75.83%`** local auto-handle at **`93.99%`** accuracy (`3,123–3,466 MiB`) · **`-82.85%`** P50 & **`-73.36%`** pooled GB-s vs `32B` · **`$0.00`** cloud API rent |
+| **Bloated dependency trees, copyleft risk & weekly classifier retraining** lock teams into fragile stacks | **100% Standalone Zero-Dep SDKs & Permissive Non-Copyleft Provenance:** Fail-closed SPDX/GGUF verification (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`) with zero third-party runtime dependencies across TypeScript and stdlib Python (`JDecisionClient` / `AsyncJDecisionClient`) and zero mandatory sibling coupling | **`0`** third-party runtime deps · **`0`** mandatory sibling coupling · **`94.8%`** schema-churn TCO saved (`$3,710` vs `$70,798/yr`) |
 
 ---
 
@@ -189,7 +191,7 @@ Paste any prompt below directly into **Claude Code, Cursor, Antigravity, Windsur
 
 ```text
 Set up J-Decision (@j-tech-sa/decision-cli) as our local zero-WAN decision control plane over llama.cpp, vLLM, or Ollama:
-1. Run `j-decision probe --backend <llama|vllm|ollama> --url http://127.0.0.1:<port> --json` (or `--socket <path.sock>`) to verify Gate-J non-copyleft provenance and System-1 candidate log-probabilities.
+1. Run `j-decision probe --backend <llama|vllm|ollama> --url http://127.0.0.1:<port> --json` (or `--socket <path.sock>`) to verify permissive non-copyleft license provenance and System-1 candidate log-probabilities.
 2. If target-domain artifacts are not fitted yet, run `j-decision calibrate` on our labeled JSONL dataset (`>= 150-300` rows recommended for tight Bonferroni LTT SAC@5% bounds) to write `calibrator.json`, `conformal.json`, and `ood-index.json`.
 3. Launch `j-decision serve --cot-mode off --risk-gate --taac-rules gcc_and_global` bound to Mode 0660 UDS (`--listen-socket`) or loopback (`--listen-host 127.0.0.1 --listen-port 4460`, plus `--listen-api-key-env` for authenticated deployments) with our fitted `--calibrator`, `--conformal`, and `--ood-index` paths.
 4. Verify `/health`, `/ready`, and a smoke `POST /v1/systemone` call return `outputTokens: 0`, `wanEgressBytes: 0`, and deterministic Layer-0 blocking on unsafe or PDPL Article 29 inputs.
@@ -251,7 +253,7 @@ tar -xzf llama-server-decisions-1.1.0-linux-x86_64-<backend>.tar.gz
 ### 2. Probe, Serve & Evaluate (`--cot-mode off` Default)
 
 ```bash
-# 1) Verify non-copyleft Gate-J provenance and OOD support
+# 1) Verify permissive non-copyleft license provenance and OOD support
 npx --yes @j-tech-sa/decision-cli probe \
   --backend llama \
   --url http://127.0.0.1:18080 \
@@ -317,7 +319,7 @@ J_DECISION_SERVER_URL=http://127.0.0.1:4460 \
 
 | Package / Artifact | Role | Runtime Dependencies | Live Registry / Release | Local Documentation |
 | :--- | :--- | :---: | :--- | :--- |
-| **`@j-tech-sa/decision`** | Calibration, Bonferroni LTT, LAC conformal, OOD ball tree, Gate-J provenance, `AbortSignal` checks | `0` | [npm `@j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/decision`** | Calibration, Bonferroni LTT, LAC conformal, OOD ball tree, permissive non-copyleft provenance, `AbortSignal` checks | `0` | [npm `@j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
 | **`@j-tech-sa/decision-llama`** | `llama.cpp`, `vLLM`, `Ollama`, Mode `0660` UDS transport, `createTieredDecisionCascade` (`4B -> 12B/32B`), `AbortSignal` | `0` | [npm `@j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
 | **`@j-tech-sa/decision-taac`** | PDPL Art. 29 / ZATCA Tags `1..9` / NCA ECC-2:2024 / CIDR & UTC guards, RiskGate, hybrid `ed25519+ml-dsa-65` audit | `0` | [npm `@j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
 | **`@j-tech-sa/decision-cli`** | `demo`, `probe`, `calibrate`, `serve`, `eval`, `verify`, `audit-verify` (`--mldsa65-pubkeys`), `validate-cal` CLI & daemon | Workspace only | [npm `@j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
@@ -328,13 +330,18 @@ J_DECISION_SERVER_URL=http://127.0.0.1:4460 \
 
 ---
 
-## The J-Tech Open-Source Ecosystem
+## The J-Tech Ecosystem
 
-| Project | License / Repository | Role |
-| :--- | :--- | :--- |
-| **`J-Decision`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) | Sovereign calibrated decision control plane, Bonferroni LTT `SAC@1%` / `SAC@5%`, `LAC` conformal sets, `pca_residual` OOD guard, and zero-dependency `@j-tech-sa/decision*` / `j-decision` SDKs. |
-| **`J-TaaC`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech-sa/taac*`) | Sovereign AI-ready application SDK & reversible `dryRun -> execute -> undo` runtime across REST/OpenAPI 3.1, progressive MCP, Auto-UI, and Mode `0660` UDS; optional `@j-tech-sa/decision-taac` bridge. |
-| **`J-Agent`** *(Optional On-Premises Sovereign Organism by `J-Tech`)* | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) | Autonomous local engineering organism (`12B · 32B · 375B · 1T+`) natively connecting to `J-Decision` and `J-TaaC` over Mode `0660` UDS at `$0.00` cloud spend and `0.0 B` WAN egress. |
+Built and maintained in Riyadh, Saudi Arabia by **`J-Tech`** ([`starify.thej.sa`](https://starify.thej.sa/)) — **`4` `Apache-2.0` open-source foundations** forming an interlocking **Sense (`J-Sigma`) → Decide (`J-Decision`) → Act (`J-TaaC`)** spine unified inside Two-Door **`J-Airlock`**, alongside **`2` permanently private sovereign commercial flagships** (`J-Agent` and `J-Cyber`) at `$0.00` recurring external AI API rent and `0.0 B` default WAN egress. **`J-Decision` runs 100% standalone** with `0` third-party runtime dependencies and `0` mandatory dependency on `J-Sigma`, `J-Airlock`, `J-TaaC`, `J-Agent`, or `J-Cyber`. Protected marks per [`TRADEMARKS.md`](TRADEMARKS.md): **`J-Tech`**, **`J-Decision`**, **`J-TaaC`**, **`J-Sigma`**, **`J-Airlock`**, **`J-Agent`**, **`J-Star`**, and **`J-Cyber`**.
+
+| Project | Role | License |
+| :--- | :--- | :---: |
+| **`J-Decision`** (`@j-tech-sa/decision*`, `j-decision`) | **Decide:** Calibrated single-pass BYO decision control plane, conformal/OOD abstention, and bilingual EN/AR compliance gates | `Apache-2.0` |
+| [**`J-Sigma`**](https://github.com/J-Tech-sa/J-Sigma) (`@j-tech-sa/sigma`) | **Sense:** Single-event Sigma-to-OCSF `6`-dialect compiler and local SQLite/DuckDB/OpenSearch evaluators | `Apache-2.0` |
+| [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech-sa/taac*`) | **Act:** Governed multi-surface tool contract engine (`1` `defineTool()` → REST/OpenAPI `3.1`, progressive MCP, strict-CSP UI, Mode `0660` UDS) | `Apache-2.0` |
+| [**`J-Airlock`**](https://github.com/J-Tech-sa/J-Airlock) (`@j-tech-sa/airlock*`) | **Unify:** Two-Door bidirectional AI operations airlock composing `J-Sigma` + `J-Decision` + `J-TaaC` with reversible PII vault and `.jflight` post-quantum custody | `Apache-2.0` |
+| **`J-Agent`** ([`starify.thej.sa`](https://starify.thej.sa/)) | Private sovereign engineering organism (`الكائن التقني`, powered by `J-Star`) | Commercial / Private |
+| **`J-Cyber`** ([`starify.thej.sa`](https://starify.thej.sa/)) | Private standalone Blue/Purple/RoE-Red SecOps control plane | Commercial / Private |
 
 ---
 

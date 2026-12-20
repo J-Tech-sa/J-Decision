@@ -328,6 +328,12 @@ const FORBIDDEN_ARABIC_BRAND_SPELLINGS = (() => {
     'ديسيشن',
     'ديسجن',
     'فويس',
+    'سيجما',
+    'سيغما',
+    'ايرلوك',
+    'إيرلوك',
+    'أيرلوك',
+    'سايبر',
   ];
   const variants = [];
   for (const prefix of prefixes) {

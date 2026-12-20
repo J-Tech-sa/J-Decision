@@ -4,7 +4,7 @@ Stdlib-only Python client for **`J-Decision`**, communicating with `j-decision s
 
 - **Python:** `>= 3.10`
 - **Registry:** [PyPI `j-decision 1.1.0`](https://pypi.org/project/j-decision/1.1.0/) (published via OIDC Trusted Publishing)
-- **Runtime Dependencies:** `0` (`asyncio`, `urllib.parse`, `http.client`, `socket`, `ssl`, `json` stdlib only)
+- **Standalone & Zero Runtime Dependencies:** `0` third-party packages (`asyncio`, `urllib.parse`, `http.client`, `socket`, `ssl`, `json` stdlib only) and `0` mandatory dependency on `J-Sigma`, `J-Airlock`, `J-TaaC`, `J-Agent`, or `J-Cyber`
 - **License:** `Apache-2.0`
 
 ---

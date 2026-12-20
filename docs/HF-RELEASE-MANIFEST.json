@@ -25,10 +25,10 @@
     "path": "docs/HF-MODEL-CARD.md",
     "hfFilename": "README.md",
     "format": "markdown",
-    "bytes": 13650,
-    "sha256": "19fb5107348b2989472e5ff7daa4bf029c949b10b371142c26d1347e953d5713",
-    "hfBytes": 13641,
-    "hfSha256": "79087a8debf424998481110b5da70bc5bf018dc3d156b4d04c7b7b26f848634e"
+    "bytes": 15854,
+    "sha256": "62b7d0a85c9bfbd245dfc66cae8b87c44d7a8dcb3412fa53488361039a81e4a6",
+    "hfBytes": 15845,
+    "hfSha256": "8be68efb5861ea9dd266624bca0727078536891f52bbe8f8e3a0906ba303cfdc"
   },
   "verifiedBenchmarks": {
     "sovereignLiveProofC": {

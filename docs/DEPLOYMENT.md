@@ -4,6 +4,21 @@ Operational guide for deploying `J-Decision v1.1.0` in air-gapped, loopback, Kub
 
 ---
 
+## Contents
+
+- [1. Network Binding, Native TLS 1.3 mTLS & Kubelet Probe Split](#1-network-binding-native-tls-13-mtls--kubelet-probe-split)
+- [2. GPU Physics, Co-Residency Matrix & Capacity Math](#2-gpu-physics-co-residency-matrix--capacity-math)
+  - [2.1 Edge vs. Escalation Memory Truth Table](#21-edge-vs-escalation-memory-truth-table)
+  - [2.2 System-1 vs. System-2 CoT (--parallel 1) Capacity Math](#22-system-1-vs-system-2-cot---parallel-1-capacity-math)
+- [3. Kubernetes HA Deployment (Deployment, PDB, NetworkPolicy, Helm Values)](#3-kubernetes-ha-deployment-deployment-pdb-networkpolicy-helm-values)
+  - [3.1 Production Deployment + PodDisruptionBudget + NetworkPolicy](#31-production-deployment--poddisruptionbudget--networkpolicy)
+  - [3.2 Helm-Ready values.yaml Profile](#32-helm-ready-valuesyaml-profile)
+- [4. Docker >= 26 internal: true vs. UDS Air-Gap Isolation](#4-docker--26-internal-true-vs-uds-air-gap-isolation)
+- [5. Air-Gap Transfer Procedure (docker save/load, .tgz, .whl, GGUF)](#5-air-gap-transfer-procedure-docker-saveload-tgz-whl-gguf)
+- [6. Bank Model Risk Management (MRM) Lifecycle & Offline Audit Verification](#6-bank-model-risk-management-mrm-lifecycle--offline-audit-verification)
+
+---
+
 ## 1. Network Binding, Native TLS 1.3 mTLS & Kubelet Probe Split
 
 - **Same-Host IPC (Preferred for Single-Node / Sidecar):** Bind `j-decision serve` to a POSIX Unix Domain Socket at Mode `0660` (`--listen-socket /run/j-decision/decision.sock`). No TCP port is opened. When running under Kubernetes `securityContext.fsGroup`, pass `--allow-fsgroup-dir` (enforces non-symlink, zero world bits `(mode & 0o007) === 0`, and `uid === getuid() || getgroups().includes(gid)` across socket directories and SIEM shadow logs).
