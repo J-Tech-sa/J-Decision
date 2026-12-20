@@ -1,6 +1,19 @@
 # Calibrating & Serving Bring-Your-Own (`BYO`) Models
 
-`J-Decision` turns **any non-copyleft, permissive open-weight model** running behind local `llama.cpp`, `vLLM`, or `Ollama` into a calibrated, OOD-aware decision engine—without fine-tuning weights or sending data over the public internet (`0.0 B` WAN egress).
+`J-Decision` turns **any non-copyleft, permissive open-weight model** — including regional Arabic sovereign models such as **`MBZUAI`'s `IFM/Jais-3-32B`** and **`HUMAIN`'s `ALLaM-7B`** as well as global open weights (`Gemma 4`, `Phi-4`, `Mistral`) — running behind local `llama.cpp`, `vLLM`, or `Ollama` into a calibrated, OOD-aware decision engine without fine-tuning weights, recurring external API rent (`$0.00`), or sending data over the public internet (`0.0 B` WAN egress).
+
+---
+
+## Contents
+
+- [1. Supported Inference Runtimes & License Provenance](#1-supported-inference-runtimes--license-provenance)
+  - [Regional & Sovereign BYO Profiles](#regional--sovereign-byo-profiles)
+  - [Permissive Non-Copyleft License Provenance Check (j-decision probe)](#permissive-non-copyleft-license-provenance-check-j-decision-probe)
+- [2. Calibration Dataset Format (examples/sample-cal.jsonl)](#2-calibration-dataset-format-examplessample-caljsonl)
+- [3. Running Calibration (j-decision calibrate)](#3-running-calibration-j-decision-calibrate)
+  - [Statistical Calibration Architecture & Minimum Sample Guidance](#statistical-calibration-architecture--minimum-sample-guidance)
+- [4. Serving Your Calibrated Model (j-decision serve)](#4-serving-your-calibrated-model-j-decision-serve)
+- [5. Architecture Trade-Off: Native Hidden States vs. Sidecar Embedder](#5-architecture-trade-off-native-hidden-states-vs-sidecar-embedder)
 
 ---
 
@@ -12,9 +25,17 @@
 | `--backend vllm` | OpenAI-compatible `v1/completions` | `logprobs` | Pair with `--ood-embedder-url` (e.g., `google/embeddinggemma-2`) |
 | `--backend ollama` | Local Ollama HTTP daemon | Token logprobs | Pair with `--ood-embedder-url` |
 
-### Gate-J Non-Copyleft Provenance Check (`j-decision probe`)
+### Regional & Sovereign BYO Profiles
 
-Before calibrating or serving, `j-decision probe` checks SPDX license provenance against the Gate-J non-copyleft allowlist (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`) and fails closed on copyleft or rejected origins (`PROVENANCE_REJECTED`):
+`J-Decision` is built for **sovereignty through integration, never vendor lock-in**: teams can pair local `J-Decision-4B` (`Q4_0`, `<= 7,702 MiB` `8 GB` edge SLA) with regional Arabic open-weight models or deploy those models directly behind `vLLM` / `llama.cpp` with **zero fine-tuning or retraining** and `0.0 B` default WAN egress:
+
+- **`MBZUAI` — `IFM/Jais-3-32B`:** Verified on local `vLLM` at **`98.00%`** accuracy (`96.00%` EN / **`100.0%`** AR, `ECE15 = 0.0146`, `100.0%` `SAC@5%` coverage, `1.0000` Near/Far OOD AUROC) and `4.55x` raw ECE reduction on `DecisionPivot-Core`. Its Arabic-optimized tokenizer (`1.25–1.35` tokens/word vs `1.85–3.80` on generic tokenizers) directly eliminates the Arabic Token Tax on Saudi/GCC statutory and business workflows.
+- **`HUMAIN` — `humain-ai/ALLaM-7B-Instruct-preview`:** Verified on local `vLLM` at **`88.00%`** accuracy (`ECE15 = 0.0270`, `74.33%` `SAC@5%` coverage, `1.0000` Near/Far OOD AUROC) and **`11.23x`** raw ECE reduction (`0.3207 -> 0.0286`) on `DecisionPivot-Core` with zero weight modification.
+- **Global Open Weights:** Verified across `microsoft/phi-4` (`95.42%`, `10.52x` ECE drop), `google/gemma-4-12b-it` (`93.83%`, `12.17x` ECE drop), and `mistralai/Mistral-7B-Instruct-v0.3` (`85.75%`, `8.72x` ECE drop). See [`docs/BENCHMARKS.md`](BENCHMARKS.md) for full sealed receipts.
+
+### Permissive Non-Copyleft License Provenance Check (`j-decision probe`)
+
+Before calibrating or serving, `j-decision probe` checks SPDX license provenance against the permissive non-copyleft allowlist (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`) and fails closed on copyleft or rejected origins (`PROVENANCE_REJECTED`):
 
 ```bash
 node packages/cli/dist/bin.js probe \

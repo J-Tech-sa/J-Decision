@@ -2,16 +2,16 @@ J-Decision (J-Tech Sovereign Calibrated Decision Engine)
 Copyright 2026 J-Tech (Saudi Arabia)
 
 This product includes software developed by J-Tech (Saudi Arabia)
-(https://github.com/J-Tech-sa/J-Decision).
+(https://github.com/J-Tech-sa/J-Decision and https://starify.thej.sa/).
 
 Brand & Trademark Notice (Apache License, Version 2.0, Section 6):
-The marks and names "J-Tech", "J-Decision", "J-Agent", "J-Star", and "J-TaaC"
-are trademarks/brand identifiers of J-Tech (Saudi Arabia)
-and must always be written in English Latin letters across all code,
-documentation, user interfaces, receipts, and logs. The Apache-2.0 License
-does not grant permission to use these trade names or trademarks except as
-required for reasonable and customary use in describing the origin of the
-Work and reproducing the content of this NOTICE file.
+The marks and names "J-Tech", "J-Decision", "J-TaaC", "J-Sigma", "J-Airlock",
+"J-Agent", "J-Star", and "J-Cyber" are trademarks/brand identifiers of J-Tech
+(Saudi Arabia) and must always be written in English Latin letters across all
+code, package metadata, documentation, user interfaces, receipts, and logs.
+The Apache-2.0 License does not grant permission to use these trade names or
+trademarks except as required for reasonable and customary use in describing
+the origin of the Work and reproducing the content of this NOTICE file.
 
 Third-Party Software Acknowledgments:
 The Python SDK (`j-decision`) carries zero external runtime PyPI dependencies and is

@@ -442,7 +442,7 @@ describe('J-Decision Constitutional Gate Verifier', () => {
     assert.ok(bad.violations.some((v) => v.includes('[ERR_PRC_ORIGIN_DENIED]')));
   });
 
-  it('rejects unspaced and hyphenated Arabic phonetic brand variants across all 7 J-Tech brands', () => {
+  it('rejects unspaced and hyphenated Arabic phonetic brand variants across all J-Tech brands (incl. J-Sigma, J-Airlock, J-Cyber)', () => {
     const root = createCleanMockWorkspace();
     try {
       const variants = [
@@ -454,6 +454,15 @@ describe('J-Decision Constitutional Gate Verifier', () => {
         ['جاي', 'ديزاين'].join('-'),
         ['جي', 'ديسيجن'].join(''),
         ['جي', 'فويس'].join(''),
+        ['جي', 'سيجما'].join(' '),
+        ['جي', 'سيغما'].join('-'),
+        ['جاي', 'سيغما'].join(''),
+        ['جي', 'ايرلوك'].join(' '),
+        ['جي', 'إيرلوك'].join('-'),
+        ['جاي', 'أيرلوك'].join(''),
+        ['جي', 'سايبر'].join(' '),
+        ['جاي', 'سايبر'].join('-'),
+        ['جيه', 'سايبر'].join(''),
       ];
       for (const variant of variants) {
         const res = auditPublishableContent(`export const x = "${variant}";\n`, 'packages/core/src/index.ts');

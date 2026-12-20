@@ -9,7 +9,8 @@
 - [1. 4-Layer Decision Control Plane](#1-4-layer-decision-control-plane)
   - [Layer Breakdown](#layer-breakdown)
 - [2. Sovereign IPC, Security & Zero-Dependency Invariants](#2-sovereign-ipc-security--zero-dependency-invariants)
-- [3. Related Documentation](#3-related-documentation)
+- [3. Standalone Posture & J-Tech 4+2 Ecosystem](#3-standalone-posture--j-tech-42-ecosystem)
+- [4. Related Documentation](#4-related-documentation)
 
 ---
 
@@ -59,11 +60,19 @@ flowchart TD
 - **Mode `0660` POSIX UDS & Loopback Isolation:** `j-decision serve` binds either `--listen-socket` (`0660` UDS) or `--listen-host 127.0.0.1` by default. Outbound adapters (`LlamaUdsHttpClient`, `createSystemOneClient`, Python `JDecisionClient`, and Python `AsyncJDecisionClient`) reject WAN targets, wildcard `0.0.0.0`/`::`, link-local metadata (`169.254.0.0/16`, `fe80::/10`), AWS IPv6 IMDS (`fd00:ec2::/32`), IPv6 `%zone` identifiers, and URL credentials (`@`), re-validating every resolved address post-DNS to prevent rebinding.
 - **Mid-Flight `AbortSignal` Socket Destruction:** TypeScript callers (`createSystemOneClient({ baseUrl, signal })`, `client.evaluate(req, { signal })`, `engine.evaluate(req, { signal })`, and `Stage0Embedder.embed(text, { signal })`) wire `AbortSignal` listeners directly to `req.destroy(abortError)` and `res.destroy(abortError)` on active HTTP/UDS sockets, check `signal?.aborted` immediately around async embedder boundaries, and remove abort listeners in `finally` paths with zero listener leaks.
 - **Zero Third-Party Runtime Dependencies:** All four npm packages (`@j-tech-sa/decision`, `@j-tech-sa/decision-llama`, `@j-tech-sa/decision-taac`, `@j-tech-sa/decision-cli` workspace-only) and Python `j-decision` (`JDecisionClient` + `AsyncJDecisionClient` built strictly on stdlib `asyncio`, `http.client`, `socket`, `ssl`, `json`) declare `0` third-party runtime dependencies, verified in CI by [`scripts/verify-gates.mjs`](../scripts/verify-gates.mjs).
-- **Gate-J Permissive Provenance:** Fails closed (`ERR_PROVENANCE_REJECTED`) on pickle payloads, malformed/oversized GGUF headers, copyleft licenses, and restricted architectures before loading local weights.
+- **Permissive Non-Copyleft License Provenance:** Fails closed (`ERR_PROVENANCE_REJECTED`) on pickle payloads, malformed/oversized GGUF headers, copyleft licenses, and restricted architectures before loading local weights.
 
 ---
 
-## 3. Related Documentation
+## 3. Standalone Posture & J-Tech 4+2 Ecosystem
+
+**`J-Decision` runs 100% standalone** with `0` third-party runtime dependencies and `0` mandatory dependency on `J-Sigma`, `J-Airlock`, `J-TaaC`, `J-Agent`, or `J-Cyber`. `@j-tech-sa/decision-taac` is an independent zero-dependency compliance and `RiskGate` package whose name reflects optional compatibility with `J-TaaC`, not a runtime requirement on `@j-tech-sa/taac`.
+
+Within the **`J-Tech`** portfolio ([`starify.thej.sa`](https://starify.thej.sa/)), `J-Decision` serves as the **Decide** foundation across **`4` `Apache-2.0` open-source foundations** — **Sense ([`J-Sigma`](https://github.com/J-Tech-sa/J-Sigma)) → Decide (`J-Decision`) → Act ([`J-TaaC`](https://github.com/J-Tech-sa/J-TaaC))**, unified inside Two-Door **[`J-Airlock`](https://github.com/J-Tech-sa/J-Airlock)** — alongside **`2` permanently private sovereign commercial flagships** (`J-Agent`, powered by `J-Star`, and `J-Cyber`).
+
+---
+
+## 4. Related Documentation
 
 - **Production Deployment & Bank MRM Lifecycle:** [`docs/DEPLOYMENT.md`](DEPLOYMENT.md)
 - **Calibration Math & Troubleshooting:** [`docs/CALIBRATION-AND-TROUBLESHOOTING.md`](CALIBRATION-AND-TROUBLESHOOTING.md)

@@ -30,7 +30,7 @@ j-decision --version
 j-decision demo --json
 ```
 
-### 2. Verify Gate-J Provenance & Backend Health (`probe`)
+### 2. Verify Permissive Non-Copyleft License Provenance & Backend Health (`probe`)
 
 ```bash
 j-decision probe \

@@ -20,7 +20,7 @@
   <a href="packages/core/package.json"><img alt="Runtime Deps: 0" src="brand/assets/badge-zero-deps.svg" height="20"></a>
   <a href="SECURITY.md"><img alt="WAN Egress: 0.0 B" src="brand/assets/badge-wan.svg" height="20"></a>
   <br>
-  <a href="README.md">English</a> · <strong>العربية</strong> · <a href="https://starify.thej.sa/">الموقع الرسمي</a>
+  <a href="README.md">English</a> · <strong>العربية</strong> · <a href="https://github.com/J-Tech-sa/J-Decision">GitHub</a> · <a href="https://github.com/J-Tech-sa/J-Decision/discussions">المناقشات</a> · <a href="https://starify.thej.sa/">الموقع الرسمي</a>
 </p>
 
 ---
@@ -33,17 +33,19 @@
 - [لماذا J-Decision؟](#لماذا-j-decision)
 - [تجربة فورية خلال 10 ثوانٍ](#تجربة-فورية-خلال-10-ثوانٍ)
   - [البناء من المصدر](#البناء-من-المصدر)
+- [كيف يعمل](#كيف-يعمل)
 - [النتائج المعتمدة (خروج شبكي خارجي 0.0 B وتكلفة سحابية $0.00)](#النتائج-المعتمدة-خروج-شبكي-خارجي-00-b-وتكلفة-سحابية-000)
   - [1. الإثبات السيادي المباشر (Proof C v2 — 600 طلب / 1,800 قرار محلياً بالكامل)](#1-الإثبات-السيادي-المباشر-proof-c-v2--600-طلب--1800-قرار-محلياً-بالكامل)
   - [2. مجموعة التقييم المغلقة ثنائية اللغة (J-Decision-Bench-AR-EN، 700 اختبار + 200 OOD)](#2-مجموعة-التقييم-المغلقة-ثنائية-اللغة-j-decision-bench-ar-en-700-اختبار--200-ood)
+- [مقارنة معمارية رباعية](#مقارنة-معمارية-رباعية)
 - [إعداد J-Decision عبر وكيلك الذكي](#إعداد-j-decision-عبر-وكيلك-الذكي)
   - [توجيه 1 — تشغيل نموذج محلي معاير (llama.cpp أو vLLM أو Ollama)](#توجيه-1--تشغيل-نموذج-محلي-معاير-llamacpp-أو-vllm-أو-ollama)
   - [توجيه 2 — إضافة الامتثال الحتمي وبوابة المخاطر (@j-tech-sa/decision + @j-tech-sa/decision-taac)](#توجيه-2--إضافة-الامتثال-الحتمي-وبوابة-المخاطر-j-tech-sadecision--j-tech-sadecision-taac)
   - [توجيه 3 — ربط خدمات Python (AsyncJDecisionClient / JDecisionClient)](#توجيه-3--ربط-خدمات-python-asyncjdecisionclient--jdecisionclient)
 - [البدء السريع بالتشغيل المحلي (Q4_0 مع --cot-mode off)](#البدء-السريع-بالتشغيل-المحلي-q4_0-مع---cot-mode-off)
 - [الحزم والوثائق](#الحزم-والوثائق)
-- [الأدلة والوثائق والمنظومة](#الأدلة-والوثائق-والمنظومة)
-- [منظومة J-Tech مفتوحة المصدر](#منظومة-j-tech-مفتوحة-المصدر)
+- [الأدلة والوثائق التقنية](#الأدلة-والوثائق-التقنية)
+- [منظومة J-Tech](#منظومة-j-tech)
 - [الأمن والحوكمة والترخيص](#الأمن-والحوكمة-والترخيص)
 
 ---
@@ -51,6 +53,8 @@
 > **خط الأساس المعتمد:** **`v1.1.0`** · متاح مباشرة على [**`npm`** (`@j-tech-sa/decision*`, `4 / 4` مع إثبات `Sigstore`)](https://www.npmjs.com/org/j-tech-sa) · [**`PyPI`** (`j-decision 1.1.0` عبر `OIDC Trusted Publishing`)](https://pypi.org/project/j-decision/1.1.0/) · [**إصدار GitHub `v1.1.0`** (`12` ملفاً موقّعاً بـ `Cosign` لمعماريات `CPU` و`Vulkan` و`CUDA` مع فواتير `CycloneDX`)](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) · **صور حاويات `GHCR` عامة ومتاحة للسحب دون مصادقة** (`ghcr.io/j-tech-sa/j-decision:1.1.0` و`:latest` و`llama-decisions:1.1.0-cpu|cuda`) · **متاح على [`Hugging Face` (`J-Tech-sa/J-Decision-4B`، `25 / 25` ملفاً مرخصاً `Apache-2.0` — تبقى أوزان النموذج وملفات `artifacts-v1/` دون تغيير عند `v1.0.0`)](https://huggingface.co/J-Tech-sa/J-Decision-4B)** · **`0` اعتماديات وقت تشغيل خارجية** · خروج شبكي افتراضي **`0.0 B`** · ترخيص **`Apache-2.0`**
 
 ## التثبيت السريع
+
+**حوّل أي نموذج مفتوح الأوزان متوافق — بما في ذلك النماذج العربية الإقليمية الرائدة مثل `ALLaM-7B` من `HUMAIN` و`IFM/Jais-3-32B` من `MBZUAI` والنماذج العالمية المفتوحة (`Gemma 4` و`Phi-4` و`Mistral`) أو `J-Decision-4B` — إلى طبقة تحكم سيادية ومعايرة للقرارات بالعربية والإنجليزية عبر `llama.cpp` أو `vLLM` أو `Ollama` دون توليد رموز (`0` رموز مخرجات)، وبصفر اعتماديات خارجية، وخروج شبكي افتراضي `0.0 B`، وكلفة API خارجية `$0.00`. يعمل `J-Decision` بشكل مستقل بنسبة `100%` دون أي ارتباط إلزامي بـ `J-Sigma` أو `J-Airlock` أو `J-TaaC` أو `J-Agent` أو `J-Cyber`.**
 
 ثبّت حزم `TypeScript` (`Node.js >= 22.18.0`) أو حزمة `Python` (`>= 3.10`) مباشرةً دون استنساخ المستودع:
 
@@ -84,13 +88,15 @@ hf download J-Tech-sa/J-Decision-4B --include "j-decision-4b-q4_0.gguf*" --inclu
 
 ## لماذا J-Decision؟
 
-تُنتج النماذج اللغوية التوليدية نصوصاً مقنعة حتى عند غياب الثقة الإحصائية أو عند خروج المدخلات عن نطاق التدريب. يقوم **`J-Decision`** بتغليف أي بنية استدلال سيادية محلية (`J-Decision-4B` أو أي نموذج مفتوح متوافق عبر `llama.cpp` / `vLLM` / `Ollama`) وتحويلها إلى **طبقة تحكم ومعايرة رياضية للقرارات** تعمل بالكامل دون أي اتصال سحابي (`0.0 B` خروج شبكي خارجي):
+تُنتج النماذج اللغوية التوليدية نصوصاً مقنعة حتى عند غياب الثقة الإحصائية أو خروج المدخلات عن نطاق التدريب، بينما تفرض واجهات القرارات السحابية المستأجرة فواتير متكررة ومخاطر إقامة بيانات و«ضريبة الرموز العربية». يقوم **`J-Decision`** بتغليف أي نموذج مفتوح الأوزان متوافق (`HUMAIN` أو `MBZUAI` أو النماذج العالمية المفتوحة أو `J-Decision-4B`) عبر `llama.cpp` أو `vLLM` أو `Ollama` وتحويله إلى **طبقة تحكم سيادية ومعايرة للقرارات** تعمل **بشكل مستقل بنسبة `100%`** ودون أي اتصال خارجي:
 
-- **معايرة رياضية وتغطية ثقة مضمونة (`SAC@1%` و `SAC@5%` و `LAC Conformal`):** حساب احتمالات الخيارات مباشرةً عبر الاحتمالات اللوغاريتمية (`0` رموز مخرجات في مسار النظام الأول `System-1`)، مع معايرة درجة الحرارة الطبقية خارج العينة، وحدود خطأ مضمونة عبر `Bonferroni LTT`، ومجموعات تنبؤ متوافقة (`LAC`).
-- **كشف الانحراف خارج التوزيع (`OOD`) بالبصمة الداخلية (`pca_residual`):** إسقاط متجهات الحالة المخفية عبر مصفوفة `Whitened Mahalanobis` لإيقاف القرارات غير المألوفة أو المتعارضة تلقائياً قبل التنفيذ (`ABSTAIN / OOD_MANIFOLD_SHIFT`).
-- **حوكمة وامتثال تنظيمي فوري (`Layer 0`) وسجلات تدقيق مقاومة للحوسبة الكمية:** فحص حتمي قبل الاستدلال وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)** لسيادة البيانات وحجب البيانات الشخصية غير المقنّعة، وقواعد **المرحلة الثانية لهيئة الزكاة والضريبة والجمارك (`ZATCA Phase-2 Tags 1..9` / `/^[3][0-9]{13}[3]$/`)**، وضوابط **الهيئة الوطنية للأمن السيبراني (`NCA ECC-2:2024`)**، مع تكافؤ النفي السياقي ثنائي اللغة، وقواعد نطاق الشبكة (`createCidrScopeRule`) ونوافذ التفويض الزمنية (`createUtcWindowRule`)، وتوقيع وتحقق هجين (`ed25519+ml-dsa-65` / `NIST FIPS 204`) دون اتصال عبر `verifyMlDsa65` و`audit-verify --mldsa65-pubkeys`.
-- **تدرج سيادي ذكي (`createTieredDecisionCascade` — `Tier 1 -> Tier 2`):** معالجة **`75.83%`** من الطلبات محلياً بدقة حسم محلي **`93.99%`** وصفر إنذارات كاذبة حميدة (`0/360`) على بطاقة `8 GB` بتكلفة سحابية **`$0.00`**، وتصعيد الحالات الصعبة أو الخارجة عن النطاق فقط مع حماية حتمية لسقف ذاكرة البطاقة المحلية (`hardwareCeilingGuard`) إلى نماذج محلية `12B` أو حوض بعيد `32B` (`IFM/Jais-3-32B` أو `google/gemma-4-12b-it`).
-- **تحقق صارم من الرخص غير العدائية (`Gate J`) وعملاء أصليون دون اعتماديات:** حظر الاعتماديات المقيدة (`GPL`/`AGPL`/`SSPL`) مع عملاء `TypeScript` (مع إيقاف المقابس فوراً عبر `AbortSignal`) وعملاء `Python` المتزامن وغير المتزامن (`JDecisionClient` و`AsyncJDecisionClient` عبر `asyncio`) دون أي اعتماديات وقت تشغيل خارجية.
+| ما الذي يتعطل بدون J-Decision | ما الذي يقدمه J-Decision | المقياس المعتمد |
+| :--- | :--- | :--- |
+| **التخمينات غير المعايرة تُنفّذ قرارات خاطئة بصمت** دون سقف خطأ رياضي مضمون | **سقوف خطأ مضمونة وامتناع آمن عند الشك:** يحسب احتمالات الخيارات في تمريرة واحدة (`0` رموز مخرجات في مسار `System-1`) مع معايرة درجة الحرارة الطبقية خارج العينة، وحدود `Bonferroni LTT` (`SAC@1%` / `SAC@5%`)، ومجموعات `LAC` المتوافقة لتصعيد الحالات الغامضة بدلاً من التخمين | **`93.14%`–`94.00%`** في التقييم المغلق (`98.08%` في التحقق الموسّع) · **`0/360`** إنذاراً كاذباً حميداً (`Proof C v2`) · خفض خطأ المعايرة **`4.55x–12.17x`** عبر `5/5` نماذج `BYO` |
+| **المدخلات غير المألوفة أو الهجومية تمر عبر الموجهات الثابتة** وتفسد القرارات الإنتاجية | **كشف الانحراف خارج التوزيع (`OOD`) قبل التنفيذ:** يُسقط الحالة المخفية للطبقة `23` (أو متجهات التضمين المحلية) عبر شجرة `pca_residual Whitened Mahalanobis` للامتناع الآمن قبل تنفيذ أي إجراء غير موثوق | تصعيد **`100.0%` (`90/90`)** من حالات `OOD` (`AUROC 1.0000` في `Proof C v2`) · **`0.9701`–`0.9754`** `AUROC` في التقييم المغلق |
+| **فجوات الامتثال السحابي وتسرب البيانات وسجلات التدقيق القابلة للتلاعب** تعيق الاعتماد المؤسسي | **بوابات امتثال وتفويض حتمية (`0 ms` GPU) وسجلات ما بعد الكم:** يفرض ضوابط **المادة 29 من نظام حماية البيانات الشخصية السعودي (`PDPL Article 29`)**، والتحقق الهيكلي من **وسوم `ZATCA Phase-2 Tags 1..9`** (`/^[3][0-9]{13}[3]$/`)، وضوابط **`NCA ECC-2:2024`**، وحراس `OWASP` ثنائيي اللغة، وقواعد النطاق الشبكي (`createCidrScopeRule`) والنوافذ الزمنية (`createUtcWindowRule`)، والتحقق الهجين **`ed25519+ml-dsa-65`** (`NIST FIPS 204`) دون اتصال | **`520/520`** امتثالاً تنظيمياً · **`120/120`** اختباراً عدائياً بالعربية · **`135/135`** متجه `FIPS 204 ACVP` · **`0.0 B`** خروج شبكي افتراضي |
+| **إيجار واجهات API السحابية المتكرر وضريبة الرموز العربية** يرفعان الكلفة في التوجيه عالي الحجم | **نماذج `BYO` إقليمية سيادية وتدرج محلي ذكي (`4B -> 12B / 32B`):** يحسم الطلبات الروتينية محلياً على بطاقة `8 GB` (`<= 7,702 MiB`) ويصعّد الحالات الصعبة أو الخارجة عن النطاق فقط عبر `createTieredDecisionCascade` (مع حماية `hardwareCeilingGuard`) إلى نماذج محلية `12B` أو حوض `32B` مثل `IFM/Jais-3-32B` من `MBZUAI` أو `ALLaM-7B` من `HUMAIN` أو `Gemma 4` | حسم **`75.83%`** محلياً بدقة **`93.99%`** (`3,123–3,466 MiB`) · خفض **`-82.85%`** في زمن `P50` و**`-73.36%`** في `GB-s` الموزون مقابل `32B` · كلفة API خارجية **`$0.00`** |
+| **سلاسل الاعتماديات المتضخمة ومخاطر التراخيص المقيدة وإعادة التدريب الأسبوعية** تقيّد الفرق الهندسية | **حزم مستقلة `100%` بصفر اعتماديات وتحقق صارم من الرخص غير المقيدة:** فحص منشأ `SPDX` وملفات `GGUF` بالرفض الآمن (`MIT` و`Apache-2.0` و`BSD-3-Clause` و`ISC` و`0BSD` و`Unlicense` و`CC0-1.0`) مع صفر اعتماديات وقت تشغيل خارجية في `TypeScript` و`Python` (`JDecisionClient` / `AsyncJDecisionClient`) وصفر ارتباط إلزامي بالمنتجات الشقيقة | **`0`** اعتماديات وقت تشغيل خارجية · **`0`** ارتباط إلزامي شقيق · توفير **`94.8%`** من كلفة إعادة التدريب (`$3,710` مقابل `$70,798/سنة`) |
 
 ---
 
@@ -116,6 +122,26 @@ cd J-Decision
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 node packages/cli/dist/bin.js demo --json
+```
+
+</div>
+
+---
+
+## كيف يعمل
+
+<div dir="ltr">
+
+```mermaid
+flowchart LR
+    Req["Structured Decision Request\n(context + boolean / choice / score questions)"] --> L0["Layer-0 Deterministic Rules\n(PDPL Art. 29 · ZATCA Tags 1..9 · NCA ECC-2:2024)"]
+    L0 -->|Hard Violation| Deny["Instant Block\n(DETERMINISTIC_RULE_BLOCK · 0 ms GPU)"]
+    L0 -->|Clean| OOD["Native Hidden-State OOD Guard\n(PCA-Residual Whitened Mahalanobis <= tau)"]
+    OOD -->|"Distance > tau"| Abstain["Safe Escalation\n(OOD_MANIFOLD_SHIFT -> 12B / 32B Tier 2)"]
+    OOD -->|In-Domain| Clf["System-1 Constrained Classifier\n(--cot-mode off · 0 output tokens)"]
+    Clf --> Cal["Out-of-Fold Stratified Calibration\n+ Bonferroni LTT + LAC Conformal Set"]
+    Cal -->|"Singleton & Above Threshold"| Allow["Local Decision\n(DECIDED / CLEAR_ALLOW)"]
+    Cal -->|Ambiguous Set or Low Confidence| Abstain
 ```
 
 </div>
@@ -148,51 +174,51 @@ node packages/cli/dist/bin.js demo --json
 
 ---
 
+## مقارنة معمارية رباعية
+
+| القدرة | `J-Decision` (`v1.1.0`) | مصنفات التشفير المحلية (`MARBERTv2` / `ModernBERT` + `MAPIE`) | المفككات المقيّدة (`Outlines` / `JSON Schema`) | واجهات السحابة الحدودية (`Gemini Decision-1` / `3.1 Pro`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **النشر والسيادة** | **`0.0 B` خروج شبكي** · مقابس `Mode 0660 UDS` · سقف `<= 7,702 MiB` (`Q4_0` `3,123–3,466 MiB`) | `0.0 MiB` GPU (`6.43 ms` `MARBERTv2` INT8 على CPU)، تتطلب إعادة تدريب عند تغيّر التسميات (`>= 2` تعديل/سنة) | GPU محلي، تمريرات فك تشفير متعددة (`JSON 32B` يخفض استرجاع الفخاخ إلى `80.67%`) | واجهة سحابية خارجية · تتعارض مع الإقامة الصارمة لـ **المادة 29 من نظام حماية البيانات الشخصية السعودي (`PDPL Article 29`)** |
+| **مخططات ديناميكية دون تدريب (`boolean` / `choice` / `score`)** | أصلية عبر التمرير الفردي للاحتمالات اللوغاريتمية + `Radix-62` (`<= 2` تمريرة حتى `K=255`) | غير قابلة للتطبيق على مخططات ديناميكية جديدة (`K=100..255`)؛ وتأخر `NLI` بمقدار `36.5–72.5 pp` | تتطلب تصريف المخطط وتمريرات توليد | أصلية عبر واجهة API السحابية |
+| **حدود الشك والمخاطر المعايرة جاهزةً** | معايرة درجة الحرارة خارج العينة + `Bonferroni LTT` (`SAC@1%`/`5%`) + تنبؤ `LAC` متوافق | تتطلب تقسيماً منفصلاً لكل مهمة (`ECE 0.1284–0.1725`) | احتمالات خام غير معايرة | غير معايرة (`Gemini 3.1 Pro` `ECE 0.1333` على `AR-EN`) دون تغليف |
+| **كشف الانحراف الداخلي (`OOD`)** | شجرة `pca_residual Whitened Mahalanobis` (`AUROC 0.975–1.000`، و`100%` في `Proof C`) | ضعف كشف الانحراف القريب (`AUROC 0.600–0.748`) | غير مدمج | غير مكشوف عبر الواجهة |
+| **الضوابط التنظيمية السعودية والمؤسسية** | قواعد حتمية لـ **`PDPL Article 29`** و**`ZATCA Tags 1..9`** (`/^[3][0-9]{13}[3]$/`) و**`NCA ECC-2:2024`** | شيفرة مخصصة على طبقة التطبيق | شيفرة مخصصة على طبقة التطبيق | شيفرة مخصصة على طبقة التطبيق |
+
+---
+
 ## إعداد J-Decision عبر وكيلك الذكي
 
 انسخ أي أمر توجيهي أدناه مباشرةً إلى **Claude Code أو Cursor أو Antigravity أو Windsurf أو Codex أو Copilot أو `J-Agent`** (راجع [`SECURITY.md`](SECURITY.md) لحدود الثقة وسيادة البيانات):
 
 ### توجيه 1 — تشغيل نموذج محلي معاير (`llama.cpp` أو `vLLM` أو `Ollama`)
 
-<div dir="ltr">
-
 ```text
-Set up J-Decision (@j-tech-sa/decision-cli) as our local zero-WAN decision control plane over llama.cpp, vLLM, or Ollama:
-1. Run `j-decision probe --backend <llama|vllm|ollama> --url http://127.0.0.1:<port> --json` (or `--socket <path.sock>`) to verify Gate-J non-copyleft provenance and System-1 candidate log-probabilities.
-2. If target-domain artifacts are not fitted yet, run `j-decision calibrate` on our labeled JSONL dataset (`>= 150-300` rows recommended for tight Bonferroni LTT SAC@5% bounds) to write `calibrator.json`, `conformal.json`, and `ood-index.json`.
-3. Launch `j-decision serve --cot-mode off --risk-gate --taac-rules gcc_and_global` bound to Mode 0660 UDS (`--listen-socket`) or loopback (`--listen-host 127.0.0.1 --listen-port 4460`, plus `--listen-api-key-env` for authenticated deployments) with our fitted `--calibrator`, `--conformal`, and `--ood-index` paths.
-4. Verify `/health`, `/ready`, and a smoke `POST /v1/systemone` call return `outputTokens: 0`, `wanEgressBytes: 0`, and deterministic Layer-0 blocking on unsafe or PDPL Article 29 inputs.
+أعدّ J-Decision (@j-tech-sa/decision-cli) كطبقة تحكم محلية للقرارات بصفر خروج شبكي فوق llama.cpp أو vLLM أو Ollama:
+1. نفّذ `j-decision probe --backend <llama|vllm|ollama> --url http://127.0.0.1:<port> --json` (أو `--socket <path.sock>`) للتحقق من منشأ الرخص المفتوحة غير المقيدة واحتمالات System-1 اللوغاريتمية.
+2. إذا لم تُجهّز ملفات المعايرة لنطاقك بعد، نفّذ `j-decision calibrate` على ملف JSONL المصنّف (يُوصى بـ >= 150-300 سجل لحدود Bonferroni LTT SAC@5% دقيقة) لإنشاء `calibrator.json` و`conformal.json` و`ood-index.json`.
+3. شغّل `j-decision serve --cot-mode off --risk-gate --taac-rules gcc_and_global` مربوطاً بمقبس Mode 0660 UDS (`--listen-socket`) أو المضيف المحلي (`--listen-host 127.0.0.1 --listen-port 4460` مع `--listen-api-key-env` عند تفعيل المصادقة) مع تمرير مسارات `--calibrator` و`--conformal` و`--ood-index`.
+4. تحقق من استجابة `/health` و`/ready` واختبار `POST /v1/systemone` بإرجاع `outputTokens: 0` و`wanEgressBytes: 0` والحجب الحتمي في Layer-0 للبيانات غير الآمنة أو المخالفة للمادة 29 من نظام حماية البيانات الشخصية السعودي (PDPL Article 29).
 ```
-
-</div>
 
 ### توجيه 2 — إضافة الامتثال الحتمي وبوابة المخاطر (`@j-tech-sa/decision` + `@j-tech-sa/decision-taac`)
 
-<div dir="ltr">
-
 ```text
-Integrate @j-tech-sa/decision and @j-tech-sa/decision-taac into our TypeScript backend for deterministic policy gating and Saudi PDPL Article 29 PII redaction:
-1. Build Layer-0 compliance rules with `createComplianceRulePack({ preset: 'gcc_and_global' })` and wire them into `createDecisionEngine({ deterministicRules, usePriorDebiasing: false })`.
-2. Gate every model verdict fail-closed with `createDecisionRiskGate({ singletonConfidenceThreshold })` (`allow` | `stepUp` | `deny`), binding audit logs to `gateReceiptSha256`.
-3. Scrub raw identifiers before persistence or escalation using `redactUnmaskedPii(text, { hashSalt })` (with `hashSalt.length >= 32`; pass `{ includeCorporateTin: true }` whenever corporate 15-digit ZATCA VAT TINs should also be redacted).
-4. Add unit tests verifying PDPL Article 29 blocking, ZATCA Phase-2 Tags 1..9 structural validation, and 0.0 B unmasked PII leakage.
+ادمج @j-tech-sa/decision و@j-tech-sa/decision-taac في خادم TypeScript الخاص بنا لتطبيق حوكمة السياسات الحتمية وتقنيع البيانات الشخصية وفق المادة 29 من نظام حماية البيانات الشخصية السعودي (PDPL Article 29):
+1. أنشئ قواعد الامتثال لطبقة Layer-0 عبر `createComplianceRulePack({ preset: 'gcc_and_global' })` واربطها في `createDecisionEngine({ deterministicRules, usePriorDebiasing: false })`.
+2. قيّد كل حكم صادر عن النموذج بالرفض الآمن عبر `createDecisionRiskGate({ singletonConfidenceThreshold })` (`allow` | `stepUp` | `deny`) مع ربط سجلات التدقيق ببصمة `gateReceiptSha256`.
+3. نقّح المعرّفات الخام قبل التخزين أو التصعيد باستخدام `redactUnmaskedPii(text, { hashSalt })` (مع `hashSalt.length >= 32`؛ ومرّر `{ includeCorporateTin: true }` عند الرغبة في تقنيع الرقم الضريبي المؤسسي لـ ZATCA المكوّن من 15 خانة).
+4. أضف اختبارات وحدة تتحقق من حجب مخالفات PDPL Article 29، والفحص الهيكلي لوسوم ZATCA Phase-2 Tags 1..9، وصفر تسرب (0.0 B) للبيانات الشخصية غير المقنّعة.
 ```
-
-</div>
 
 ### توجيه 3 — ربط خدمات Python (`AsyncJDecisionClient` / `JDecisionClient`)
 
-<div dir="ltr">
-
 ```text
-Connect our Python service to the local J-Decision control plane using the stdlib-only `j-decision` SDK:
-1. Instantiate `AsyncJDecisionClient` (asyncio/FastAPI) or `JDecisionClient` (sync workers) targeting Mode 0660 UDS (`socket_path="/run/j-decision/decision.sock"`) or loopback HTTP (`base_url="http://127.0.0.1:4460"`, passing `api_key` when enabled on `j-decision serve`).
-2. Call `client.evaluate(...)` with `cot_policy=CotPolicy(mode="off")` and `noul_question` / `choice_question` / `score_question` schemas, inspecting `verdict.status`, `verdict.gate.action`, and `verdict.ood`.
-3. Preserve fail-closed handling (`WanEgressForbiddenError`, `JDecisionHttpError`) so non-local hosts are rejected by default and `stepUp` / `deny` outcomes never auto-execute mutating actions.
-4. Verify `python3 -m unittest discover -s sdks/python/tests -v` passes offline with 0 third-party dependencies.
+اربط خدمة Python الخاصة بنا بطبقة التحكم المحلية لـ J-Decision باستخدام حزمة `j-decision` المعتمدة على المكتبة القياسية فقط:
+1. أنشئ `AsyncJDecisionClient` (لتطبيقات asyncio/FastAPI) أو `JDecisionClient` (للعمليات المتزامنة) نحو مقبس Mode 0660 UDS (`socket_path="/run/j-decision/decision.sock"`) أو HTTP المحلي (`base_url="http://127.0.0.1:4460"` مع تمرير `api_key` عند تفعيله في `j-decision serve`).
+2. استدعِ `client.evaluate(...)` مع `cot_policy=CotPolicy(mode="off")` ومخططات `noul_question` / `choice_question` / `score_question`، وافحص `verdict.status` و`verdict.gate.action` و`verdict.ood`.
+3. حافظ على التعامل بالرفض الآمن (`WanEgressForbiddenError` و`JDecisionHttpError`) بحيث تُرفض المضيفات غير المحلية افتراضياً ولا تُنفّذ نتائج `stepUp` / `deny` أي إجراءات تغييرية تلقائياً.
+4. تحقق من نجاح `python3 -m unittest discover -s sdks/python/tests -v` دون اتصال خارجي وبصفر اعتماديات خارجية.
 ```
-
-</div>
 
 ---
 
@@ -269,14 +295,14 @@ asyncio.run(main())
 
 | الحزمة / الدليل | الدور التشغيلي | الاعتماديات الخارجية | السجل المباشر | الوثائق المحلية |
 | :--- | :--- | :---: | :--- | :--- |
-| **`@j-tech-sa/decision`** | المعايرة الطبقية، `Bonferroni LTT`، التنبؤ المتوافق `LAC`، كشف `OOD`، التحقق من المنشأ `Gate-J` | `0` | [`npm @j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/decision`** | المعايرة الطبقية، `Bonferroni LTT`، التنبؤ المتوافق `LAC`، كشف `OOD`، التحقق من منشأ الرخص المفتوحة غير المقيدة | `0` | [`npm @j-tech-sa/decision`](https://www.npmjs.com/package/@j-tech-sa/decision) | [`packages/core/README.md`](packages/core/README.md) |
 | **`@j-tech-sa/decision-llama`** | محولات `llama.cpp` و`vLLM` و`Ollama`، ومقابس `Mode 0660 UDS`، والتدرج `createTieredDecisionCascade`، وإيقاف `AbortSignal` | `0` | [`npm @j-tech-sa/decision-llama`](https://www.npmjs.com/package/@j-tech-sa/decision-llama) | [`packages/llama-cpp/README.md`](packages/llama-cpp/README.md) |
 | **`@j-tech-sa/decision-taac`** | قواعد `PDPL Art. 29` و`ZATCA Tags 1..9` و`NCA ECC-2:2024` و`CIDR/UTC`، وبوابة المخاطر، وتدقيق `ed25519+ml-dsa-65` | `0` | [`npm @j-tech-sa/decision-taac`](https://www.npmjs.com/package/@j-tech-sa/decision-taac) | [`packages/taac/README.md`](packages/taac/README.md) |
 | **`@j-tech-sa/decision-cli`** | أوامر `demo` و`probe` و`calibrate` و`serve` و`eval` و`verify` و`audit-verify` (`--mldsa65-pubkeys`) و`validate-cal` | حزم النطاق فقط | [`npm @j-tech-sa/decision-cli`](https://www.npmjs.com/package/@j-tech-sa/decision-cli) | [`packages/cli/README.md`](packages/cli/README.md) |
 | **`j-decision` (`Python`)** | عملاء `JDecisionClient` و`AsyncJDecisionClient` عبر المكتبة القياسية فقط | `0` | [`PyPI j-decision 1.1.0`](https://pypi.org/project/j-decision/1.1.0/) | [`sdks/python/README.md`](sdks/python/README.md) |
 | **`llama-server-decisions`** | ملفات `Linux x86_64` (`cpu`، `vulkan`، `cuda sm_75..sm_120a`) مع توقيع `Cosign` و`SBOM` | `llama.cpp` (`MIT`) | [إصدار GitHub `v1.1.0`](https://github.com/J-Tech-sa/J-Decision/releases/tag/v1.1.0) | [`cpp-patch/README.md`](cpp-patch/README.md) |
 
-## الأدلة والوثائق والمنظومة
+## الأدلة والوثائق التقنية
 
 تم تطوير **`J-Decision`** بواسطة **`J-Tech`** بصفته طبقة تحكم ومعايرة مستقلة ومرخصة بالكامل تحت **`Apache-2.0`** لتعمل محلياً وبلا أي اعتماديات خارجية:
 
@@ -290,13 +316,18 @@ asyncio.run(main())
 
 ---
 
-## منظومة J-Tech مفتوحة المصدر
+## منظومة J-Tech
 
-| المشروع | الترخيص / المستودع | الدور |
-| :--- | :--- | :--- |
-| **`J-Decision`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) | منصة تحكم سيادية ومعايرة للقرارات، بحدود `SAC@1%` / `SAC@5%` عبر `Bonferroni LTT`، وتنبؤ `LAC` متوافق، وكشف `pca_residual OOD`، وحزم `@j-tech-sa/decision*` و `j-decision` دون أي اعتماديات. |
-| **`J-TaaC`** | `Apache-2.0` · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) | حزمة تطوير تطبيقات سيادية جاهزة للذكاء الاصطناعي مع مسار تنفيذ عكسي `dryRun -> execute -> undo` عبر `REST/OpenAPI 3.1` و `MCP` التدريجي و `Auto-UI` ومقابس `Mode 0660 UDS`، وجسر `@j-tech-sa/decision-taac` الاختياري. |
-| **`J-Agent`** *(كائن سيادي اختياري محلي من `J-Tech`)* | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) | كائن هندسي ذكي يعمل محلياً (`12B · 32B · 375B · 1T+`) ويتكامل أصلاً مع `J-Decision` و `J-TaaC` عبر مقابس `Mode 0660 UDS` بتكلفة سحابية `$0.00` وخروج شبكي `0.0 B`. |
+طُوّرت المنظومة وتُدار في الرياض، المملكة العربية السعودية تحت علامة **`J-Tech`** ([`starify.thej.sa`](https://starify.thej.sa/)) — **`4` أُسس مفتوحة المصدر بترخيص `Apache-2.0`** تشكّل سلسلة متكاملة: **استشعار (`J-Sigma`) ← قرار (`J-Decision`) ← تنفيذ (`J-TaaC`)** موحّدة داخل بوابة **`J-Airlock`** ثنائية الأبواب، إلى جانب **ركيزتَين تجاريّتَين سياديّتَين خاصّتَين** (`J-Agent` و`J-Cyber`) بكلفة API خارجية `$0.00` وخروج شبكي افتراضي `0.0 B`. يعمل **`J-Decision` بشكل مستقل بنسبة `100%`** بصفر اعتماديات وقت تشغيل خارجية ودون أي ارتباط إلزامي بـ `J-Sigma` أو `J-Airlock` أو `J-TaaC` أو `J-Agent` أو `J-Cyber`. العلامات المحمية وفق [`TRADEMARKS.md`](TRADEMARKS.md) هي **`J-Tech`** و**`J-Decision`** و**`J-TaaC`** و**`J-Sigma`** و**`J-Airlock`** و**`J-Agent`** و**`J-Star`** و**`J-Cyber`**:
+
+| المشروع | الدور | الترخيص |
+| :--- | :--- | :---: |
+| **`J-Decision`** (`@j-tech-sa/decision*`، `j-decision`) | **قرار:** طبقة تحكم سيادية معايرة لنماذج `BYO` بتمريرة واحدة مع كشف `OOD` وبوابات امتثال عربية وإنجليزية | `Apache-2.0` |
+| [**`J-Sigma`**](https://github.com/J-Tech-sa/J-Sigma) (`@j-tech-sa/sigma`) | **استشعار:** مصرّف قواعد Sigma إلى OCSF عبر `6` لهجات ومحركات SQLite/DuckDB/OpenSearch المحلية | `Apache-2.0` |
+| [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`@j-tech-sa/taac*`) | **تنفيذ:** محرك عقود الأدوات متعدد الأسطح (`defineTool()` واحد ← REST/OpenAPI `3.1`، وMCP التدريجي، وواجهة Strict-CSP، ومقابس `Mode 0660 UDS`) | `Apache-2.0` |
+| [**`J-Airlock`**](https://github.com/J-Tech-sa/J-Airlock) (`@j-tech-sa/airlock*`) | **توحيد:** بوابة عمليات الذكاء الاصطناعي ثنائية الأبواب التي تجمع `J-Sigma` و`J-Decision` و`J-TaaC` مع خزنة خصوصية قابلة للعكس وسلسلة `.jflight` ما بعد الكم | `Apache-2.0` |
+| **`J-Agent`** ([`starify.thej.sa`](https://starify.thej.sa/)) | الكائن الهندسي السيادي الخاص (`الكائن التقني`، مدعوم بـ `J-Star`) | تجاري / خاص |
+| **`J-Cyber`** ([`starify.thej.sa`](https://starify.thej.sa/)) | منصة العمليات الأمنية السيادية المستقلة (`Blue/Purple/RoE-Red`) | تجاري / خاص |
 
 ---
 

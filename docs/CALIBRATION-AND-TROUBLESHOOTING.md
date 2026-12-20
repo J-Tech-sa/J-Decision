@@ -4,6 +4,17 @@ Practical engineering reference for sizing Bring-Your-Own (`BYO`) calibration sp
 
 ---
 
+## Contents
+
+- [1. BYO Calibration Sizing (|Lambda| = 20 Bonferroni LTT)](#1-byo-calibration-sizing-lambda--20-bonferroni-ltt)
+  - [Why "singletonConfidenceThreshold": null Appears](#why-singletonconfidencethreshold-null-appears)
+- [2. Cross-Domain OOD Recalibration (j-decision calibrate)](#2-cross-domain-ood-recalibration-j-decision-calibrate)
+- [3. Quantization-Matched Artifacts & GPU / CoT Pool Hygiene](#3-quantization-matched-artifacts--gpu--cot-pool-hygiene)
+- [4. Error & Reason Code Troubleshooting Matrix](#4-error--reason-code-troubleshooting-matrix)
+- [5. Related Guides](#5-related-guides)
+
+---
+
 ## 1. BYO Calibration Sizing (`|Lambda| = 20` Bonferroni LTT)
 
 `j-decision calibrate` fits stratified 5-fold out-of-fold temperatures (`calibrator.json`), LAC/RAPS split-conformal quantiles plus Bonferroni Learn-then-Test (`LTT`) acceptance thresholds (`conformal.json`), and a whitened Mahalanobis ball tree (`ood-index.json`).
@@ -63,7 +74,7 @@ If serving stock `vLLM` or `Ollama` without native Layer-23 extraction, pass `--
 
 | Code / Status | Layer / Component | Root Cause | Immediate Resolution |
 | :--- | :--- | :--- | :--- |
-| **`ERR_PROVENANCE_REJECTED`** | Core / Backend / `probe` | Missing/unknown model license, copyleft SPDX expression (`GPL`/`AGPL`/`SSPL`), pickle header, malformed/oversized GGUF (`> 256` array elements), or runtime `resp.model` mismatch (`vLLM` / `Ollama`). | Serve a Gate-J permissive model (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`), verify `--model-id` matches the loaded server model, or supply explicit `--model-license Apache-2.0` on attested permissive weights. |
+| **`ERR_PROVENANCE_REJECTED`** | Core / Backend / `probe` | Missing/unknown model license, copyleft SPDX expression (`GPL`/`AGPL`/`SSPL`), pickle header, malformed/oversized GGUF (`> 256` array elements), or runtime `resp.model` mismatch (`vLLM` / `Ollama`). | Serve a permissive non-copyleft model (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `0BSD`, `Unlicense`, `CC0-1.0`), verify `--model-id` matches the loaded server model, or supply explicit `--model-license Apache-2.0` on attested permissive weights. |
 | **`OOD_MANIFOLD_SHIFT`** (`ABSTAIN` / `stepUp`) | Layer-23 OOD Ball Tree / `RiskGate` | Input embedding distance exceeded `thresholdTau` (`ood.distance > ood.thresholdTau`), or new industry vocabulary diverged from calibration distribution. | Expected safe abstention for out-of-distribution inputs: escalate to Tier 2 (`12B`/`32B`) or human review. If occurring on valid in-domain inputs, run `j-decision calibrate` on `>= 104–300` domain samples to update `ood-index.json`. |
 | **`LOW_ALLOW_CONFIDENCE`** (`stepUp`) | `DecisionRiskGate` / Conformal | Top calibrated probability fell below `minAllowConfidence` (`0.85` default) or `singletonConfidenceThreshold` (including fail-closed `null` / `Infinity` thresholds). | Route to `system2_cot` or `human_in_the_loop`. To enable local automated `allow`, calibrate on `>= 104` (for `SAC@5%`) or `>= 150–300` clean domain rows so `singletonConfidenceThreshold` becomes finite. |
 | **`CONFORMAL_AMBIGUITY`** (`stepUp`) | Split Conformal / `RiskGate` | Prediction set `conformalSet.length !== 1` (ambiguous top options or empty conformal set). | Escalate to System-2 CoT (`--cot-mode selective`) or Tier 2. Ensure `artifacts-v1/{q4_0,q8_0,f16}/conformal.json` matches your active GGUF quantization. |

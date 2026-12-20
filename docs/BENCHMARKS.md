@@ -4,6 +4,25 @@
 
 ---
 
+## Contents
+
+- [1. Release Executive Summary](#1-release-executive-summary)
+- [2. Training Provenance, Contamination Audit & Clean Preview](#2-training-provenance-contamination-audit--clean-preview)
+- [3. Sovereign Cascade, Agent Integration & Architectural Matrix](#3-sovereign-cascade-agent-integration--architectural-matrix)
+  - [3.1 Sovereign Live Cascade (Proof C v2, 600 Requests / 1,800 Decisions, 0.0 B WAN)](#31-sovereign-live-cascade-proof-c-v2-600-requests--1800-decisions-00-b-wan)
+  - [3.2 4-Way Architecture Matrix & Local Encoder Benchmarks](#32-4-way-architecture-matrix--local-encoder-benchmarks)
+  - [3.3 Agent Runtime Integration (Proof A v2) & Local E2E Smoke](#33-agent-runtime-integration-proof-a-v2--local-e2e-smoke)
+- [4. Bilingual Sealed Benchmarks (J-Decision-Bench-AR-EN & Extended v2)](#4-bilingual-sealed-benchmarks-j-decision-bench-ar-en--extended-v2)
+  - [4.1 Sealed J-Decision-Bench-AR-EN (N = 700 ID + N = 200 OOD, 0 Output Tokens)](#41-sealed-j-decision-bench-ar-en-n--700-id--n--200-ood-0-output-tokens)
+  - [4.2 Extended Bilingual Holdout v2 (1,200 cal · 1,200 test · 400 ood, SAC@1% Feasible)](#42-extended-bilingual-holdout-v2-1200-cal--1200-test--400-ood-sac1-feasible)
+  - [4.3 Cloud & Local Zero-Shot Baselines (J-Decision-Bench-AR-EN N = 700)](#43-cloud--local-zero-shot-baselines-j-decision-bench-ar-en-n--700)
+- [5. Universal BYO Control Plane Matrix & Out-of-Domain Generalization](#5-universal-byo-control-plane-matrix--out-of-domain-generalization)
+  - [5.1 Universal BYO Calibration & Conformal Matrix (vLLM & Ollama, w10-b5-byo-matrix.json)](#51-universal-byo-calibration--conformal-matrix-vllm--ollama-w10-b5-byo-matrixjson)
+  - [5.2 JEVal-EN, DecisionPivot-Core & Opt-In CoT Parity](#52-jeval-en-decisionpivot-core--opt-in-cot-parity)
+- [6. Security/Ops Assurance & Reproducing Verification Gates](#6-securityops-assurance--reproducing-verification-gates)
+
+---
+
 ## 1. Release Executive Summary
 
 | Suite / Benchmark | Scope & Protocol | Headline Verified Result | Receipt Source |
