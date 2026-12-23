@@ -48,7 +48,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Run Gate J & constitutional hygiene checks
+      - name: Run permissive licensing & repository hygiene checks
         run: pnpm verify:gates
 
       - name: Build all workspaces

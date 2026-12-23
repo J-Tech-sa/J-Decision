@@ -26,9 +26,9 @@
     "hfFilename": "README.md",
     "format": "markdown",
     "bytes": 15854,
-    "sha256": "62b7d0a85c9bfbd245dfc66cae8b87c44d7a8dcb3412fa53488361039a81e4a6",
+    "sha256": "309e1925b8b1e722378f9a0de41b9320cc7a54c6459d67fc6be200ae58a75f1b",
     "hfBytes": 15845,
-    "hfSha256": "8be68efb5861ea9dd266624bca0727078536891f52bbe8f8e3a0906ba303cfdc"
+    "hfSha256": "6688b2245bd0c3ec87ad3867c7dfd39c594518885e0fa4a98f41242ef8d55d9e"
   },
   "verifiedBenchmarks": {
     "sovereignLiveProofC": {

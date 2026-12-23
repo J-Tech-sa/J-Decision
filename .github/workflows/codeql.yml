@@ -42,6 +42,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          trap-caching: ${{ github.event_name != 'schedule' }}
 
       - name: Build patched C++ llama-server-decisions for CodeQL C++ analysis
         if: matrix.language == 'cpp'
