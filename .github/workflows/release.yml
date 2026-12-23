@@ -53,7 +53,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Enforce Gate J, public cutover & cryptographic sealed-dataset integrity
+      - name: Enforce permissive licensing, public cutover & cryptographic sealed-dataset integrity
         run: pnpm verify:gates --public-cutover
 
       - name: Build and typecheck workspaces

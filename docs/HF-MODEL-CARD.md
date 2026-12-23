@@ -180,9 +180,9 @@ Designed for enterprise routing, **Saudi PDPL Article 29** PII & residency compl
 **`J-Decision`** runs **100% standalone** with `0` third-party runtime dependencies, `0.0 B` default WAN egress, and `0` mandatory dependency on any sibling repository. Built and maintained in Riyadh, Saudi Arabia by **`J-Tech`** ([starify.thej.sa](https://starify.thej.sa/)) as part of **`4` `Apache-2.0` open-source foundations** — **Sense (`J-Sigma`) -> Decide (`J-Decision`) -> Act (`J-TaaC`)**, unified inside Two-Door **`J-Airlock`** — alongside **`2` permanently private sovereign commercial flagships** (`J-Agent` powered by `J-Star`, and `J-Cyber`):
 
 - [**`J-Decision`**](https://github.com/J-Tech-sa/J-Decision) (`v1.1.0` SDK/CLI/binaries; `J-Decision-4B` weights `v1.0.0`) — Calibrated System-1 decision control plane, conformal/OOD abstention, and bilingual EN/AR compliance gates (`Apache-2.0`).
-- [**`J-Sigma`**](https://github.com/J-Tech-sa/J-Sigma) (`v1.0.0`) — Single-event Sigma-to-OCSF `6`-dialect compiler and local SQLite/DuckDB/OpenSearch evaluator (`Apache-2.0`).
-- [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`v0.6.0`) — Governed multi-surface tool contract engine (`1` contract -> REST/OpenAPI `3.1`, progressive MCP, strict-CSP UI, UDS; `Apache-2.0`).
-- [**`J-Airlock`**](https://github.com/J-Tech-sa/J-Airlock) (`v1.0.0`) — Two-Door bidirectional AI operations airlock, reversible MCP/OpenAPI proxy, and `.jflight` post-quantum custody (`Apache-2.0`).
+- [**`J-Sigma`**](https://github.com/J-Tech-sa/J-Sigma) (`v1.1.0`) — Single-event Sigma-to-OCSF `6`-dialect compiler and local SQLite/DuckDB/OpenSearch evaluator (`Apache-2.0`).
+- [**`J-TaaC`**](https://github.com/J-Tech-sa/J-TaaC) (`v0.7.0`) — Governed multi-surface tool contract engine (`1` contract -> REST/OpenAPI `3.1`, progressive MCP, strict-CSP UI, UDS; `Apache-2.0`).
+- [**`J-Airlock`**](https://github.com/J-Tech-sa/J-Airlock) (`v1.1.0`) — Two-Door bidirectional AI operations airlock, reversible MCP/OpenAPI proxy, and `.jflight` post-quantum custody (`Apache-2.0`).
 - **`J-Agent`** (`J-Star`) & **`J-Cyber`** ([starify.thej.sa](https://starify.thej.sa/)) — Permanently private sovereign commercial enterprise platforms.
 
 - **Community & Support:** Ask architecture, calibration, or BYO model questions in [GitHub Discussions](https://github.com/J-Tech-sa/J-Decision/discussions), report bugs or request features in [GitHub Issues](https://github.com/J-Tech-sa/J-Decision/issues), or visit [`https://starify.thej.sa/`](https://starify.thej.sa/).
