@@ -35,7 +35,7 @@ RUN set -eu; \
       node /tmp/pnpm-bin/bin/pnpm.cjs --store-dir /tmp/pnpm-store install --offline --frozen-lockfile --ignore-scripts; \
       node /tmp/pnpm-bin/bin/pnpm.cjs build; \
     else \
-      node scripts/build-airgap.mjs; \
+      node --disable-warning=ExperimentalWarning scripts/build-airgap.mjs; \
     fi; \
     find packages -name '*.map' -delete; \
     rm -rf /tmp/offline-vendor /tmp/pnpm-bin /tmp/pnpm-store
@@ -46,8 +46,8 @@ ENV NODE_ENV=production NO_PROXY=* no_proxy=*
 
 # Keep /app owned by root:root (read-only to jdecision); jdecision only owns runtime state dirs.
 # Strip unused npm, corepack, and yarn packages so runtime carries strictly the Node.js binary + zero-dep dist.
-RUN groupadd --system --gid 10001 jdecision \
- && useradd --system --uid 10001 --gid 10001 --home-dir /app --no-create-home --shell /usr/sbin/nologin jdecision \
+RUN groupadd --gid 10001 jdecision \
+ && useradd --uid 10001 --gid 10001 --no-log-init --home-dir /app --no-create-home --shell /usr/sbin/nologin jdecision \
  && mkdir -p /var/lib/j-decision/artifacts /var/lib/j-decision/shadow /run/j-decision /app/node_modules/@j-tech-sa \
  && chown -R root:root /app \
  && chmod 0755 /app /app/node_modules /app/node_modules/@j-tech-sa \
