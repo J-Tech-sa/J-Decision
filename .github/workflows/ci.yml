@@ -265,7 +265,7 @@ jobs:
           node-version: '22'
 
       - name: Build workspace dist offline (zero-network stripTypeScriptTypes)
-        run: node scripts/build-airgap.mjs
+        run: node --disable-warning=ExperimentalWarning scripts/build-airgap.mjs
 
       - name: Run Python SDK & training unit tests and example syntax check
         run: |
@@ -610,6 +610,8 @@ jobs:
 
       - name: Trivy container vulnerability scan (CRITICAL/HIGH gate)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: 'true'
         with:
           image-ref: 'j-decision:ci'
           format: 'table'
